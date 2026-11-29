@@ -5343,7 +5343,7 @@ function renderExerciseRunnerView(ex) {
           <div style="font-size: 12px; font-weight: 700; color: #4338ca; text-transform: uppercase;">
             KẾT QUẢ LẦN LÀM #${review.attempt_number} · ${escapeHtml(review.user_name || review.user_email)}
           </div>
-          <div style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 2px 0;">
+          <div style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 2px 0;">
             ${review.score} / ${review.total} điểm <span style="font-size: 16px; color: #059669;">(${review.percentage}%)</span>
           </div>
           <div style="font-size: 12px; color: #475569;">
@@ -5554,8 +5554,8 @@ function renderExerciseRunnerView(ex) {
     <div class="ex-runner-header">
       <div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="closeExerciseRunner()">← Quay lại danh sách bài tập</button>
-        <h2 style="margin: 10px 0 4px; font-size: 18px; font-weight: 800; color: #0f172a;">${escapeHtml(ex.title)}</h2>
-        ${ex.description ? `<p style="margin: 0; font-size: 13px; color: #64748b;">${escapeHtml(ex.description)}</p>` : ''}
+        <h2 style="margin: 10px 0 4px; font-size: 18px; font-weight: 800; color: var(--text-primary);">${escapeHtml(ex.title)}</h2>
+        ${ex.description ? `<p style="margin: 0; font-size: 13px; color: var(--text-secondary);">${escapeHtml(ex.description)}</p>` : ''}
       </div>
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         ${timerHtml}
