@@ -90,15 +90,40 @@
           </div>
         </div>
 
-        <!-- Role Selector (Giáo viên / Học viên) -->
-        <div class="role-selector">
+        <!-- Classroom Switcher & Role Badge (Lớp học -> Buổi học) -->
+        <div class="classroom-switcher-box" id="classroomSwitcherBox">
+          <div class="classroom-switcher-top">
+            <span class="classroom-label">🏫 LỚP HỌC</span>
+            <span class="class-role-badge role-principal" id="activeClassRoleBadge" title="Vai trò của bạn trong lớp học này">👑 Hiệu trưởng</span>
+          </div>
+          <div class="classroom-select-row">
+            <select id="classroomSelect" class="form-select classroom-select" title="Chọn lớp học"></select>
+            <button type="button" class="btn-icon-sq" id="btnNewClassroom" title="Tạo lớp học mới (Hiệu trưởng)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="classroom-quick-actions" id="classroomQuickActions">
+            <button type="button" class="btn-class-mini" id="btnClassMembers" title="Quản lý thành viên & phân quyền Giáo viên / Học sinh">
+              👥 Thành viên &amp; Phân quyền
+            </button>
+            <button type="button" class="btn-class-mini principal-only" id="btnEditClassroom" title="Chỉnh sửa thông tin lớp học">
+              ⚙ Sửa lớp
+            </button>
+          </div>
+        </div>
+
+        <!-- Role Preview Toggle (Hidden for students; allows Principal/Teacher to preview Student view) -->
+        <div class="role-selector" id="rolePreviewBar">
           <button class="role-btn active" id="roleBtnTeacher" data-role="teacher">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-            Giáo viên
+            Quản lý / Dạy
           </button>
           <button class="role-btn" id="roleBtnStudent" data-role="student">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path></svg>
-            Học viên
+            Xem góc Học sinh
           </button>
         </div>
 
@@ -331,7 +356,35 @@
           </section>
 
           <!-- Quick Actions -->
-          <section class="home-action-grid">
+          <section class="home-action-grid home-action-grid-3">
+            <button type="button" class="home-action-card" id="btnHomeCreateClass">
+              <div class="action-card-icon action-icon-amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 21h18"></path>
+                  <path d="M5 21V7l8-4v18"></path>
+                  <path d="M19 21V11l-6-4"></path>
+                </svg>
+              </div>
+              <div class="action-card-body">
+                <h3>Tạo lớp học mới</h3>
+                <p>Nhận quyền 👑 Hiệu trưởng &amp; bổ nhiệm Giáo viên dạy chung.</p>
+              </div>
+            </button>
+
+            <button type="button" class="home-action-card" id="btnHomeJoinClass">
+              <div class="action-card-icon action-icon-emerald">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                  <polyline points="10 17 15 12 10 7"></polyline>
+                  <line x1="15" y1="12" x2="3" y2="12"></line>
+                </svg>
+              </div>
+              <div class="action-card-body">
+                <h3>Tham gia lớp bằng mã</h3>
+                <p>Nhập mã lớp (VD: CLS-XXXX) để vào lớp với vai trò Học sinh.</p>
+              </div>
+            </button>
+
             <button type="button" class="home-action-card" id="btnWelcomeNewSession">
               <div class="action-card-icon action-icon-indigo">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -341,21 +394,20 @@
               </div>
               <div class="action-card-body">
                 <h3>Tạo buổi học mới</h3>
-                <p>Bắt đầu ghi chép từ vựng, cấu trúc ngữ pháp và mục tiêu cho buổi học mới.</p>
+                <p>Thêm buổi học con vào lớp đang chọn để ghi từ vựng &amp; ngữ pháp.</p>
               </div>
             </button>
+          </section>
 
-            <button type="button" class="home-action-card" id="btnHomeSyncCloud">
-              <div class="action-card-icon action-icon-emerald">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
-                </svg>
-              </div>
-              <div class="action-card-body">
-                <h3>Tài khoản &amp; Đồng bộ Cloud</h3>
-                <p>Đăng nhập Google hoặc đồng bộ dữ liệu lên Supabase để học trên mọi thiết bị.</p>
-              </div>
-            </button>
+          <!-- Classrooms Grid (Rendered dynamically) -->
+          <section class="home-recent-section" id="homeClassroomsSection" style="display: none;">
+            <div class="home-section-header">
+              <h2>🏫 Lớp học của bạn</h2>
+              <span class="home-section-count" id="homeClassroomsCount">0 lớp học</span>
+            </div>
+            <div class="home-session-grid" id="homeClassroomsGrid">
+              <!-- Rendered by JS -->
+            </div>
           </section>
 
           <!-- Recent Sessions Grid (Rendered dynamically when sessions > 0) -->
@@ -735,6 +787,109 @@
             <span>Danh sách thành viên tham gia (<strong id="spParticipantsCount">0</strong>)</span>
           </div>
           <ul class="participants-list" id="spParticipantsUlList">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tạo / Sửa Lớp học (Classroom Modal) -->
+  <div class="modal-overlay" id="modalClassroom" style="display: none;">
+    <div class="modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalClassroomTitle">🏫 Tạo lớp học mới</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formClassroom" onsubmit="return false;">
+          <input type="hidden" id="classFormId">
+          <div class="form-group">
+            <label class="form-label">Tên lớp học *</label>
+            <input type="text" id="classFormName" class="form-input" placeholder="Ví dụ: IELTS 6.5 - K12, Tiếng Anh Giao Tiếp..." required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mô tả / Lịch học</label>
+            <textarea id="classFormDesc" class="form-textarea" rows="3" placeholder="Ghi chú về trình độ, lịch học hoặc mục tiêu chung của lớp..."></textarea>
+          </div>
+          <div class="class-principal-note">
+            👑 <strong>Quyền Hiệu trưởng:</strong> Người tạo lớp học tự động nhận quyền <strong>Hiệu trưởng</strong>, có toàn quyền quản lý lớp và cấp quyền <strong>Giáo viên</strong> cho người khác vào dạy chung.
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-danger" id="btnDeleteClassroom" style="display: none;">Xóa lớp học</button>
+        <div style="display: flex; gap: 8px; margin-left: auto;">
+          <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+          <button type="button" class="btn btn-primary" id="btnSubmitClassroom">Lưu lớp học</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Thành viên & Phân quyền Lớp học (Principal / Teacher / Student RBAC) -->
+  <div class="modal-overlay" id="modalClassMembers" style="display: none;">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="cmModalTitle">👥 Thành viên &amp; Phân quyền</h3>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="cmModalSubtitle">Lớp học</div>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Class Invite Code Banner -->
+        <div class="class-code-banner">
+          <div>
+            <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">MÃ THAM GIA LỚP HỌC</div>
+            <div style="font-size: 16px; font-weight: 800; font-family: var(--font-mono); color: #4338ca; letter-spacing: 0.04em;" id="cmCodeVal">CLS-00000</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyClassCode">📋 Sao chép mã</button>
+        </div>
+
+        <!-- Role Permissions Summary -->
+        <div class="rbac-legend">
+          <span class="class-role-badge role-principal">👑 Hiệu trưởng</span> Quản lý lớp &amp; Cấp quyền Giáo viên
+          &nbsp;&bull;&nbsp;
+          <span class="class-role-badge role-teacher">👨‍🏫 Giáo viên</span> Dạy chung &amp; Soạn bài
+          &nbsp;&bull;&nbsp;
+          <span class="class-role-badge role-student">🎓 Học sinh</span> Xem bài &amp; Ôn tập
+        </div>
+
+        <!-- Add Member Section (Visible to Principal & Teacher) -->
+        <div class="class-add-member-box" id="cmAddMemberBox">
+          <div style="font-size: 12.5px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary);">
+            ➕ Mời thành viên mới vào lớp
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="email" id="inputClassMemberEmail" class="form-input" placeholder="Nhập Email Google của thành viên..." style="flex: 2; min-width: 180px;">
+              <input type="text" id="inputClassMemberName" class="form-input" placeholder="Tên hiển thị (tùy chọn)..." style="flex: 1; min-width: 130px;">
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <select id="selectClassMemberFriend" class="form-select" style="flex: 1; min-width: 150px;">
+                <option value="">-- Hoặc chọn từ Bạn bè --</option>
+              </select>
+              <select id="selectClassMemberRole" class="form-select" style="width: 175px;">
+                <option value="student">🎓 Học sinh</option>
+                <option value="teacher" id="optRoleTeacher">👨‍🏫 Giáo viên (Dạy chung)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="btnAddClassMember" style="white-space: nowrap;">Thêm vào lớp</button>
+            </div>
+          </div>
+          <div id="cmAddNotice" style="font-size: 12px; margin-top: 8px; display: none;"></div>
+        </div>
+
+        <!-- Members List -->
+        <div style="margin-top: 14px;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; display: flex; justify-content: space-between;">
+            <span>DANH SÁCH THÀNH VIÊN (<strong id="cmMembersCount">0</strong>)</span>
+            <span id="cmRoleHint" style="font-weight: 500; color: #4f46e5;"></span>
+          </div>
+          <ul class="class-members-list" id="cmMembersList">
             <!-- Rendered by JS -->
           </ul>
         </div>

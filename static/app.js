@@ -7,6 +7,9 @@
 
 // Application State
 const state = {
+  classrooms: [],
+  currentClassId: null,
+  previewAsStudent: false,
   sessions: [],
   currentSessionId: null,
   currentDetail: null,
@@ -20,6 +23,7 @@ let useLocalStore = false;
 
 // Clean empty initial state — ready for user's own JSON import or new sessions
 const SEED_DATA = {
+  classrooms: [],
   sessions: [],
   vocabularies: [],
   grammars: []
@@ -87,11 +91,14 @@ function handleLocalApi(path, options = {}) {
       return list.sort((a, b) => b.session_number - a.session_number);
     }
     if (method === 'POST') {
+      const targetClassId = body.class_id || state.currentClassId || null;
+      const classSessions = targetClassId ? list.filter(i => i.class_id === targetClassId) : list;
       const nextId = list.length > 0 ? Math.max(...list.map(i => i.id)) + 1 : 1;
-      const nextNum = body.session_number || (list.length > 0 ? Math.max(...list.map(i => i.session_number)) + 1 : 1);
+      const nextNum = body.session_number || (classSessions.length > 0 ? Math.max(...classSessions.map(i => i.session_number)) + 1 : 1);
       const myFriendCode = getOrCreateFriendCode(state.user);
       const newSession = {
         id: nextId,
+        class_id: targetClassId,
         session_number: nextNum,
         title: body.title,
         date: body.date || new Date().toISOString().split('T')[0],
@@ -354,6 +361,43 @@ const el = {
   homeRecentCount: document.getElementById('homeRecentCount'),
   homeSessionGrid: document.getElementById('homeSessionGrid'),
   homeEmptyHint: document.getElementById('homeEmptyHint'),
+
+  // Classroom & 3-Role RBAC Elements
+  classroomSwitcherBox: document.getElementById('classroomSwitcherBox'),
+  classroomSelect: document.getElementById('classroomSelect'),
+  activeClassRoleBadge: document.getElementById('activeClassRoleBadge'),
+  btnNewClassroom: document.getElementById('btnNewClassroom'),
+  btnClassMembers: document.getElementById('btnClassMembers'),
+  btnEditClassroom: document.getElementById('btnEditClassroom'),
+  rolePreviewBar: document.getElementById('rolePreviewBar'),
+  btnHomeCreateClass: document.getElementById('btnHomeCreateClass'),
+  btnHomeJoinClass: document.getElementById('btnHomeJoinClass'),
+  homeClassroomsSection: document.getElementById('homeClassroomsSection'),
+  homeClassroomsCount: document.getElementById('homeClassroomsCount'),
+  homeClassroomsGrid: document.getElementById('homeClassroomsGrid'),
+  modalClassroom: document.getElementById('modalClassroom'),
+  modalClassroomTitle: document.getElementById('modalClassroomTitle'),
+  classFormId: document.getElementById('classFormId'),
+  classFormName: document.getElementById('classFormName'),
+  classFormDesc: document.getElementById('classFormDesc'),
+  btnDeleteClassroom: document.getElementById('btnDeleteClassroom'),
+  btnSubmitClassroom: document.getElementById('btnSubmitClassroom'),
+  modalClassMembers: document.getElementById('modalClassMembers'),
+  cmModalTitle: document.getElementById('cmModalTitle'),
+  cmModalSubtitle: document.getElementById('cmModalSubtitle'),
+  cmCodeVal: document.getElementById('cmCodeVal'),
+  btnCopyClassCode: document.getElementById('btnCopyClassCode'),
+  cmAddMemberBox: document.getElementById('cmAddMemberBox'),
+  inputClassMemberEmail: document.getElementById('inputClassMemberEmail'),
+  inputClassMemberName: document.getElementById('inputClassMemberName'),
+  selectClassMemberFriend: document.getElementById('selectClassMemberFriend'),
+  selectClassMemberRole: document.getElementById('selectClassMemberRole'),
+  optRoleTeacher: document.getElementById('optRoleTeacher'),
+  btnAddClassMember: document.getElementById('btnAddClassMember'),
+  cmAddNotice: document.getElementById('cmAddNotice'),
+  cmMembersCount: document.getElementById('cmMembersCount'),
+  cmRoleHint: document.getElementById('cmRoleHint'),
+  cmMembersList: document.getElementById('cmMembersList'),
   searchResultsList: document.getElementById('searchResultsList'),
   searchQueryLabel: document.getElementById('searchQueryLabel'),
 
@@ -555,10 +599,18 @@ async function loadStats() {
   }
 }
 
-// Load Session List
+// Load Session List (filtered by active Classroom)
 async function loadSessions(selectId = null) {
   try {
-    const sessions = await api('/api/sessions');
+    const allSessions = await api('/api/sessions');
+    ensureClassroomsLoaded(allSessions);
+    renderClassroomSwitcher();
+    applyClassroomPermissions();
+
+    const sessions = state.currentClassId
+      ? allSessions.filter(s => s.class_id === state.currentClassId)
+      : allSessions;
+
     state.sessions = sessions;
     el.sessionListCount.textContent = sessions.length;
 
@@ -913,6 +965,36 @@ function updateHomeStatusPills() {
 function renderHomeDashboard() {
   updateHomeStatusPills();
 
+  // Render Classrooms Grid on Homepage
+  if (el.homeClassroomsSection && el.homeClassroomsGrid) {
+    if (state.classrooms && state.classrooms.length > 0) {
+      el.homeClassroomsSection.style.display = 'block';
+      if (el.homeClassroomsCount) el.homeClassroomsCount.textContent = `${state.classrooms.length} lớp học`;
+      el.homeClassroomsGrid.innerHTML = '';
+      const allSessions = localDb.get('sessions');
+      state.classrooms.forEach(cls => {
+        const myRole = getUserRoleInClass(cls);
+        const roleMeta = getRoleBadgeMeta(myRole);
+        const sessionCount = allSessions.filter(s => s.class_id === cls.id).length;
+        const memberCount = (cls.members || []).length;
+        const card = document.createElement('div');
+        card.className = 'home-session-card';
+        card.onclick = () => selectClassroom(cls.id, false);
+        card.innerHTML = `
+          <div class="home-session-card-top">
+            <span class="class-role-badge ${roleMeta.cls}">${roleMeta.label}</span>
+            <span class="session-date" style="font-family: var(--font-mono); font-weight: 600;">${escapeHtml(cls.code)}</span>
+          </div>
+          <div class="home-session-card-title">🏫 ${escapeHtml(cls.name)}</div>
+          <div class="home-session-card-meta">${sessionCount} buổi học &bull; ${memberCount} thành viên</div>
+        `;
+        el.homeClassroomsGrid.appendChild(card);
+      });
+    } else {
+      el.homeClassroomsSection.style.display = 'none';
+    }
+  }
+
   if (!el.homeRecentSection || !el.homeSessionGrid || !el.homeEmptyHint) return;
   if (state.sessions && state.sessions.length > 0) {
     el.homeRecentSection.style.display = 'block';
@@ -935,7 +1017,7 @@ function renderHomeDashboard() {
     });
   } else {
     el.homeRecentSection.style.display = 'none';
-    el.homeEmptyHint.style.display = 'block';
+    el.homeEmptyHint.style.display = (state.classrooms && state.classrooms.length > 0) ? 'none' : 'block';
   }
 }
 
@@ -1536,6 +1618,7 @@ async function doSearch(q) {
 el.btnExport.onclick = () => {
   if (useLocalStore) {
     const data = {
+      classrooms: localDb.get('classrooms'),
       sessions: localDb.get('sessions'),
       vocabularies: localDb.get('vocabularies'),
       grammars: localDb.get('grammars'),
@@ -1835,8 +1918,10 @@ function renderAuthState() {
     if (el.authLoggedIn) el.authLoggedIn.style.display = 'none';
   }
 
-  // Refresh Friend Code & Friends UI
+  // Refresh Friend Code, Classroom RBAC & Friends UI
   renderFriendsUI();
+  if (typeof renderClassroomSwitcher === 'function') renderClassroomSwitcher();
+  if (typeof applyClassroomPermissions === 'function') applyClassroomPermissions();
   if (typeof updateHomeStatusPills === 'function') updateHomeStatusPills();
 }
 
@@ -2763,6 +2848,602 @@ el.btnCopySql?.addEventListener('click', () => {
       alert('✓ Đã sao chép mã SQL!');
     });
   }
+});
+
+// ==========================================================================
+// Classroom Hierarchy & 3-Role RBAC Engine (Principal / Teacher / Student)
+// ==========================================================================
+
+function generateClassCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = 'CLS-';
+  for (let i = 0; i < 5; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function getRoleBadgeMeta(role) {
+  if (role === 'principal') return { label: '👑 Hiệu trưởng', cls: 'role-principal' };
+  if (role === 'teacher') return { label: '👨‍🏫 Giáo viên', cls: 'role-teacher' };
+  return { label: '🎓 Học sinh', cls: 'role-student' };
+}
+
+function getActiveClassroom() {
+  if (!state.currentClassId) return null;
+  return state.classrooms.find(c => c.id === state.currentClassId) || null;
+}
+
+function getUserRoleInClass(cls) {
+  if (!cls) return 'principal';
+  const myEmail = (state.user && state.user.email ? state.user.email : '').trim().toLowerCase();
+  const ownerEmail = (cls.owner_email || '').trim().toLowerCase();
+
+  if (!myEmail) {
+    if (ownerEmail === 'local@enotes.app' || !ownerEmail) return 'principal';
+    return 'student';
+  }
+  if (ownerEmail === myEmail || ownerEmail === 'local@enotes.app') return 'principal';
+
+  const member = (cls.members || []).find(m => (m.email || '').trim().toLowerCase() === myEmail);
+  if (member && member.role) return member.role;
+  return 'student';
+}
+
+function saveClassroomsLocal() {
+  localDb.set('classrooms', state.classrooms);
+}
+
+async function syncClassroomToSupabase(cls) {
+  if (!cls || typeof supabaseClient === 'undefined' || !supabaseClient) return;
+  try {
+    await supabaseClient.from('classrooms').upsert({
+      id: cls.id,
+      name: cls.name,
+      code: cls.code,
+      description: cls.description || '',
+      owner_email: cls.owner_email,
+      owner_name: cls.owner_name || '',
+      members: cls.members || [],
+      created_at: cls.created_at,
+      updated_at: new Date().toISOString()
+    });
+  } catch (err) {
+    console.warn('Lỗi đồng bộ lớp học lên Supabase:', err);
+  }
+}
+
+function ensureClassroomsLoaded(allSessions = []) {
+  let classes = localDb.get('classrooms');
+  if (!Array.isArray(classes)) classes = [];
+
+  // Auto-group orphan sessions (e.g. from older JSON imports) into a default classroom
+  const hasOrphanSessions = allSessions.some(s => !s.class_id);
+  if (hasOrphanSessions) {
+    let defaultCls = classes[0];
+    if (!defaultCls) {
+      const ownerEmail = state.user ? state.user.email : 'local@enotes.app';
+      const ownerName = state.user ? state.user.name : 'Hiệu trưởng';
+      defaultCls = {
+        id: Date.now(),
+        name: 'Lớp học mặc định',
+        code: generateClassCode(),
+        description: 'Lớp học tự động tạo để chứa các buổi học đã nhập.',
+        owner_email: ownerEmail,
+        owner_name: ownerName,
+        members: [
+          {
+            email: ownerEmail,
+            name: ownerName,
+            avatar: state.user ? (state.user.picture || '') : '',
+            role: 'principal',
+            joined_at: new Date().toISOString().split('T')[0]
+          }
+        ],
+        created_at: new Date().toISOString()
+      };
+      classes.unshift(defaultCls);
+      localDb.set('classrooms', classes);
+    }
+    const updatedSessions = allSessions.map(s => (s.class_id ? s : { ...s, class_id: defaultCls.id }));
+    localDb.set('sessions', updatedSessions);
+    allSessions.forEach((s, idx) => {
+      if (!s.class_id) allSessions[idx].class_id = defaultCls.id;
+    });
+  }
+
+  state.classrooms = classes;
+
+  const savedClassId = Number(localStorage.getItem('enotes_current_class_id'));
+  if (savedClassId && classes.some(c => c.id === savedClassId)) {
+    state.currentClassId = savedClassId;
+  } else if (state.currentClassId && classes.some(c => c.id === state.currentClassId)) {
+    // keep current
+  } else {
+    state.currentClassId = classes.length > 0 ? classes[0].id : null;
+  }
+}
+
+function renderClassroomSwitcher() {
+  if (!el.classroomSelect) return;
+  el.classroomSelect.innerHTML = '';
+
+  if (state.classrooms.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '-- Chưa có lớp học --';
+    el.classroomSelect.appendChild(opt);
+    if (el.classroomQuickActions) el.classroomQuickActions.style.display = 'none';
+  } else {
+    state.classrooms.forEach(cls => {
+      const opt = document.createElement('option');
+      opt.value = cls.id;
+      const role = getUserRoleInClass(cls);
+      const icon = role === 'principal' ? '👑' : (role === 'teacher' ? '👨‍🏫' : '🎓');
+      opt.textContent = `${icon} ${cls.name}`;
+      if (cls.id === state.currentClassId) opt.selected = true;
+      el.classroomSelect.appendChild(opt);
+    });
+    if (el.classroomQuickActions) el.classroomQuickActions.style.display = 'flex';
+  }
+}
+
+function applyClassroomPermissions() {
+  const cls = getActiveClassroom();
+  const realRole = getUserRoleInClass(cls);
+  const meta = getRoleBadgeMeta(realRole);
+
+  if (el.activeClassRoleBadge) {
+    el.activeClassRoleBadge.textContent = cls ? meta.label : '✨ Sẵn sàng';
+    el.activeClassRoleBadge.className = `class-role-badge ${cls ? meta.cls : 'role-principal'}`;
+  }
+
+  // Students cannot switch to teacher/admin mode; Principals & Teachers can preview Student mode
+  if (realRole === 'student') {
+    state.previewAsStudent = false;
+    if (el.rolePreviewBar) el.rolePreviewBar.style.display = 'none';
+    document.body.classList.add('role-student', 'role-student-mode');
+    document.body.classList.remove('role-teacher', 'role-teacher-only');
+    if (el.mobileRolePill) el.mobileRolePill.textContent = '🎓 Học sinh';
+  } else {
+    if (el.rolePreviewBar) el.rolePreviewBar.style.display = 'flex';
+    const effectiveStudent = state.previewAsStudent;
+    if (effectiveStudent) {
+      document.body.classList.add('role-student', 'role-student-mode');
+      document.body.classList.remove('role-teacher');
+      if (el.mobileRolePill) el.mobileRolePill.textContent = '🎓 Xem Học sinh';
+    } else {
+      document.body.classList.add('role-teacher');
+      document.body.classList.remove('role-student', 'role-student-mode');
+      if (realRole === 'teacher') {
+        document.body.classList.add('role-teacher-only');
+        if (el.mobileRolePill) el.mobileRolePill.textContent = '👨‍🏫 Giáo viên';
+      } else {
+        document.body.classList.remove('role-teacher-only');
+        if (el.mobileRolePill) el.mobileRolePill.textContent = '👑 Hiệu trưởng';
+      }
+    }
+  }
+}
+
+async function selectClassroom(classId, keepHome = false) {
+  state.currentClassId = classId ? Number(classId) : null;
+  if (state.currentClassId) {
+    localStorage.setItem('enotes_current_class_id', String(state.currentClassId));
+  } else {
+    localStorage.removeItem('enotes_current_class_id');
+  }
+  state.currentSessionId = null;
+  renderClassroomSwitcher();
+  applyClassroomPermissions();
+  await loadSessions();
+  if (keepHome) showEmptyState();
+}
+
+function openClassroomModal(editClass = null) {
+  if (!el.modalClassroom) return;
+  if (editClass) {
+    if (getUserRoleInClass(editClass) !== 'principal') {
+      alert('Chỉ 👑 Hiệu trưởng (người tạo lớp) mới có quyền chỉnh sửa hoặc xóa lớp học.');
+      return;
+    }
+    el.modalClassroomTitle.textContent = '⚙ Chỉnh sửa lớp học';
+    el.classFormId.value = editClass.id;
+    el.classFormName.value = editClass.name || '';
+    el.classFormDesc.value = editClass.description || '';
+    if (el.btnDeleteClassroom) el.btnDeleteClassroom.style.display = 'inline-flex';
+  } else {
+    el.modalClassroomTitle.textContent = '🏫 Tạo lớp học mới';
+    el.classFormId.value = '';
+    el.classFormName.value = '';
+    el.classFormDesc.value = '';
+    if (el.btnDeleteClassroom) el.btnDeleteClassroom.style.display = 'none';
+  }
+  openModal(el.modalClassroom);
+  setTimeout(() => el.classFormName?.focus(), 80);
+}
+
+async function saveClassroom() {
+  const name = el.classFormName ? el.classFormName.value.trim() : '';
+  const description = el.classFormDesc ? el.classFormDesc.value.trim() : '';
+  const editId = el.classFormId && el.classFormId.value ? Number(el.classFormId.value) : null;
+
+  if (!name) {
+    alert('Vui lòng nhập tên lớp học.');
+    return;
+  }
+
+  if (editId) {
+    const cls = state.classrooms.find(c => c.id === editId);
+    if (!cls) return;
+    if (getUserRoleInClass(cls) !== 'principal') {
+      alert('Chỉ Hiệu trưởng mới có quyền sửa lớp học.');
+      return;
+    }
+    cls.name = name;
+    cls.description = description;
+    saveClassroomsLocal();
+    await syncClassroomToSupabase(cls);
+    closeModal(el.modalClassroom);
+    renderClassroomSwitcher();
+    renderHomeDashboard();
+    return;
+  }
+
+  // Create new classroom — creator automatically becomes 👑 Hiệu trưởng (principal)
+  const ownerEmail = state.user ? state.user.email : 'local@enotes.app';
+  const ownerName = state.user ? state.user.name : 'Hiệu trưởng';
+  const newClass = {
+    id: Date.now(),
+    name,
+    code: generateClassCode(),
+    description,
+    owner_email: ownerEmail,
+    owner_name: ownerName,
+    members: [
+      {
+        email: ownerEmail,
+        name: ownerName,
+        avatar: state.user ? (state.user.picture || '') : '',
+        role: 'principal',
+        joined_at: new Date().toISOString().split('T')[0]
+      }
+    ],
+    created_at: new Date().toISOString()
+  };
+
+  state.classrooms.unshift(newClass);
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(newClass);
+  closeModal(el.modalClassroom);
+  await selectClassroom(newClass.id);
+}
+
+async function deleteClassroom() {
+  const editId = el.classFormId && el.classFormId.value ? Number(el.classFormId.value) : null;
+  if (!editId) return;
+  const cls = state.classrooms.find(c => c.id === editId);
+  if (!cls || getUserRoleInClass(cls) !== 'principal') {
+    alert('Chỉ 👑 Hiệu trưởng mới có quyền xóa lớp học.');
+    return;
+  }
+  if (!confirm(`Bạn có chắc chắn muốn xóa lớp "${cls.name}" cùng toàn bộ buổi học bên trong?`)) return;
+
+  state.classrooms = state.classrooms.filter(c => c.id !== editId);
+  saveClassroomsLocal();
+
+  // Remove child sessions of this classroom
+  const allSessions = localDb.get('sessions');
+  const removedSessionIds = allSessions.filter(s => s.class_id === editId).map(s => s.id);
+  localDb.set('sessions', allSessions.filter(s => s.class_id !== editId));
+  localDb.set('vocabularies', localDb.get('vocabularies').filter(v => !removedSessionIds.includes(v.session_id)));
+  localDb.set('grammars', localDb.get('grammars').filter(g => !removedSessionIds.includes(g.session_id)));
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      await supabaseClient.from('classrooms').delete().eq('id', editId);
+    } catch (err) {
+      console.warn('Lỗi xóa lớp học trên Supabase:', err);
+    }
+  }
+
+  closeModal(el.modalClassroom);
+  state.currentClassId = state.classrooms.length > 0 ? state.classrooms[0].id : null;
+  await loadSessions();
+}
+
+function openClassMembersModal() {
+  const cls = getActiveClassroom();
+  if (!cls) {
+    alert('Vui lòng tạo hoặc chọn một lớp học trước.');
+    return;
+  }
+  const myRole = getUserRoleInClass(cls);
+  if (el.cmModalTitle) el.cmModalTitle.textContent = `👥 Thành viên & Phân quyền`;
+  if (el.cmModalSubtitle) el.cmModalSubtitle.textContent = `Lớp: ${cls.name}`;
+  if (el.cmCodeVal) el.cmCodeVal.textContent = cls.code;
+  if (el.cmAddNotice) el.cmAddNotice.style.display = 'none';
+
+  // Populate friend quick-pick dropdown
+  if (el.selectClassMemberFriend) {
+    el.selectClassMemberFriend.innerHTML = '<option value="">-- Hoặc chọn từ Bạn bè --</option>';
+    const friends = getFriends();
+    friends.forEach(f => {
+      if (f.email) {
+        const opt = document.createElement('option');
+        opt.value = f.email;
+        opt.dataset.name = f.name || '';
+        opt.textContent = `${f.name} (${f.email})`;
+        el.selectClassMemberFriend.appendChild(opt);
+      }
+    });
+  }
+
+  // RBAC controls inside modal
+  if (el.cmAddMemberBox) {
+    el.cmAddMemberBox.style.display = (myRole === 'principal' || myRole === 'teacher') ? 'block' : 'none';
+  }
+  if (el.optRoleTeacher) {
+    el.optRoleTeacher.disabled = (myRole !== 'principal');
+    el.optRoleTeacher.style.display = (myRole === 'principal') ? '' : 'none';
+  }
+  if (el.selectClassMemberRole && myRole !== 'principal') {
+    el.selectClassMemberRole.value = 'student';
+  }
+  if (el.cmRoleHint) {
+    el.cmRoleHint.textContent = myRole === 'principal'
+      ? '👑 Bạn có quyền bổ nhiệm Giáo viên dạy chung'
+      : (myRole === 'teacher' ? '👨‍🏫 Bạn có thể mời thêm Học sinh' : '🎓 Chế độ xem Học sinh');
+  }
+
+  renderClassMembersList(cls);
+  openModal(el.modalClassMembers);
+}
+
+function renderClassMembersList(cls) {
+  if (!el.cmMembersList || !cls) return;
+  const myRole = getUserRoleInClass(cls);
+  const members = cls.members || [];
+  if (el.cmMembersCount) el.cmMembersCount.textContent = members.length;
+
+  el.cmMembersList.innerHTML = '';
+  members.forEach(m => {
+    const li = document.createElement('li');
+    li.className = 'class-member-item';
+    const meta = getRoleBadgeMeta(m.role);
+    const initial = (m.name || m.email || 'U').trim().charAt(0).toUpperCase();
+    const avatarHtml = m.avatar
+      ? `<img src="${escapeHtml(m.avatar)}" alt="${escapeHtml(m.name)}">`
+      : initial;
+
+    let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.label}</span>`;
+
+    // Principal can change any non-principal member between Teacher & Student, or remove them
+    if (myRole === 'principal' && m.role !== 'principal') {
+      controlsHtml = `
+        <select class="member-role-select" data-member-email="${escapeHtml(m.email)}" title="Đổi vai trò">
+          <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>👨‍🏫 Giáo viên</option>
+          <option value="student" ${m.role === 'student' ? 'selected' : ''}>🎓 Học sinh</option>
+        </select>
+        <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
+      `;
+    } else if (myRole === 'teacher' && m.role === 'student') {
+      controlsHtml = `
+        <span class="class-role-badge ${meta.cls}">${meta.label}</span>
+        <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
+      `;
+    }
+
+    li.innerHTML = `
+      <div class="class-member-info">
+        <div class="class-member-avatar">${avatarHtml}</div>
+        <div style="min-width: 0;">
+          <div class="class-member-name">${escapeHtml(m.name || m.email)}</div>
+          <div class="class-member-email">${escapeHtml(m.email)}</div>
+        </div>
+      </div>
+      <div class="class-member-controls">${controlsHtml}</div>
+    `;
+    el.cmMembersList.appendChild(li);
+  });
+
+  // Bind role change dropdowns (Principal only)
+  el.cmMembersList.querySelectorAll('.member-role-select').forEach(sel => {
+    sel.addEventListener('change', async (e) => {
+      const targetEmail = e.target.dataset.memberEmail;
+      const newRole = e.target.value;
+      await changeClassMemberRole(cls.id, targetEmail, newRole);
+    });
+  });
+
+  // Bind remove buttons
+  el.cmMembersList.querySelectorAll('.btn-remove-member').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const targetEmail = e.target.dataset.removeEmail;
+      await removeClassMember(cls.id, targetEmail);
+    });
+  });
+}
+
+async function addClassMember() {
+  const cls = getActiveClassroom();
+  if (!cls) return;
+  const myRole = getUserRoleInClass(cls);
+  if (myRole !== 'principal' && myRole !== 'teacher') return;
+
+  const email = (el.inputClassMemberEmail?.value || '').trim().toLowerCase();
+  const customName = (el.inputClassMemberName?.value || '').trim();
+  let assignedRole = el.selectClassMemberRole ? el.selectClassMemberRole.value : 'student';
+
+  // Enforce: Only Principal can assign Teacher role
+  if (myRole !== 'principal' && assignedRole === 'teacher') {
+    assignedRole = 'student';
+  }
+
+  if (!email || !email.includes('@')) {
+    if (el.cmAddNotice) {
+      el.cmAddNotice.style.display = 'block';
+      el.cmAddNotice.style.color = '#dc2626';
+      el.cmAddNotice.textContent = 'Vui lòng nhập địa chỉ Email Google hợp lệ.';
+    }
+    return;
+  }
+
+  if (!Array.isArray(cls.members)) cls.members = [];
+  const exists = cls.members.find(m => (m.email || '').toLowerCase() === email);
+  if (exists) {
+    if (el.cmAddNotice) {
+      el.cmAddNotice.style.display = 'block';
+      el.cmAddNotice.style.color = '#b45309';
+      el.cmAddNotice.textContent = 'Email này đã có trong lớp học rồi.';
+    }
+    return;
+  }
+
+  cls.members.push({
+    email,
+    name: customName || email.split('@')[0],
+    avatar: '',
+    role: assignedRole,
+    joined_at: new Date().toISOString().split('T')[0]
+  });
+
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(cls);
+  renderClassMembersList(cls);
+  renderHomeDashboard();
+
+  if (el.inputClassMemberEmail) el.inputClassMemberEmail.value = '';
+  if (el.inputClassMemberName) el.inputClassMemberName.value = '';
+  if (el.selectClassMemberFriend) el.selectClassMemberFriend.value = '';
+  if (el.cmAddNotice) {
+    el.cmAddNotice.style.display = 'block';
+    el.cmAddNotice.style.color = '#059669';
+    el.cmAddNotice.textContent = `✓ Đã thêm ${email} vào lớp với vai trò ${getRoleBadgeMeta(assignedRole).label}!`;
+  }
+}
+
+async function changeClassMemberRole(classId, targetEmail, newRole) {
+  const cls = state.classrooms.find(c => c.id === classId);
+  if (!cls || getUserRoleInClass(cls) !== 'principal') {
+    alert('Chỉ 👑 Hiệu trưởng mới được quyền thay đổi vai trò thành viên.');
+    return;
+  }
+  const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === targetEmail.toLowerCase());
+  if (!member || member.role === 'principal') return;
+
+  member.role = newRole === 'teacher' ? 'teacher' : 'student';
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(cls);
+  renderClassMembersList(cls);
+  if (el.cmAddNotice) {
+    el.cmAddNotice.style.display = 'block';
+    el.cmAddNotice.style.color = '#059669';
+    el.cmAddNotice.textContent = `✓ Đã cập nhật vai trò của ${member.name} thành ${getRoleBadgeMeta(member.role).label}.`;
+  }
+}
+
+async function removeClassMember(classId, targetEmail) {
+  const cls = state.classrooms.find(c => c.id === classId);
+  if (!cls) return;
+  const myRole = getUserRoleInClass(cls);
+  const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === targetEmail.toLowerCase());
+  if (!member || member.role === 'principal') return;
+  if (myRole !== 'principal' && !(myRole === 'teacher' && member.role === 'student')) return;
+
+  if (!confirm(`Xóa "${member.name}" (${member.email}) khỏi lớp "${cls.name}"?`)) return;
+  cls.members = cls.members.filter(m => (m.email || '').toLowerCase() !== targetEmail.toLowerCase());
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(cls);
+  renderClassMembersList(cls);
+  renderHomeDashboard();
+}
+
+async function joinClassroomByCode() {
+  const code = prompt('Nhập mã lớp học muốn tham gia (ví dụ: CLS-4829A):');
+  if (!code || !code.trim()) return;
+  const cleanCode = code.trim().toUpperCase();
+
+  let targetClass = state.classrooms.find(c => (c.code || '').toUpperCase() === cleanCode);
+
+  // Also check Supabase Cloud for classrooms created by other users!
+  if (!targetClass && typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      const { data } = await supabaseClient.from('classrooms').select('*').eq('code', cleanCode).limit(1);
+      if (data && data.length > 0) {
+        targetClass = data[0];
+        state.classrooms.unshift(targetClass);
+      }
+    } catch (err) {
+      console.warn('Lỗi tìm lớp học trên Supabase:', err);
+    }
+  }
+
+  if (!targetClass) {
+    alert(`Không tìm thấy lớp học với mã "${cleanCode}". Vui lòng kiểm tra lại mã lớp từ Hiệu trưởng hoặc Giáo viên.`);
+    return;
+  }
+
+  const myEmail = state.user ? state.user.email : '';
+  if (myEmail) {
+    if (!Array.isArray(targetClass.members)) targetClass.members = [];
+    const alreadyIn = targetClass.members.some(m => (m.email || '').toLowerCase() === myEmail.toLowerCase());
+    if (!alreadyIn) {
+      targetClass.members.push({
+        email: myEmail,
+        name: state.user.name || myEmail.split('@')[0],
+        avatar: state.user.picture || '',
+        role: 'student',
+        joined_at: new Date().toISOString().split('T')[0]
+      });
+    }
+  }
+
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(targetClass);
+  await selectClassroom(targetClass.id);
+  alert(`✓ Đã tham gia lớp học "${targetClass.name}" thành công!`);
+}
+
+// Wire Classroom & RBAC Event Listeners
+el.classroomSelect?.addEventListener('change', (e) => {
+  selectClassroom(e.target.value);
+});
+el.btnNewClassroom?.addEventListener('click', () => openClassroomModal(null));
+el.btnHomeCreateClass?.addEventListener('click', () => openClassroomModal(null));
+el.btnHomeJoinClass?.addEventListener('click', () => joinClassroomByCode());
+el.btnEditClassroom?.addEventListener('click', () => openClassroomModal(getActiveClassroom()));
+el.btnSubmitClassroom?.addEventListener('click', saveClassroom);
+el.btnDeleteClassroom?.addEventListener('click', deleteClassroom);
+el.btnClassMembers?.addEventListener('click', openClassMembersModal);
+el.btnAddClassMember?.addEventListener('click', addClassMember);
+
+el.btnCopyClassCode?.addEventListener('click', () => {
+  const cls = getActiveClassroom();
+  if (!cls) return;
+  navigator.clipboard.writeText(cls.code).then(() => {
+    alert(`✓ Đã sao chép mã lớp: ${cls.code}`);
+  }).catch(() => prompt('Sao chép mã lớp:', cls.code));
+});
+
+el.selectClassMemberFriend?.addEventListener('change', (e) => {
+  const opt = e.target.options[e.target.selectedIndex];
+  if (e.target.value && el.inputClassMemberEmail) {
+    el.inputClassMemberEmail.value = e.target.value;
+    if (el.inputClassMemberName && opt?.dataset?.name) {
+      el.inputClassMemberName.value = opt.dataset.name;
+    }
+  }
+});
+
+// Sync Role Preview buttons with 3-Role RBAC
+document.getElementById('roleBtnTeacher')?.addEventListener('click', () => {
+  state.previewAsStudent = false;
+  applyClassroomPermissions();
+});
+document.getElementById('roleBtnStudent')?.addEventListener('click', () => {
+  state.previewAsStudent = true;
+  applyClassroomPermissions();
 });
 
 // Load Stored User Session

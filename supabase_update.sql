@@ -3,9 +3,23 @@
 -- Dự án: https://supabase.com/dashboard/project/ybllgljenhwfcbjwspol/sql/new
 -- ========================================================
 
--- 1. BẢNG BUỔI HỌC (SESSIONS)
+-- 0. BẢNG LỚP HỌC (CLASSROOMS) & PHÂN QUYỀN (HIỆU TRƯỞNG / GIÁO VIÊN / HỌC SINH)
+create table if not exists public.classrooms (
+  id bigint primary key,
+  name text not null,
+  code text not null,
+  description text,
+  owner_email text not null,
+  owner_name text,
+  members jsonb default '[]'::jsonb,
+  created_at text,
+  updated_at text
+);
+
+-- 1. BẢNG BUỔI HỌC (SESSIONS — CON CỦA LỚP HỌC)
 create table if not exists public.sessions (
   id bigint primary key,
+  class_id bigint,
   session_number int not null,
   title text not null,
   date text not null,
@@ -19,6 +33,7 @@ create table if not exists public.sessions (
 );
 
 -- Cập nhật bổ sung cột nếu bảng sessions đã tạo trước đó
+alter table public.sessions add column if not exists class_id bigint;
 alter table public.sessions add column if not exists owner_email text;
 alter table public.sessions add column if not exists participants jsonb default '[]'::jsonb;
 
@@ -66,16 +81,19 @@ set structure = replace(structure, ' | ', E'\n')
 where structure like '%|%';
 
 -- 6. PHÂN QUYỀN TRUY CẬP (ROW LEVEL SECURITY & POLICIES)
+alter table public.classrooms enable row level security;
 alter table public.sessions enable row level security;
 alter table public.vocabularies enable row level security;
 alter table public.grammars enable row level security;
 alter table public.friends enable row level security;
 
+drop policy if exists "Anon all classrooms" on public.classrooms;
 drop policy if exists "Anon all sessions" on public.sessions;
 drop policy if exists "Anon all vocabularies" on public.vocabularies;
 drop policy if exists "Anon all grammars" on public.grammars;
 drop policy if exists "Anon all friends" on public.friends;
 
+create policy "Anon all classrooms" on public.classrooms for all using (true) with check (true);
 create policy "Anon all sessions" on public.sessions for all using (true) with check (true);
 create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
 create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
