@@ -1348,18 +1348,70 @@ el.btnEditSession.onclick = () => {
   if (state.currentDetail) openSessionModal(state.currentDetail.session);
 };
 
-el.btnDeleteSession.onclick = async () => {
-  if (!state.currentSessionId) return;
-  if (confirm('Bạn có chắc chắn muốn xóa buổi học này và toàn bộ từ vựng, ngữ pháp liên quan?')) {
-    try {
-      await api(`/api/sessions/${state.currentSessionId}`, { method: 'DELETE' });
-      broadcastRealtimeUpdate('SESSION_DELETED');
-      state.currentSessionId = null;
-      await loadSessions();
-    } catch (e) {
-      alert('Lỗi xóa buổi học: ' + e.message);
-    }
+let pendingDangerConfirmAction = null;
+
+function showDangerConfirmModal({ title, message, confirmLabel = '🗑️ Xác nhận xóa', onConfirm }) {
+  const modal = document.getElementById('modalConfirmDanger');
+  const titleEl = document.getElementById('confirmDangerTitle');
+  const msgEl = document.getElementById('confirmDangerMessage');
+  const confirmBtn = document.getElementById('btnConfirmDanger');
+  if (!modal) {
+    if (confirm(`${title}\n\n${message}`)) onConfirm?.();
+    return;
   }
+  if (titleEl) titleEl.textContent = title || 'Cảnh báo xác nhận xóa';
+  if (msgEl) msgEl.textContent = message || 'Hành động này không thể hoàn tác.';
+  if (confirmBtn) confirmBtn.textContent = confirmLabel;
+  pendingDangerConfirmAction = onConfirm || null;
+  openModal(modal);
+}
+
+document.getElementById('btnCancelDanger')?.addEventListener('click', () => {
+  pendingDangerConfirmAction = null;
+  closeModal(document.getElementById('modalConfirmDanger'));
+});
+
+document.getElementById('btnConfirmDanger')?.addEventListener('click', async () => {
+  const fn = pendingDangerConfirmAction;
+  pendingDangerConfirmAction = null;
+  closeModal(document.getElementById('modalConfirmDanger'));
+  if (typeof fn === 'function') await fn();
+});
+
+// Session Settings Dropdown Toggle
+const btnSessionSettings = document.getElementById('btnSessionSettings');
+const sessionSettingsMenu = document.getElementById('sessionSettingsMenu');
+btnSessionSettings?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  sessionSettingsMenu?.classList.toggle('is-open');
+});
+sessionSettingsMenu?.addEventListener('click', () => {
+  sessionSettingsMenu.classList.remove('is-open');
+});
+document.addEventListener('click', (e) => {
+  if (sessionSettingsMenu && !e.target.closest('#sessionSettingsWrap')) {
+    sessionSettingsMenu.classList.remove('is-open');
+  }
+});
+
+el.btnDeleteSession.onclick = () => {
+  if (!state.currentSessionId) return;
+  const sTitle = state.currentDetail?.session?.title || `Buổi #${state.currentSessionId}`;
+  showDangerConfirmModal({
+    title: '⚠️ Cảnh báo xóa buổi học',
+    message: `Bạn có chắc chắn muốn xóa vĩnh viễn "${sTitle}" cùng toàn bộ từ vựng, ngữ pháp và bài tập bên trong không? Hành động này không thể hoàn tác.`,
+    confirmLabel: '🗑️ Xóa buổi học',
+    onConfirm: async () => {
+      try {
+        await api(`/api/sessions/${state.currentSessionId}`, { method: 'DELETE' });
+        broadcastRealtimeUpdate('SESSION_DELETED');
+        state.currentSessionId = null;
+        await loadSessions();
+      } catch (e) {
+        alert('Lỗi xóa buổi học: ' + e.message);
+      }
+    }
+  });
 };
 
 el.btnSubmitSession.onclick = async (e) => {
@@ -4192,49 +4244,55 @@ async function deleteClassroom() {
   if (!editId) return;
   const cls = state.classrooms.find(c => String(c.id) === editId);
   if (!cls || getUserRoleInClass(cls) !== 'principal') {
-    alert('Chỉ 👑 Giáo viên mới có quyền xóa lớp học.');
+    alert('Chỉ 👑 Giáo viên (người tạo lớp) mới có quyền xóa lớp học.');
     return;
   }
-  if (!confirm(`Bạn có chắc chắn muốn xóa lớp "${cls.name}" cùng toàn bộ buổi học bên trong?`)) return;
+  showDangerConfirmModal({
+    title: '⚠️ Xác nhận xóa lớp học',
+    message: `Bạn có chắc chắn muốn xóa vĩnh viễn lớp "${cls.name}" cùng toàn bộ buổi học, từ vựng, ngữ pháp và bài tập bên trong không? Hành động này không thể hoàn tác.`,
+    confirmLabel: '🗑️ Xóa lớp học',
+    onConfirm: async () => {
+      // Remove classroom locally
+      state.classrooms = state.classrooms.filter(c => String(c.id) !== editId);
+      saveClassroomsLocal();
 
-  // Remove classroom locally
-  state.classrooms = state.classrooms.filter(c => String(c.id) !== editId);
-  saveClassroomsLocal();
+      // Remove child sessions, vocabularies, grammars, exercises of this classroom locally
+      const allSessions = localDb.get('sessions') || [];
+      const removedSessionIds = allSessions
+        .filter(s => String(s.class_id) === editId)
+        .map(s => String(s.id));
+      localDb.set('sessions', allSessions.filter(s => String(s.class_id) !== editId));
+      localDb.set('vocabularies', (localDb.get('vocabularies') || []).filter(v => !removedSessionIds.includes(String(v.session_id))));
+      localDb.set('grammars', (localDb.get('grammars') || []).filter(g => !removedSessionIds.includes(String(g.session_id))));
+      localDb.set('exercises', (localDb.get('exercises') || []).filter(ex => !removedSessionIds.includes(String(ex.session_id))));
 
-  // Remove child sessions, vocabularies, grammars of this classroom locally
-  const allSessions = localDb.get('sessions') || [];
-  const removedSessionIds = allSessions
-    .filter(s => String(s.class_id) === editId)
-    .map(s => String(s.id));
-  localDb.set('sessions', allSessions.filter(s => String(s.class_id) !== editId));
-  localDb.set('vocabularies', (localDb.get('vocabularies') || []).filter(v => !removedSessionIds.includes(String(v.session_id))));
-  localDb.set('grammars', (localDb.get('grammars') || []).filter(g => !removedSessionIds.includes(String(g.session_id))));
+      // Clear saved active class ID & reset cloud signature
+      const nextClassId = state.classrooms.length > 0 ? state.classrooms[0].id : null;
+      state.currentClassId = nextClassId;
+      state.currentSessionId = null;
+      if (nextClassId) {
+        localStorage.setItem('enotes_current_class_id', String(nextClassId));
+      } else {
+        localStorage.removeItem('enotes_current_class_id');
+      }
+      lastCloudSignature = '';
 
-  // Clear saved active class ID & reset cloud signature
-  const nextClassId = state.classrooms.length > 0 ? state.classrooms[0].id : null;
-  state.currentClassId = nextClassId;
-  state.currentSessionId = null;
-  if (nextClassId) {
-    localStorage.setItem('enotes_current_class_id', String(nextClassId));
-  } else {
-    localStorage.removeItem('enotes_current_class_id');
-  }
-  lastCloudSignature = '';
+      // Delete classroom & its child sessions on Supabase Cloud
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        try {
+          await supabaseClient.from('sessions').delete().eq('class_id', cls.id);
+          await supabaseClient.from('classrooms').delete().eq('id', cls.id);
+        } catch (err) {
+          console.warn('Lỗi xóa lớp học trên Supabase:', err);
+        }
+      }
 
-  // Delete classroom & its child sessions on Supabase Cloud
-  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-    try {
-      await supabaseClient.from('sessions').delete().eq('class_id', cls.id);
-      await supabaseClient.from('classrooms').delete().eq('id', cls.id);
-    } catch (err) {
-      console.warn('Lỗi xóa lớp học trên Supabase:', err);
+      closeModal(el.modalClassroom);
+      renderClassroomSwitcher();
+      applyClassroomPermissions();
+      await loadSessions();
     }
-  }
-
-  closeModal(el.modalClassroom);
-  renderClassroomSwitcher();
-  applyClassroomPermissions();
-  await loadSessions();
+  });
 }
 
 function openClassMembersModal() {

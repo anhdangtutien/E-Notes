@@ -9,7 +9,7 @@
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
   <link rel="apple-touch-icon" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_ios1">
+  <link rel="stylesheet" href="/style.css?v=20261129_set1">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -252,12 +252,23 @@
               <button id="btnImportSessionJson" class="btn btn-secondary btn-sm teacher-only" title="Nhập nhanh Từ vựng, Ngữ pháp & Bài tập từ JSON vào buổi học này">
                 📥 Nhập JSON
               </button>
-              <button id="btnInviteFriendToSession" class="btn btn-secondary btn-sm teacher-only" title="Mời bạn bè vào lớp học này">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                + Thêm vào lớp
-              </button>
-              <button id="btnEditSession" class="btn btn-secondary btn-sm teacher-only">Chỉnh sửa</button>
-              <button id="btnDeleteSession" class="btn btn-secondary btn-sm btn-danger-ghost teacher-only">Xóa buổi học</button>
+              <div class="settings-dropdown-wrap teacher-only" id="sessionSettingsWrap">
+                <button type="button" id="btnSessionSettings" class="btn btn-secondary btn-sm" title="Cài đặt buổi học & lớp học">
+                  ⚙ Cài đặt ▾
+                </button>
+                <div class="settings-dropdown-menu" id="sessionSettingsMenu">
+                  <button type="button" id="btnInviteFriendToSession" class="settings-dropdown-item">
+                    <span>👥</span> <span>Thêm vào lớp / Phân quyền</span>
+                  </button>
+                  <button type="button" id="btnEditSession" class="settings-dropdown-item">
+                    <span>✏️</span> <span>Chỉnh sửa buổi học</span>
+                  </button>
+                  <div class="settings-dropdown-divider"></div>
+                  <button type="button" id="btnDeleteSession" class="settings-dropdown-item is-danger">
+                    <span>🗑️</span> <span>Xóa buổi học</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1217,6 +1228,23 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_role3"></script>
+  <!-- Modal Cảnh báo / Xác nhận Xóa (Popup xác nhận an toàn cho Buổi học & Lớp học) -->
+  <div class="modal-overlay" id="modalConfirmDanger" style="display: none; z-index: 1200;">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-body" style="text-align: center; padding: 24px 22px 18px;">
+        <div class="danger-confirm-icon">⚠️</div>
+        <h3 id="confirmDangerTitle" style="margin: 0 0 8px; font-size: 17px; font-weight: 800; color: var(--text-primary);">Xác nhận xóa</h3>
+        <p id="confirmDangerMessage" style="margin: 0; font-size: 13.5px; color: var(--text-secondary); line-height: 1.55;">
+          Hành động này không thể hoàn tác.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content: center; gap: 10px; padding: 12px 20px 18px;">
+        <button type="button" class="btn btn-secondary" id="btnCancelDanger" style="flex: 1;">Hủy bỏ</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDanger" style="flex: 1; font-weight: 700;">🗑️ Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261129_set1"></script>
 </body>
 </html>
