@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_rbac2">
+  <link rel="stylesheet" href="/style.css?v=20261129_ex1">
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Supabase Cloud JS Client -->
@@ -244,6 +244,7 @@
           <nav class="view-tabs">
             <button class="tab-btn active" data-tab="vocab">Từ vựng (<span id="tabVocabCount">0</span>)</button>
             <button class="tab-btn" data-tab="grammar">Ngữ pháp (<span id="tabGrammarCount">0</span>)</button>
+            <button class="tab-btn" data-tab="exercise">📝 Bài tập (<span id="tabExerciseCount">0</span>)</button>
             <button class="tab-btn" data-tab="notes">Ghi chú chung</button>
             <button class="tab-btn" data-tab="practice">Luyện tập Flashcard</button>
           </nav>
@@ -280,6 +281,35 @@
             </div>
             <div class="grammar-list" id="grammarList">
               <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Exercise Tab (Bài tập Review & Chấm điểm tự động) -->
+          <div class="tab-content" id="tabContentExercise" style="display: none;">
+            <!-- Exercise List View -->
+            <div id="exerciseListView">
+              <div class="section-toolbar">
+                <h2 class="section-heading">
+                  Bài tập thực hành &amp; Review
+                  <span class="section-count" id="countExerciseBadge">0 bài</span>
+                </h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
+                  <button id="btnImportExerciseJson" class="btn btn-secondary btn-sm" type="button">
+                    📥 Nhập JSON bài tập
+                  </button>
+                  <button id="btnAddExercise" class="btn btn-primary btn-sm" type="button">
+                    + Tạo bài tập
+                  </button>
+                </div>
+              </div>
+              <div class="exercise-list" id="exerciseList">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Interactive Exercise Runner & Review View -->
+            <div id="exerciseRunnerView" style="display: none;">
+              <!-- Rendered dynamically by JS -->
             </div>
           </div>
 
@@ -991,6 +1021,106 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_rbac2"></script>
+  <!-- Modal Tạo / Sửa Bài tập thủ công -->
+  <div class="modal-overlay" id="modalExercise" style="display: none;">
+    <div class="modal-dialog" style="max-width: 660px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalExerciseTitle">📝 Tạo bài tập mới</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formExercise" onsubmit="return false;">
+          <input type="hidden" id="exFormId">
+          <div class="form-group">
+            <label class="form-label">Tiêu đề bài tập *</label>
+            <input type="text" id="exFormTitle" class="form-input" placeholder="VD: 1A. The Story of Me... on Wheels! (Narrative Tenses)" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Dạng bài tập *</label>
+              <select id="exFormType" class="form-select">
+                <option value="inline_choice">Chọn từ trực tiếp trong đoạn văn / câu (VD: Bài 1A, 4A)</option>
+                <option value="cloze_mcq">Đoạn văn đục lỗ trắc nghiệm A/B/C/D (VD: Bài 5A)</option>
+                <option value="word_bank">Chọn từ từ Hộp từ điền vào câu (VD: Bài 3A)</option>
+                <option value="mcq">Trắc nghiệm từng câu A/B/C/D</option>
+                <option value="fill_blank">Điền từ / Viết câu ngắn (Tự luận chấm tự động)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Chế độ tính điểm khi làm lại *</label>
+              <select id="exFormScoringMode" class="form-select">
+                <option value="highest">🏆 Lấy điểm lần CAO NHẤT</option>
+                <option value="first">1️⃣ Lấy điểm lần làm ĐẦU TIÊN</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hướng dẫn làm bài</label>
+            <input type="text" id="exFormDesc" class="form-input" placeholder="VD: Choose the correct words to complete the text.">
+          </div>
+
+          <!-- Passage input (for inline_choice & cloze_mcq) -->
+          <div class="form-group" id="exPassageGroup">
+            <label class="form-label" id="exPassageLabel">Đoạn văn (dùng [1], [2]... cho vị trí câu hỏi)</label>
+            <textarea id="exFormPassage" class="form-textarea" rows="5" placeholder="The first mode of transport... My parents gave it to me the year after I [1] to walk..."></textarea>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;" id="exPassageHint">
+              Đánh dấu vị trí trống bằng <code>[1]</code>, <code>[2]</code>, <code>[3]</code>... tương ứng với danh sách câu hỏi bên dưới.
+            </div>
+          </div>
+
+          <!-- Word Bank input (for word_bank) -->
+          <div class="form-group" id="exWordBankGroup" style="display: none;">
+            <label class="form-label">Hộp từ cho sẵn (Word Bank — cách nhau bởi dấu phẩy)</label>
+            <input type="text" id="exFormWordBank" class="form-input" placeholder="VD: apart, even, except, from, not">
+          </div>
+
+          <!-- Questions Builder -->
+          <div class="ex-q-builder-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <label class="form-label" style="margin: 0; font-weight: 700;">Danh sách câu hỏi (<span id="exFormQCount">0</span>)</label>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnAddExQuestion">+ Thêm câu hỏi</button>
+            </div>
+            <div id="exQuestionsBuilder" class="ex-q-builder-list"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+        <button type="button" class="btn btn-primary" id="btnSubmitExercise">Lưu bài tập</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nhập JSON Bài tập -->
+  <div class="modal-overlay" id="modalImportExerciseJson" style="display: none;">
+    <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">📥 Nhập JSON Bài tập</h3>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+            Dán JSON từ AI (hoặc chọn file .json) để tạo nhanh 1 hoặc nhiều bài tập cùng lúc
+          </div>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPickExJsonFile">📂 Chọn file .json</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyExAiPrompt">📋 Copy Prompt mẫu tạo Bài tập cho AI</button>
+          <input type="file" id="exJsonFileInput" accept=".json" style="display: none;">
+        </div>
+        <div class="form-group">
+          <textarea id="exJsonTextarea" class="form-textarea" rows="12" style="font-family: var(--font-mono); font-size: 12px;" placeholder='Dán JSON bài tập vào đây (hỗ trợ 1 object bài tập hoặc mảng [ ... ] nhiều bài tập)...'></textarea>
+        </div>
+        <div id="exJsonNotice" style="font-size: 12px; margin-top: 8px; display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+        <button type="button" class="btn btn-primary" id="btnSubmitExJson">📥 Nhập bài tập</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261129_ex1"></script>
 </body>
 </html>

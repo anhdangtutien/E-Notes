@@ -418,10 +418,16 @@ const el = {
   tabContentGrammar: document.getElementById('tabContentGrammar'),
   tabContentNotes: document.getElementById('tabContentNotes'),
   tabContentPractice: document.getElementById('tabContentPractice'),
+  tabContentExercise: document.getElementById('tabContentExercise'),
   tabVocabCount: document.getElementById('tabVocabCount'),
   tabGrammarCount: document.getElementById('tabGrammarCount'),
+  tabExerciseCount: document.getElementById('tabExerciseCount'),
   countVocabBadge: document.getElementById('countVocabBadge'),
   countGrammarBadge: document.getElementById('countGrammarBadge'),
+  countExerciseBadge: document.getElementById('countExerciseBadge'),
+  exerciseList: document.getElementById('exerciseList'),
+  exerciseListView: document.getElementById('exerciseListView'),
+  exerciseRunnerView: document.getElementById('exerciseRunnerView'),
 
   // Lists
   vocabList: document.getElementById('vocabList'),
@@ -726,6 +732,10 @@ function renderSessionDetail(detail) {
 
   renderVocabList(vocabularies);
   renderGrammarList(grammars);
+  if (typeof renderExerciseList === 'function') {
+    closeExerciseRunner();
+    renderExerciseList();
+  }
   renderFlashcardView(vocabularies);
 }
 
@@ -1155,8 +1165,13 @@ el.tabBtns.forEach(btn => {
 
     el.tabContentVocab.style.display = tab === 'vocab' ? 'block' : 'none';
     el.tabContentGrammar.style.display = tab === 'grammar' ? 'block' : 'none';
+    if (el.tabContentExercise) el.tabContentExercise.style.display = tab === 'exercise' ? 'block' : 'none';
     el.tabContentNotes.style.display = tab === 'notes' ? 'block' : 'none';
     el.tabContentPractice.style.display = tab === 'practice' ? 'block' : 'none';
+    if (tab === 'exercise' && typeof renderExerciseList === 'function') {
+      closeExerciseRunner();
+      renderExerciseList();
+    }
   });
 });
 
@@ -3245,19 +3260,27 @@ async function pullCloudDataForCurrentUser(silent = true) {
     const sessionIds = cloudSessions.map(s => s.id);
     let cloudVocabs = [];
     let cloudGrammars = [];
+    let cloudExercises = [];
+    let cloudAttempts = [];
     if (sessionIds.length > 0) {
-      const [vRes, gRes] = await Promise.all([
+      const [vRes, gRes, eRes, aRes] = await Promise.all([
         supabaseClient.from('vocabularies').select('*').in('session_id', sessionIds),
-        supabaseClient.from('grammars').select('*').in('session_id', sessionIds)
+        supabaseClient.from('grammars').select('*').in('session_id', sessionIds),
+        supabaseClient.from('exercises').select('*').in('session_id', sessionIds),
+        supabaseClient.from('exercise_attempts').select('*').in('session_id', sessionIds)
       ]);
       if (!vRes.error && Array.isArray(vRes.data)) cloudVocabs = vRes.data;
       if (!gRes.error && Array.isArray(gRes.data)) cloudGrammars = gRes.data;
+      if (!eRes.error && Array.isArray(eRes.data)) cloudExercises = eRes.data;
+      if (!aRes.error && Array.isArray(aRes.data)) cloudAttempts = aRes.data;
     }
 
-    // Merge sessions, vocabs, grammars (cloud wins for shared classes, keep local-only items)
+    // Merge sessions, vocabs, grammars, exercises, attempts
     const localSessions = localDb.get('sessions') || [];
     const localVocabs = localDb.get('vocabularies') || [];
     const localGrammars = localDb.get('grammars') || [];
+    const localExercises = localDb.get('exercises') || [];
+    const localAttempts = localDb.get('exercise_attempts') || [];
 
     const sMap = new Map();
     localSessions.forEach(s => sMap.set(s.id, s));
@@ -3274,11 +3297,23 @@ async function pullCloudDataForCurrentUser(silent = true) {
     cloudGrammars.forEach(g => gMap.set(g.id, g));
     const mergedGrammars = Array.from(gMap.values());
 
+    const eMap = new Map();
+    localExercises.forEach(ex => eMap.set(ex.id, ex));
+    cloudExercises.forEach(ex => eMap.set(ex.id, ex));
+    const mergedExercises = Array.from(eMap.values());
+
+    const aMap = new Map();
+    localAttempts.forEach(at => aMap.set(at.id, at));
+    cloudAttempts.forEach(at => aMap.set(at.id, at));
+    const mergedAttempts = Array.from(aMap.values());
+
     const newSig = JSON.stringify({
       c: mergedClasses.map(c => [c.id, c.name, (c.members || []).map(m => m.email + ':' + m.role)]),
       s: mergedSessions.map(s => [s.id, s.class_id, s.title, s.updated_at]),
       v: mergedVocabs.length,
-      g: mergedGrammars.length
+      g: mergedGrammars.length,
+      e: mergedExercises.length,
+      a: mergedAttempts.length
     });
 
     if (newSig === lastCloudSignature) return true;
@@ -3288,6 +3323,8 @@ async function pullCloudDataForCurrentUser(silent = true) {
     localDb.set('sessions', mergedSessions);
     localDb.set('vocabularies', mergedVocabs);
     localDb.set('grammars', mergedGrammars);
+    localDb.set('exercises', mergedExercises);
+    localDb.set('exercise_attempts', mergedAttempts);
 
     // Refresh UI live without interrupting active form typing
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
@@ -3359,6 +3396,8 @@ async function initSupabase() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'vocabularies' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'grammars' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exercises' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_attempts' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, () => pullFriendRequestsFromSupabase())
         .subscribe();
     } catch (subErr) {
@@ -4419,6 +4458,851 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
   if (addedGrammar > 0) parts.push(`${addedGrammar} điểm ngữ pháp`);
   const skipNote = skippedVocab > 0 ? ` (bỏ qua ${skippedVocab} từ đã tồn tại)` : '';
   alert(`✓ Đã nhập thành công ${parts.join(' và ')} vào buổi học!${skipNote}`);
+});
+
+// ==========================================================================
+// Interactive Exercise Engine (Inline Choice, Cloze MCQ, Word Bank, MCQ, Fill Blank)
+// Auto-Grading, 2 Scoring Modes (Highest / First), Answer Key & Attempt History
+// ==========================================================================
+
+const EXERCISE_TYPE_LABELS = {
+  inline_choice: 'Chọn từ trong đoạn văn',
+  cloze_mcq: 'Đoạn văn đục lỗ (A/B/C/D)',
+  word_bank: 'Hộp từ điền câu (Word Bank)',
+  mcq: 'Trắc nghiệm (A/B/C/D)',
+  fill_blank: 'Điền từ / Tự luận ngắn'
+};
+
+const AI_EXERCISE_JSON_PROMPT = `Hãy chuyển đổi đề bài tập tiếng Anh sau (hoặc soạn bài tập mới) thành DUY NHẤT 1 khối JSON chuẩn để tôi nhập trực tiếp vào E-Notes.
+Hỗ trợ các dạng "type": "inline_choice" (chọn từ trong đoạn văn dùng [1], [2]...), "cloze_mcq" (đục lỗ A/B/C/D trong đoạn văn dùng [1], [2]...), "word_bank" (hộp từ cho sẵn), "mcq" (trắc nghiệm từng câu), "fill_blank" (điền từ).
+Chế độ điểm "scoring_mode": "highest" (lấy điểm cao nhất) hoặc "first" (lấy điểm lần đầu).
+
+[
+  {
+    "title": "1A. The Story of Me... on Wheels! (Narrative Tenses)",
+    "description": "Choose the correct words to complete the text.",
+    "type": "inline_choice",
+    "scoring_mode": "highest",
+    "passage": "My parents gave it to me the year after I [1] to walk. My dad [2] me how to ride it.",
+    "questions": [
+      { "num": 1, "options": ["was learning", "had learnt"], "answer": "had learnt", "explanation": "Hành động xảy ra trước một mốc trong quá khứ -> dùng Quá khứ hoàn thành." },
+      { "num": 2, "options": ["was teaching", "taught"], "answer": "taught", "explanation": "Sự việc đã hoàn tất trong quá khứ -> dùng Quá khứ đơn." }
+    ]
+  },
+  {
+    "title": "3A. Complete the sentences with words in the box",
+    "description": "Add the words in the box to complete the sentences. One word isn't used.",
+    "type": "word_bank",
+    "scoring_mode": "highest",
+    "word_bank": ["apart", "even", "except", "from", "not"],
+    "questions": [
+      { "num": 1, "prompt": "I'm the quietest person in my family, apart ___ my father.", "answer": "from", "explanation": "Cụm cố định: apart from (ngoại trừ)." }
+    ]
+  }
+]`;
+
+let activeRunnerState = {
+  exerciseId: null,
+  answers: {},
+  startedAt: null,
+  reviewAttempt: null
+};
+
+function getSessionExercises(sessionId) {
+  const all = localDb.get('exercises') || [];
+  return all
+    .filter(e => String(e.session_id) === String(sessionId))
+    .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+}
+
+function getExerciseAttempts(exerciseId) {
+  const all = localDb.get('exercise_attempts') || [];
+  return all
+    .filter(a => String(a.exercise_id) === String(exerciseId))
+    .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at));
+}
+
+function getOfficialAttempt(attempts, scoringMode) {
+  if (!attempts || attempts.length === 0) return null;
+  if (scoringMode === 'first') {
+    return [...attempts].sort((a, b) => (a.attempt_number || 1) - (b.attempt_number || 1))[0];
+  }
+  // highest
+  return [...attempts].sort((a, b) => (b.score - a.score) || (a.duration_seconds - b.duration_seconds))[0];
+}
+
+function formatDateTimeVi(isoStr) {
+  if (!isoStr) return '';
+  try {
+    const d = new Date(isoStr);
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  } catch (e) {
+    return isoStr;
+  }
+}
+
+function formatDurationVi(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m > 0 ? `${m}p ${r}s` : `${r}s`;
+}
+
+function normalizeAnswerText(val) {
+  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function isAnswerCorrect(userAns, correctAns) {
+  const u = normalizeAnswerText(userAns);
+  if (!u) return false;
+  const accepted = String(correctAns || '').split('|').map(normalizeAnswerText).filter(Boolean);
+  return accepted.includes(u);
+}
+
+function closeExerciseRunner() {
+  activeRunnerState = { exerciseId: null, answers: {}, startedAt: null, reviewAttempt: null };
+  if (el.exerciseRunnerView) el.exerciseRunnerView.style.display = 'none';
+  if (el.exerciseListView) el.exerciseListView.style.display = 'block';
+}
+window.closeExerciseRunner = closeExerciseRunner;
+
+function renderExerciseList() {
+  if (!state.currentSessionId) return;
+  const exercises = getSessionExercises(state.currentSessionId);
+  if (el.tabExerciseCount) el.tabExerciseCount.textContent = exercises.length;
+  if (el.countExerciseBadge) el.countExerciseBadge.textContent = `${exercises.length} bài`;
+  if (!el.exerciseList) return;
+
+  el.exerciseList.innerHTML = '';
+  if (exercises.length === 0) {
+    el.exerciseList.innerHTML = `
+      <div class="empty-state" style="padding: 32px 0;">
+        <p>Chưa có bài tập nào trong buổi học này.</p>
+        <div class="teacher-only" style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
+          <button class="btn btn-secondary btn-sm" onclick="openImportExerciseJsonModal()">📥 Nhập JSON bài tập</button>
+          <button class="btn btn-primary btn-sm" onclick="openExerciseModal()">+ Tạo bài tập đầu tiên</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const myEmail = (state.user && state.user.email ? state.user.email : '').toLowerCase();
+
+  exercises.forEach(ex => {
+    const allAttempts = getExerciseAttempts(ex.id);
+    const myAttempts = myEmail
+      ? allAttempts.filter(a => (a.user_email || '').toLowerCase() === myEmail)
+      : allAttempts;
+    const official = getOfficialAttempt(myAttempts, ex.scoring_mode);
+    const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+    const modeLabel = ex.scoring_mode === 'first' ? '1️⃣ Lấy điểm lần đầu' : '🏆 Lấy điểm cao nhất';
+
+    const card = document.createElement('div');
+    card.className = 'exercise-card';
+    card.innerHTML = `
+      <div class="ex-card-header">
+        <div style="flex: 1; min-width: 200px;">
+          <h3 class="ex-card-title">${escapeHtml(ex.title)}</h3>
+          ${ex.description ? `<p class="ex-card-desc">${escapeHtml(ex.description)}</p>` : ''}
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openExerciseRunner(${ex.id})">
+            ${myAttempts.length > 0 ? '🔄 Làm lại / Xem điểm' : '▶ Bắt đầu làm bài'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm teacher-only" onclick="openExerciseModal(${ex.id})">Sửa</button>
+          <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost teacher-only" onclick="deleteExercise(${ex.id})">Xóa</button>
+        </div>
+      </div>
+      <div class="ex-badges-row">
+        <span class="ex-type-badge">${escapeHtml(EXERCISE_TYPE_LABELS[ex.type] || ex.type)}</span>
+        <span class="ex-type-badge" style="background: #f1f5f9; color: #334155;">${qCount} câu hỏi</span>
+        <span class="ex-mode-badge">${modeLabel}</span>
+        ${official ? `<span class="ex-score-chip">Điểm của bạn: ${official.score}/${official.total} (${official.percentage}%) · ${myAttempts.length} lần làm</span>` : `<span style="font-size: 11.5px; color: #94a3b8;">Chưa làm bài</span>`}
+        ${canManageActiveClass() && allAttempts.length > 0 ? `<span style="font-size: 11.5px; color: #4f46e5; font-weight: 600;">· ${allAttempts.length} lượt nộp của lớp</span>` : ''}
+      </div>
+    `;
+    el.exerciseList.appendChild(card);
+  });
+}
+
+function openExerciseRunner(exId, reviewAttemptId = null) {
+  const all = localDb.get('exercises') || [];
+  const ex = all.find(e => String(e.id) === String(exId));
+  if (!ex || !el.exerciseRunnerView) return;
+
+  const attempts = getExerciseAttempts(ex.id);
+  const reviewAttempt = reviewAttemptId
+    ? attempts.find(a => String(a.id) === String(reviewAttemptId))
+    : null;
+
+  activeRunnerState = {
+    exerciseId: ex.id,
+    answers: reviewAttempt ? { ...(reviewAttempt.answers || {}) } : {},
+    startedAt: Date.now(),
+    reviewAttempt: reviewAttempt || null
+  };
+
+  if (el.exerciseListView) el.exerciseListView.style.display = 'none';
+  el.exerciseRunnerView.style.display = 'block';
+  renderExerciseRunnerView(ex);
+}
+window.openExerciseRunner = openExerciseRunner;
+
+function selectRunnerAnswer(qNum, value) {
+  if (activeRunnerState.reviewAttempt) return; // locked in review mode
+  activeRunnerState.answers[String(qNum)] = value;
+  const all = localDb.get('exercises') || [];
+  const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
+  if (ex) renderExerciseRunnerView(ex);
+}
+window.selectRunnerAnswer = selectRunnerAnswer;
+
+function updateRunnerTextAnswer(qNum, value) {
+  if (activeRunnerState.reviewAttempt) return;
+  activeRunnerState.answers[String(qNum)] = value;
+}
+window.updateRunnerTextAnswer = updateRunnerTextAnswer;
+
+function renderExerciseRunnerView(ex) {
+  if (!el.exerciseRunnerView) return;
+  const isReview = !!activeRunnerState.reviewAttempt;
+  const review = activeRunnerState.reviewAttempt;
+  const questions = Array.isArray(ex.questions) ? ex.questions : [];
+  const modeLabel = ex.scoring_mode === 'first' ? '1️⃣ Lấy điểm lần đầu tiên' : '🏆 Lấy điểm lần cao nhất';
+
+  let resultBannerHtml = '';
+  if (isReview && review) {
+    resultBannerHtml = `
+      <div class="ex-result-banner">
+        <div>
+          <div style="font-size: 12px; font-weight: 700; color: #4338ca; text-transform: uppercase;">
+            KẾT QUẢ LẦN LÀM #${review.attempt_number} · ${escapeHtml(review.user_name || review.user_email)}
+          </div>
+          <div style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 2px 0;">
+            ${review.score} / ${review.total} điểm <span style="font-size: 16px; color: #059669;">(${review.percentage}%)</span>
+          </div>
+          <div style="font-size: 12px; color: #475569;">
+            🕒 Nộp lúc: <strong>${formatDateTimeVi(review.submitted_at)}</strong> &bull; Thời gian làm: <strong>${formatDurationVi(review.duration_seconds)}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openExerciseRunner(${ex.id})">
+          🔄 Làm lại bài này
+        </button>
+      </div>
+    `;
+  }
+
+  let bodyHtml = '';
+
+  // 1. INLINE CHOICE inside passage (Ex 1A & 4A)
+  if (ex.type === 'inline_choice' && ex.passage) {
+    let renderedPassage = escapeHtml(ex.passage);
+    questions.forEach((q, idx) => {
+      const qNum = q.num || (idx + 1);
+      const userAns = activeRunnerState.answers[String(qNum)] || '';
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const pillsHtml = opts.map(opt => {
+        let cls = 'ex-inline-opt';
+        const isSel = normalizeAnswerText(userAns) === normalizeAnswerText(opt);
+        if (isReview) {
+          if (isAnswerCorrect(opt, q.answer)) cls += ' is-correct';
+          else if (isSel) cls += ' is-wrong';
+        } else if (isSel) {
+          cls += ' selected';
+        }
+        return `<button type="button" class="${cls}" onclick="selectRunnerAnswer(${qNum}, '${escapeJsString(opt)}')">${escapeHtml(opt)}</button>`;
+      }).join('<span style="color:#94a3b8;font-size:11px;">/</span>');
+
+      const token = `[${qNum}]`;
+      const groupHtml = `<span class="ex-inline-group"><span class="ex-inline-num">${qNum}</span>${pillsHtml}</span>`;
+      renderedPassage = renderedPassage.split(token).join(groupHtml);
+    });
+    bodyHtml += `<div class="ex-passage-box">${renderedPassage}</div>`;
+
+    if (isReview) {
+      bodyHtml += `<div style="margin-top: 12px;">` + questions.map((q, idx) => {
+        const qNum = q.num || (idx + 1);
+        const userAns = activeRunnerState.answers[String(qNum)] || '(Chưa chọn)';
+        const ok = isAnswerCorrect(userAns, q.answer);
+        return `
+          <div class="ex-q-card ${ok ? 'is-correct' : 'is-wrong'}" style="padding: 10px 14px;">
+            <div style="font-size: 13px;">
+              <strong>Câu ${qNum}:</strong> Bạn chọn <strong>${escapeHtml(userAns)}</strong>
+              ${ok ? ' <span style="color:#15803d;font-weight:700;">✓ Đúng</span>' : ` <span style="color:#b91c1c;font-weight:700;">✕ Sai</span> &rarr; Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+            </div>
+            ${q.explanation ? `<div class="ex-q-feedback">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+  }
+  // 2. CLOZE MCQ inside passage (Ex 5A)
+  else if (ex.type === 'cloze_mcq') {
+    if (ex.passage) {
+      let renderedPassage = escapeHtml(ex.passage);
+      questions.forEach((q, idx) => {
+        const qNum = q.num || (idx + 1);
+        const userAns = activeRunnerState.answers[String(qNum)] || '';
+        let bCls = 'ex-cloze-blank';
+        let label = userAns || '______';
+        if (isReview) {
+          const ok = isAnswerCorrect(userAns, q.answer);
+          bCls += ok ? ' is-correct' : ' is-wrong';
+          label = ok ? `${userAns} ✓` : `${userAns || 'trống'} → ${q.answer}`;
+        }
+        renderedPassage = renderedPassage.split(`[${qNum}]`).join(`<span class="${bCls}">(${qNum}) ${escapeHtml(label)}</span>`);
+      });
+      bodyHtml += `<div class="ex-passage-box cloze-theme">${renderedPassage}</div>`;
+    }
+    bodyHtml += renderMcqQuestionsHtml(questions, isReview);
+  }
+  // 3. WORD BANK (Ex 3A)
+  else if (ex.type === 'word_bank') {
+    const bank = Array.isArray(ex.word_bank) ? ex.word_bank : [];
+    if (bank.length > 0) {
+      bodyHtml += `
+        <div class="ex-word-bank">
+          <span style="font-size: 12px; font-weight: 700; color: #475569; align-self: center; margin-right: 4px;">📦 Hộp từ:</span>
+          ${bank.map(w => `<span class="ex-wb-chip">${escapeHtml(w)}</span>`).join('')}
+        </div>
+      `;
+    }
+    bodyHtml += questions.map((q, idx) => {
+      const qNum = q.num || (idx + 1);
+      const userAns = activeRunnerState.answers[String(qNum)] || '';
+      const ok = isReview ? isAnswerCorrect(userAns, q.answer) : false;
+      const cardCls = isReview ? (ok ? 'ex-q-card is-correct' : 'ex-q-card is-wrong') : 'ex-q-card';
+      return `
+        <div class="${cardCls}">
+          <div class="ex-q-prompt"><strong>${qNum}.</strong> ${escapeHtml(q.prompt || '')}</div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <select class="form-select" style="max-width: 240px;" ${isReview ? 'disabled' : ''} onchange="selectRunnerAnswer(${qNum}, this.value)">
+              <option value="">-- Chọn từ trong hộp --</option>
+              ${bank.map(w => `<option value="${escapeHtml(w)}" ${normalizeAnswerText(userAns) === normalizeAnswerText(w) ? 'selected' : ''}>${escapeHtml(w)}</option>`).join('')}
+            </select>
+          </div>
+          ${isReview ? `
+            <div class="ex-q-feedback">
+              ${ok ? '<strong style="color:#15803d;">✓ Chính xác!</strong>' : `<strong style="color:#b91c1c;">✕ Chưa đúng.</strong> Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+              ${q.explanation ? `<br>💡 ${escapeHtml(q.explanation)}` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  // 4. STANDARD MCQ
+  else if (ex.type === 'mcq') {
+    bodyHtml += renderMcqQuestionsHtml(questions, isReview);
+  }
+  // 5. FILL IN THE BLANK / SHORT ANSWER
+  else {
+    bodyHtml += questions.map((q, idx) => {
+      const qNum = q.num || (idx + 1);
+      const userAns = activeRunnerState.answers[String(qNum)] || '';
+      const ok = isReview ? isAnswerCorrect(userAns, q.answer) : false;
+      const cardCls = isReview ? (ok ? 'ex-q-card is-correct' : 'ex-q-card is-wrong') : 'ex-q-card';
+      return `
+        <div class="${cardCls}">
+          <div class="ex-q-prompt"><strong>${qNum}.</strong> ${escapeHtml(q.prompt || '')}</div>
+          <input type="text" class="form-input" placeholder="Nhập câu trả lời của bạn..." value="${escapeHtml(userAns)}" ${isReview ? 'disabled' : ''} oninput="updateRunnerTextAnswer(${qNum}, this.value)">
+          ${isReview ? `
+            <div class="ex-q-feedback">
+              ${ok ? '<strong style="color:#15803d;">✓ Chính xác!</strong>' : `<strong style="color:#b91c1c;">✕ Chưa đúng.</strong> Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+              ${q.explanation ? `<br>💡 ${escapeHtml(q.explanation)}` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Attempt History Table (Teachers/Principals see ALL students; Students see their own)
+  const allAttempts = getExerciseAttempts(ex.id);
+  const myEmail = (state.user && state.user.email ? state.user.email : '').toLowerCase();
+  const visibleAttempts = canManageActiveClass()
+    ? allAttempts
+    : allAttempts.filter(a => !myEmail || (a.user_email || '').toLowerCase() === myEmail);
+
+  // Compute official attempt IDs per user
+  const officialIds = new Set();
+  const byUser = {};
+  visibleAttempts.forEach(a => {
+    const key = (a.user_email || 'guest').toLowerCase();
+    if (!byUser[key]) byUser[key] = [];
+    byUser[key].push(a);
+  });
+  Object.values(byUser).forEach(list => {
+    const off = getOfficialAttempt(list, ex.scoring_mode);
+    if (off) officialIds.add(off.id);
+  });
+
+  const historyHtml = `
+    <div class="ex-history-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <h3 style="margin: 0; font-size: 14px; font-weight: 700;">📊 Lịch sử làm bài (${visibleAttempts.length} lượt)</h3>
+        <span class="ex-mode-badge">${modeLabel}</span>
+      </div>
+      ${visibleAttempts.length === 0 ? `<p style="font-size: 12.5px; color: var(--text-muted); margin: 10px 0 0;">Chưa có lượt nộp bài nào.</p>` : `
+        <div style="overflow-x: auto;">
+          <table class="ex-history-table">
+            <thead>
+              <tr>
+                <th>Lần</th>
+                <th>Học viên</th>
+                <th>Điểm số</th>
+                <th>Ngày giờ làm bài</th>
+                <th>Thời gian</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${visibleAttempts.map(a => `
+                <tr>
+                  <td><strong>#${a.attempt_number}</strong></td>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      <span style="font-weight: 600;">${escapeHtml(a.user_name || a.user_email)}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <strong>${a.score}/${a.total}</strong> (${a.percentage}%)
+                    ${officialIds.has(a.id) ? `<span class="ex-score-chip" style="margin-left: 4px; font-size: 10px;">Điểm tính</span>` : ''}
+                  </td>
+                  <td>${formatDateTimeVi(a.submitted_at)}</td>
+                  <td>${formatDurationVi(a.duration_seconds)}</td>
+                  <td>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; height: 26px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
+                      👁 Xem đáp án
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </div>
+  `;
+
+  el.exerciseRunnerView.innerHTML = `
+    <div class="ex-runner-header">
+      <div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeExerciseRunner()">← Quay lại danh sách bài tập</button>
+        <h2 style="margin: 10px 0 4px; font-size: 18px; font-weight: 800; color: #0f172a;">${escapeHtml(ex.title)}</h2>
+        ${ex.description ? `<p style="margin: 0; font-size: 13px; color: #64748b;">${escapeHtml(ex.description)}</p>` : ''}
+      </div>
+      <span class="ex-mode-badge">${modeLabel}</span>
+    </div>
+
+    ${resultBannerHtml}
+    ${bodyHtml}
+
+    ${!isReview ? `
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="submitExerciseAttempt(${ex.id})">
+          ✓ Nộp bài &amp; Chấm điểm
+        </button>
+      </div>
+    ` : ''}
+
+    ${historyHtml}
+  `;
+}
+
+function renderMcqQuestionsHtml(questions, isReview) {
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  return questions.map((q, idx) => {
+    const qNum = q.num || (idx + 1);
+    const userAns = activeRunnerState.answers[String(qNum)] || '';
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const ok = isReview ? isAnswerCorrect(userAns, q.answer) : false;
+    const cardCls = isReview ? (ok ? 'ex-q-card is-correct' : 'ex-q-card is-wrong') : 'ex-q-card';
+
+    return `
+      <div class="${cardCls}">
+        <div class="ex-q-prompt"><strong>Câu ${qNum}:</strong> ${escapeHtml(q.prompt || `Chọn đáp án đúng cho chỗ trống (${qNum})`)}</div>
+        <div class="ex-mcq-options">
+          ${opts.map((opt, oIdx) => {
+            let oCls = 'ex-mcq-opt';
+            const isSel = normalizeAnswerText(userAns) === normalizeAnswerText(opt);
+            if (isReview) {
+              if (isAnswerCorrect(opt, q.answer)) oCls += ' is-correct';
+              else if (isSel) oCls += ' is-wrong';
+            } else if (isSel) {
+              oCls += ' selected';
+            }
+            return `
+              <button type="button" class="${oCls}" onclick="selectRunnerAnswer(${qNum}, '${escapeJsString(opt)}')">
+                <strong style="color: inherit;">${letters[oIdx] || (oIdx + 1)}.</strong>
+                <span>${escapeHtml(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${isReview ? `
+          <div class="ex-q-feedback">
+            ${ok ? '<strong style="color:#15803d;">✓ Chính xác!</strong>' : `<strong style="color:#b91c1c;">✕ Sai.</strong> Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+            ${q.explanation ? `<br>💡 ${escapeHtml(q.explanation)}` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+async function submitExerciseAttempt(exId) {
+  const all = localDb.get('exercises') || [];
+  const ex = all.find(e => String(e.id) === String(exId));
+  if (!ex) return;
+
+  const questions = Array.isArray(ex.questions) ? ex.questions : [];
+  if (questions.length === 0) return;
+
+  let score = 0;
+  questions.forEach((q, idx) => {
+    const qNum = q.num || (idx + 1);
+    const userAns = activeRunnerState.answers[String(qNum)] || '';
+    if (isAnswerCorrect(userAns, q.answer)) score++;
+  });
+
+  const total = questions.length;
+  const percentage = Math.round((score / total) * 100);
+  const durationSeconds = activeRunnerState.startedAt
+    ? Math.max(1, Math.round((Date.now() - activeRunnerState.startedAt) / 1000))
+    : 0;
+
+  const myEmail = state.user ? state.user.email : 'guest@enotes.app';
+  const myName = state.user ? state.user.name : 'Học viên';
+  const myAvatar = state.user ? (state.user.picture || '') : '';
+
+  const allAttempts = localDb.get('exercise_attempts') || [];
+  const prevCount = allAttempts.filter(
+    a => String(a.exercise_id) === String(ex.id) && (a.user_email || '').toLowerCase() === myEmail.toLowerCase()
+  ).length;
+
+  const attempt = {
+    id: `att_${ex.id}_${Date.now()}`,
+    exercise_id: ex.id,
+    session_id: ex.session_id,
+    user_email: myEmail,
+    user_name: myName,
+    user_avatar: myAvatar,
+    score,
+    total,
+    percentage,
+    attempt_number: prevCount + 1,
+    duration_seconds: durationSeconds,
+    answers: { ...activeRunnerState.answers },
+    submitted_at: new Date().toISOString()
+  };
+
+  allAttempts.unshift(attempt);
+  localDb.set('exercise_attempts', allAttempts);
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      await supabaseClient.from('exercise_attempts').insert(attempt);
+    } catch (err) {
+      console.warn('Lỗi lưu lịch sử bài làm lên Supabase:', err);
+    }
+  }
+
+  activeRunnerState.reviewAttempt = attempt;
+  renderExerciseRunnerView(ex);
+  renderExerciseList();
+  el.exerciseRunnerView?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.submitExerciseAttempt = submitExerciseAttempt;
+
+// Manual Exercise Builder Modal
+function updateExModalTypeFields() {
+  const type = document.getElementById('exFormType')?.value || 'mcq';
+  const passageGroup = document.getElementById('exPassageGroup');
+  const wordBankGroup = document.getElementById('exWordBankGroup');
+  if (passageGroup) passageGroup.style.display = (type === 'inline_choice' || type === 'cloze_mcq') ? 'block' : 'none';
+  if (wordBankGroup) wordBankGroup.style.display = (type === 'word_bank') ? 'block' : 'none';
+}
+
+function appendExQuestionBuilderRow(q = {}) {
+  const container = document.getElementById('exQuestionsBuilder');
+  if (!container) return;
+  const idx = container.querySelectorAll('.ex-q-builder-row').length + 1;
+  const row = document.createElement('div');
+  row.className = 'ex-q-builder-row';
+  const optsStr = Array.isArray(q.options) ? q.options.join(' | ') : (q.options || '');
+  row.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <strong style="font-size: 12px; color: #4338ca;">Câu #${q.num || idx}</strong>
+      <button type="button" class="wf-editor-del" style="height: 24px; width: 24px;" title="Xóa câu">&times;</button>
+    </div>
+    <input type="text" class="form-input ex-qb-prompt" placeholder="Nội dung câu hỏi (bỏ trống nếu dùng [1] trong đoạn văn)..." value="${escapeHtml(q.prompt || '')}" style="height: 32px; font-size: 12px;">
+    <input type="text" class="form-input ex-qb-options" placeholder="Các đáp án cách nhau bởi dấu | (VD: was learning | had learnt)" value="${escapeHtml(optsStr)}" style="height: 32px; font-size: 12px;">
+    <div style="display: flex; gap: 6px;">
+      <input type="text" class="form-input ex-qb-answer" placeholder="Đáp án đúng *" value="${escapeHtml(q.answer || '')}" style="flex: 1; height: 32px; font-size: 12px;">
+      <input type="text" class="form-input ex-qb-exp" placeholder="Giải thích (tùy chọn)" value="${escapeHtml(q.explanation || '')}" style="flex: 1.4; height: 32px; font-size: 12px;">
+    </div>
+  `;
+  row.querySelector('.wf-editor-del').onclick = () => {
+    row.remove();
+    updateExQCountLabel();
+  };
+  container.appendChild(row);
+  updateExQCountLabel();
+}
+
+function updateExQCountLabel() {
+  const c = document.getElementById('exFormQCount');
+  const rows = document.querySelectorAll('#exQuestionsBuilder .ex-q-builder-row');
+  if (c) c.textContent = rows.length;
+}
+
+function openExerciseModal(editId = null) {
+  if (!canManageActiveClass()) {
+    alert('Chỉ Hiệu trưởng hoặc Giáo viên mới có quyền tạo/sửa bài tập.');
+    return;
+  }
+  const container = document.getElementById('exQuestionsBuilder');
+  if (container) container.innerHTML = '';
+
+  if (editId) {
+    const ex = (localDb.get('exercises') || []).find(e => String(e.id) === String(editId));
+    if (!ex) return;
+    document.getElementById('modalExerciseTitle').textContent = '⚙ Chỉnh sửa bài tập';
+    document.getElementById('exFormId').value = ex.id;
+    document.getElementById('exFormTitle').value = ex.title || '';
+    document.getElementById('exFormType').value = ex.type || 'mcq';
+    document.getElementById('exFormScoringMode').value = ex.scoring_mode || 'highest';
+    document.getElementById('exFormDesc').value = ex.description || '';
+    document.getElementById('exFormPassage').value = ex.passage || '';
+    document.getElementById('exFormWordBank').value = Array.isArray(ex.word_bank) ? ex.word_bank.join(', ') : '';
+    (ex.questions || []).forEach(q => appendExQuestionBuilderRow(q));
+  } else {
+    document.getElementById('modalExerciseTitle').textContent = '📝 Tạo bài tập mới';
+    document.getElementById('exFormId').value = '';
+    document.getElementById('exFormTitle').value = '';
+    document.getElementById('exFormType').value = 'inline_choice';
+    document.getElementById('exFormScoringMode').value = 'highest';
+    document.getElementById('exFormDesc').value = '';
+    document.getElementById('exFormPassage').value = '';
+    document.getElementById('exFormWordBank').value = '';
+    appendExQuestionBuilderRow({ num: 1 });
+  }
+  updateExModalTypeFields();
+  openModal(document.getElementById('modalExercise'));
+}
+window.openExerciseModal = openExerciseModal;
+
+async function saveExerciseFromModal() {
+  if (!state.currentSessionId) return;
+  const editId = document.getElementById('exFormId').value;
+  const title = document.getElementById('exFormTitle').value.trim();
+  const type = document.getElementById('exFormType').value;
+  const scoring_mode = document.getElementById('exFormScoringMode').value;
+  const description = document.getElementById('exFormDesc').value.trim();
+  const passage = document.getElementById('exFormPassage').value.trim();
+  const wordBankRaw = document.getElementById('exFormWordBank').value.trim();
+  const word_bank = wordBankRaw ? wordBankRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  if (!title) {
+    alert('Vui lòng nhập tiêu đề bài tập.');
+    return;
+  }
+
+  const rows = document.querySelectorAll('#exQuestionsBuilder .ex-q-builder-row');
+  const questions = [];
+  rows.forEach((row, idx) => {
+    const prompt = (row.querySelector('.ex-qb-prompt')?.value || '').trim();
+    const optsRaw = (row.querySelector('.ex-qb-options')?.value || '').trim();
+    const options = optsRaw ? optsRaw.split('|').map(s => s.trim()).filter(Boolean) : [];
+    const answer = (row.querySelector('.ex-qb-answer')?.value || '').trim();
+    const explanation = (row.querySelector('.ex-qb-exp')?.value || '').trim();
+    if (answer) {
+      questions.push({ num: idx + 1, prompt, options, answer, explanation });
+    }
+  });
+
+  if (questions.length === 0) {
+    alert('Vui lòng thêm ít nhất 1 câu hỏi có đáp án đúng.');
+    return;
+  }
+
+  const all = localDb.get('exercises') || [];
+  let record;
+  if (editId) {
+    const idx = all.findIndex(e => String(e.id) === String(editId));
+    if (idx === -1) return;
+    record = { ...all[idx], title, description, type, scoring_mode, passage, word_bank, questions };
+    all[idx] = record;
+  } else {
+    record = {
+      id: Date.now(),
+      session_id: state.currentSessionId,
+      title,
+      description,
+      type,
+      scoring_mode,
+      passage,
+      word_bank,
+      questions,
+      created_by: state.user ? state.user.email : '',
+      created_at: new Date().toISOString()
+    };
+    all.unshift(record);
+  }
+
+  localDb.set('exercises', all);
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      await supabaseClient.from('exercises').upsert(record);
+    } catch (err) {
+      console.warn('Lỗi lưu bài tập lên Supabase:', err);
+    }
+  }
+
+  closeModal(document.getElementById('modalExercise'));
+  renderExerciseList();
+}
+
+async function deleteExercise(exId) {
+  if (!canManageActiveClass()) return;
+  if (!confirm('Bạn có chắc muốn xóa bài tập này cùng toàn bộ lịch sử làm bài?')) return;
+  localDb.set('exercises', (localDb.get('exercises') || []).filter(e => String(e.id) !== String(exId)));
+  localDb.set('exercise_attempts', (localDb.get('exercise_attempts') || []).filter(a => String(a.exercise_id) !== String(exId)));
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      await supabaseClient.from('exercises').delete().eq('id', exId);
+    } catch (err) {
+      console.warn('Lỗi xóa bài tập trên Supabase:', err);
+    }
+  }
+  closeExerciseRunner();
+  renderExerciseList();
+}
+window.deleteExercise = deleteExercise;
+
+function openImportExerciseJsonModal() {
+  if (!canManageActiveClass()) return;
+  const ta = document.getElementById('exJsonTextarea');
+  const notice = document.getElementById('exJsonNotice');
+  if (ta) ta.value = '';
+  if (notice) notice.style.display = 'none';
+  openModal(document.getElementById('modalImportExerciseJson'));
+}
+window.openImportExerciseJsonModal = openImportExerciseJsonModal;
+
+document.getElementById('btnAddExercise')?.addEventListener('click', () => openExerciseModal(null));
+document.getElementById('btnImportExerciseJson')?.addEventListener('click', openImportExerciseJsonModal);
+document.getElementById('exFormType')?.addEventListener('change', updateExModalTypeFields);
+document.getElementById('btnAddExQuestion')?.addEventListener('click', () => appendExQuestionBuilderRow({}));
+document.getElementById('btnSubmitExercise')?.addEventListener('click', saveExerciseFromModal);
+
+document.getElementById('btnPickExJsonFile')?.addEventListener('click', () => {
+  document.getElementById('exJsonFileInput')?.click();
+});
+
+document.getElementById('exJsonFileInput')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const ta = document.getElementById('exJsonTextarea');
+    if (ta) ta.value = ev.target.result || '';
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('btnCopyExAiPrompt')?.addEventListener('click', () => {
+  navigator.clipboard.writeText(AI_EXERCISE_JSON_PROMPT).then(() => {
+    const notice = document.getElementById('exJsonNotice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#059669';
+      notice.textContent = '✓ Đã sao chép Prompt mẫu tạo Bài tập! Bạn chỉ cần gửi kèm ảnh đề bài hoặc yêu cầu cho AI rồi dán JSON vào ô trên.';
+    }
+  }).catch(() => prompt('Copy Prompt:', AI_EXERCISE_JSON_PROMPT));
+});
+
+document.getElementById('btnSubmitExJson')?.addEventListener('click', async () => {
+  if (!state.currentSessionId) return;
+  const ta = document.getElementById('exJsonTextarea');
+  const notice = document.getElementById('exJsonNotice');
+  let raw = (ta ? ta.value : '').trim();
+  if (!raw) return;
+
+  raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#dc2626';
+      notice.textContent = 'JSON không hợp lệ: ' + err.message;
+    }
+    return;
+  }
+
+  let list = [];
+  if (Array.isArray(parsed)) list = parsed;
+  else if (parsed && Array.isArray(parsed.exercises)) list = parsed.exercises;
+  else if (parsed && parsed.title && Array.isArray(parsed.questions)) list = [parsed];
+
+  if (list.length === 0) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#dc2626';
+      notice.textContent = 'Không tìm thấy bài tập hợp lệ (cần có title và questions).';
+    }
+    return;
+  }
+
+  const all = localDb.get('exercises') || [];
+  let added = 0;
+  const baseId = Date.now();
+  const toSync = [];
+
+  list.forEach((item, idx) => {
+    if (!item.title || !Array.isArray(item.questions) || item.questions.length === 0) return;
+    const rec = {
+      id: baseId + idx,
+      session_id: state.currentSessionId,
+      title: item.title,
+      description: item.description || '',
+      type: item.type || 'mcq',
+      scoring_mode: item.scoring_mode === 'first' ? 'first' : 'highest',
+      passage: item.passage || '',
+      word_bank: Array.isArray(item.word_bank) ? item.word_bank : [],
+      questions: item.questions.map((q, qIdx) => ({
+        num: q.num || (qIdx + 1),
+        prompt: q.prompt || '',
+        options: Array.isArray(q.options) ? q.options : [],
+        answer: q.answer || '',
+        explanation: q.explanation || ''
+      })),
+      created_by: state.user ? state.user.email : '',
+      created_at: new Date().toISOString()
+    };
+    all.unshift(rec);
+    toSync.push(rec);
+    added++;
+  });
+
+  localDb.set('exercises', all);
+  if (typeof supabaseClient !== 'undefined' && supabaseClient && toSync.length > 0) {
+    try {
+      await supabaseClient.from('exercises').upsert(toSync);
+    } catch (err) {
+      console.warn('Lỗi đồng bộ bài tập JSON lên Supabase:', err);
+    }
+  }
+
+  closeModal(document.getElementById('modalImportExerciseJson'));
+  renderExerciseList();
+  alert(`✓ Đã nhập thành công ${added} bài tập vào buổi học!`);
 });
 
 // Load Stored User Session

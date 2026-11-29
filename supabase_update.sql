@@ -104,6 +104,38 @@ create table if not exists public.friends (
   created_at text
 );
 
+-- 7. BẢNG BÀI TẬP (EXERCISES: inline_choice / cloze_mcq / word_bank / mcq / fill_blank)
+create table if not exists public.exercises (
+  id bigint primary key,
+  session_id bigint references public.sessions(id) on delete cascade,
+  title text not null,
+  description text,
+  type text not null default 'mcq',
+  scoring_mode text not null default 'highest',
+  passage text,
+  word_bank jsonb default '[]'::jsonb,
+  questions jsonb default '[]'::jsonb,
+  created_by text,
+  created_at text
+);
+
+-- 8. BẢNG LỊCH SỬ LÀM BÀI & ĐIỂM SỐ (EXERCISE ATTEMPTS)
+create table if not exists public.exercise_attempts (
+  id text primary key,
+  exercise_id bigint references public.exercises(id) on delete cascade,
+  session_id bigint,
+  user_email text not null,
+  user_name text,
+  user_avatar text,
+  score int not null,
+  total int not null,
+  percentage int not null,
+  attempt_number int not null default 1,
+  duration_seconds int default 0,
+  answers jsonb default '{}'::jsonb,
+  submitted_at text not null
+);
+
 -- 5. CẬP NHẬT DỮ LIỆU CŨ: XÓA DẤU "|" VÀ XUỐNG DÒNG TOÀN BỘ NGỮ PHÁP
 update public.grammars
 set structure = replace(structure, ' | ', E'\n')
@@ -117,6 +149,8 @@ alter table public.sessions enable row level security;
 alter table public.vocabularies enable row level security;
 alter table public.grammars enable row level security;
 alter table public.friends enable row level security;
+alter table public.exercises enable row level security;
+alter table public.exercise_attempts enable row level security;
 
 drop policy if exists "Anon all users" on public.users;
 drop policy if exists "Anon all friend_requests" on public.friend_requests;
@@ -125,6 +159,8 @@ drop policy if exists "Anon all sessions" on public.sessions;
 drop policy if exists "Anon all vocabularies" on public.vocabularies;
 drop policy if exists "Anon all grammars" on public.grammars;
 drop policy if exists "Anon all friends" on public.friends;
+drop policy if exists "Anon all exercises" on public.exercises;
+drop policy if exists "Anon all exercise_attempts" on public.exercise_attempts;
 
 create policy "Anon all users" on public.users for all using (true) with check (true);
 create policy "Anon all friend_requests" on public.friend_requests for all using (true) with check (true);
@@ -133,6 +169,8 @@ create policy "Anon all sessions" on public.sessions for all using (true) with c
 create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
 create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
 create policy "Anon all friends" on public.friends for all using (true) with check (true);
+create policy "Anon all exercises" on public.exercises for all using (true) with check (true);
+create policy "Anon all exercise_attempts" on public.exercise_attempts for all using (true) with check (true);
 
 -- 7. BẬT ĐỒNG BỘ REALTIME TỨC THÌ GIỮA CÁC THIẾT BỊ & TÀI KHOẢN
 do $$ begin alter publication supabase_realtime add table public.users; exception when duplicate_object then null; end $$;
@@ -141,3 +179,5 @@ do $$ begin alter publication supabase_realtime add table public.classrooms; exc
 do $$ begin alter publication supabase_realtime add table public.sessions; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.vocabularies; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.grammars; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.exercises; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.exercise_attempts; exception when duplicate_object then null; end $$;
