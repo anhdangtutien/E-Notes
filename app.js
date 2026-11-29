@@ -2086,29 +2086,60 @@ async function processImportJsonFile(file) {
         let nextEId = Date.now() + 100;
 
         const sessionIdMap = new Map();
-        const addedSessions = srcSessions.map(s => {
+        const seenSessionKeys = new Set();
+        let skippedRepeats = 0;
+
+        const addedSessions = [];
+        srcSessions.forEach(s => {
+          const sKey = `${(s.title || '').trim().toLowerCase()}|${s.session_number || ''}`;
+          if (seenSessionKeys.has(sKey)) {
+            skippedRepeats++;
+            return;
+          }
+          seenSessionKeys.add(sKey);
           const newSId = nextSId++;
           sessionIdMap.set(String(s.id), newSId);
-          return { ...s, id: newSId, class_id: newClassId, owner_email: myEmail };
+          addedSessions.push({ ...s, id: newSId, class_id: newClassId, owner_email: myEmail });
         });
 
-        const addedVocabs = srcVocabs.map(v => ({
-          ...v,
-          id: nextVId++,
-          session_id: sessionIdMap.get(String(v.session_id)) || (addedSessions[0]?.id || 1)
-        }));
+        const seenVocabKeys = new Set();
+        const addedVocabs = [];
+        srcVocabs.forEach(v => {
+          const mappedSId = sessionIdMap.get(String(v.session_id)) || (addedSessions[0]?.id || 1);
+          const vKey = `${mappedSId}|${(v.word || '').trim().toLowerCase()}`;
+          if (!v.word || seenVocabKeys.has(vKey)) {
+            skippedRepeats++;
+            return;
+          }
+          seenVocabKeys.add(vKey);
+          addedVocabs.push({ ...v, id: nextVId++, session_id: mappedSId });
+        });
 
-        const addedGrammars = srcGrammars.map(g => ({
-          ...g,
-          id: nextGId++,
-          session_id: sessionIdMap.get(String(g.session_id)) || (addedSessions[0]?.id || 1)
-        }));
+        const seenGrammarKeys = new Set();
+        const addedGrammars = [];
+        srcGrammars.forEach(g => {
+          const mappedSId = sessionIdMap.get(String(g.session_id)) || (addedSessions[0]?.id || 1);
+          const gKey = `${mappedSId}|${(g.title || '').trim().toLowerCase()}`;
+          if (!g.title || seenGrammarKeys.has(gKey)) {
+            skippedRepeats++;
+            return;
+          }
+          seenGrammarKeys.add(gKey);
+          addedGrammars.push({ ...g, id: nextGId++, session_id: mappedSId });
+        });
 
-        const addedExercises = srcExercises.map(ex => ({
-          ...ex,
-          id: nextEId++,
-          session_id: sessionIdMap.get(String(ex.session_id)) || (addedSessions[0]?.id || 1)
-        }));
+        const seenExKeys = new Set();
+        const addedExercises = [];
+        srcExercises.forEach(ex => {
+          const mappedSId = sessionIdMap.get(String(ex.session_id)) || (addedSessions[0]?.id || 1);
+          const eKey = `${mappedSId}|${(ex.title || '').trim().toLowerCase()}`;
+          if (!ex.title || seenExKeys.has(eKey)) {
+            skippedRepeats++;
+            return;
+          }
+          seenExKeys.add(eKey);
+          addedExercises.push({ ...ex, id: nextEId++, session_id: mappedSId });
+        });
 
         state.classrooms.unshift(newClass);
         saveClassroomsLocal();
@@ -2125,7 +2156,8 @@ async function processImportJsonFile(file) {
         }
 
         await selectClassroom(newClassId);
-        alert(`✓ Đã nhập lớp học "${newClass.name}" thành công (${addedSessions.length} buổi học, ${addedVocabs.length} từ vựng, ${addedGrammars.length} ngữ pháp, ${addedExercises.length} bài tập)!`);
+        const dupMsg = skippedRepeats > 0 ? ` (đã tự động xóa ${skippedRepeats} mục trùng lặp)` : '';
+        alert(`✓ Đã nhập lớp học "${newClass.name}" thành công (${addedSessions.length} buổi học, ${addedVocabs.length} từ vựng, ${addedGrammars.length} ngữ pháp, ${addedExercises.length} bài tập)${dupMsg}!`);
         if (el.importFileInput) el.importFileInput.value = '';
         return;
       }
@@ -4549,8 +4581,14 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
   }
 
   let addedVocab = 0;
-  let skippedVocab = 0;
+  let skippedRepeats = 0;
   let addedGrammar = 0;
+
+  const existingGrammarTitles = new Set(
+    (localDb.get('grammars') || [])
+      .filter(g => String(g.session_id) === String(state.currentSessionId))
+      .map(g => (g.title || '').trim().toLowerCase())
+  );
 
   for (const v of vocabsToAdd) {
     const word = (v.word || '').trim();
@@ -4574,7 +4612,7 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
       });
       addedVocab++;
     } catch (e) {
-      skippedVocab++;
+      skippedRepeats++;
     }
   }
 
@@ -4583,6 +4621,12 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
     const structure = (g.structure || '').trim();
     const explanation = (g.explanation || '').trim();
     if (!title || (!structure && !explanation)) continue;
+    const gKey = title.toLowerCase();
+    if (existingGrammarTitles.has(gKey)) {
+      skippedRepeats++;
+      continue;
+    }
+    existingGrammarTitles.add(gKey);
     try {
       await api('/api/grammars', {
         method: 'POST',
@@ -4604,10 +4648,21 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
   let addedExercise = 0;
   if (exercisesToAdd.length > 0) {
     const allEx = localDb.get('exercises') || [];
+    const existingExTitles = new Set(
+      allEx
+        .filter(ex => String(ex.session_id) === String(state.currentSessionId))
+        .map(ex => (ex.title || '').trim().toLowerCase())
+    );
     const baseExId = Date.now();
     const toSyncEx = [];
     exercisesToAdd.forEach((item, idx) => {
       if (!item.title || !Array.isArray(item.questions) || item.questions.length === 0) return;
+      const eKey = item.title.trim().toLowerCase();
+      if (existingExTitles.has(eKey)) {
+        skippedRepeats++;
+        return;
+      }
+      existingExTitles.add(eKey);
       const rec = {
         id: baseExId + idx,
         session_id: state.currentSessionId,
@@ -4647,8 +4702,8 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
   if (addedVocab > 0) parts.push(`${addedVocab} từ vựng`);
   if (addedGrammar > 0) parts.push(`${addedGrammar} điểm ngữ pháp`);
   if (addedExercise > 0) parts.push(`${addedExercise} bài tập`);
-  const skipNote = skippedVocab > 0 ? ` (bỏ qua ${skippedVocab} từ đã tồn tại)` : '';
-  alert(`✓ Đã nhập thành công ${parts.join(', ')} vào buổi học!${skipNote}`);
+  const skipNote = skippedRepeats > 0 ? ` (đã tự động xóa ${skippedRepeats} mục trùng lặp)` : '';
+  alert(`✓ Đã nhập thành công ${parts.length > 0 ? parts.join(', ') : '0 mục mới'} vào buổi học!${skipNote}`);
 });
 
 // ==========================================================================
@@ -5452,12 +5507,24 @@ document.getElementById('btnSubmitExJson')?.addEventListener('click', async () =
   }
 
   const all = localDb.get('exercises') || [];
+  const existingTitles = new Set(
+    all
+      .filter(ex => String(ex.session_id) === String(state.currentSessionId))
+      .map(ex => (ex.title || '').trim().toLowerCase())
+  );
   let added = 0;
+  let skipped = 0;
   const baseId = Date.now();
   const toSync = [];
 
   list.forEach((item, idx) => {
     if (!item.title || !Array.isArray(item.questions) || item.questions.length === 0) return;
+    const key = item.title.trim().toLowerCase();
+    if (existingTitles.has(key)) {
+      skipped++;
+      return;
+    }
+    existingTitles.add(key);
     const rec = {
       id: baseId + idx,
       session_id: state.currentSessionId,
@@ -5493,7 +5560,8 @@ document.getElementById('btnSubmitExJson')?.addEventListener('click', async () =
 
   closeModal(document.getElementById('modalImportExerciseJson'));
   renderExerciseList();
-  alert(`✓ Đã nhập thành công ${added} bài tập vào buổi học!`);
+  const dupNote = skipped > 0 ? ` (đã tự động xóa ${skipped} bài tập trùng lặp)` : '';
+  alert(`✓ Đã nhập thành công ${added} bài tập vào buổi học!${dupNote}`);
 });
 
 // ==========================================================================
