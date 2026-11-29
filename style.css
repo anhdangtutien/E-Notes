@@ -4177,6 +4177,10 @@ button, a, select, input {
   font-size: 24px;
 }
 
+#modalConfirmDanger {
+  z-index: 99999 !important;
+}
+
 [data-theme="dark"] .danger-confirm-icon {
   background: rgba(239, 68, 68, 0.16);
   border-color: rgba(239, 68, 68, 0.35);
