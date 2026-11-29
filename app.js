@@ -7,6 +7,7 @@
 
 // Crisp Vector Artwork Icons (Shared across UI)
 const UI_SPEAKER_SVG = '<svg class="speaker-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+const UI_GEAR_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
 
 // Application State
 const state = {
@@ -5227,8 +5228,14 @@ function renderExerciseList() {
           <button type="button" class="btn btn-primary btn-sm" onclick="openExerciseRunner(${ex.id})">
             ${myAttempts.length > 0 ? '🔄 Làm lại / Xem điểm' : '▶ Bắt đầu làm bài'}
           </button>
-          <button type="button" class="btn btn-secondary btn-sm teacher-only" onclick="openExerciseModal(${ex.id})">Sửa</button>
-          <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost teacher-only" onclick="deleteExercise(${ex.id})">Xóa</button>
+          <div class="settings-dropdown-wrap teacher-only">
+            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn bài tập" onclick="toggleCardSettingsMenu('exMenu-${ex.id}', event)">${UI_GEAR_SVG}</button>
+            <div class="settings-dropdown-menu" id="exMenu-${ex.id}" style="min-width: 150px;">
+              <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); openExerciseModal(${ex.id})">Chỉnh sửa</button>
+              <div class="settings-dropdown-divider"></div>
+              <button type="button" class="settings-dropdown-item is-danger" onclick="closeAllDropdownMenus(); deleteExercise(${ex.id})">Xóa bài tập</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="ex-badges-row">
