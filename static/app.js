@@ -1010,26 +1010,37 @@ function renderFlashcardView(vocabularies) {
   }
 
   const v = vocabularies[state.flashcardIdx];
+  const prefs = getVoicePrefs();
+  const wfList = Array.isArray(v.word_forms) ? v.word_forms : [];
 
   el.flashcardWrapper.innerHTML = `
-    <div class="flashcard-progress">
-      Thẻ ${state.flashcardIdx + 1} / ${vocabularies.length} &bull; Trạng thái: <strong>${v.status}</strong>
+    <div class="flashcard-progress" style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
+      <span>Thẻ ${state.flashcardIdx + 1} / ${vocabularies.length} &bull; Trạng thái: <strong>${v.status}</strong></span>
+      <button type="button" class="audio-accent-btn" onclick="toggleVoiceGenderFromFlashcard()" title="Đổi giọng Nữ / Nam">
+        ${prefs.gender === 'male' ? '👨 Giọng Nam' : '👩 Giọng Nữ'}
+      </button>
     </div>
 
     <div class="flashcard" id="activeFlashcard" onclick="toggleFlashcard()">
       <div class="fc-word">${escapeHtml(v.word)}</div>
       ${v.ipa ? `<div class="fc-ipa">${escapeHtml(v.ipa)}</div>` : ''}
-      <button class="audio-btn" style="margin-bottom: 12px;" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.word)}')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-      </button>
+      <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
+        <button type="button" class="audio-accent-btn" style="height: 28px; padding: 0 10px; font-size: 12px;" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.word)}', 'en-US')">
+          🔊 🇺🇸 US
+        </button>
+        <button type="button" class="audio-accent-btn" style="height: 28px; padding: 0 10px; font-size: 12px;" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.word)}', 'en-GB')">
+          🔊 🇬🇧 UK
+        </button>
+      </div>
 
       <div class="fc-details" style="display: ${state.flashcardFlipped ? 'block' : 'none'};">
         <div class="fc-meaning">${escapeHtml(v.meaning)}</div>
         ${v.example_en ? `<div class="fc-example">"${escapeHtml(v.example_en)}"</div>` : ''}
+        ${wfList.length > 0 ? `
+          <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;">
+            ${wfList.map(f => `<span class="wf-pos-badge ${getWfPosClass(f.pos)}" style="padding: 3px 8px; font-size: 11px;">${escapeHtml(f.pos)}: ${escapeHtml(f.word)}</span>`).join('')}
+          </div>
+        ` : ''}
       </div>
 
       <div class="card-hint">
@@ -1045,6 +1056,16 @@ function renderFlashcardView(vocabularies) {
     </div>
   `;
 }
+
+function toggleVoiceGenderFromFlashcard() {
+  const prefs = getVoicePrefs();
+  const next = prefs.gender === 'male' ? 'female' : 'male';
+  localStorage.setItem('enotes_voice_gender', next);
+  const genSel = document.getElementById('voiceGenderSelect');
+  if (genSel) genSel.value = next;
+  if (state.currentDetail) renderFlashcardView(state.currentDetail.vocabularies);
+}
+window.toggleVoiceGenderFromFlashcard = toggleVoiceGenderFromFlashcard;
 
 function toggleFlashcard() {
   state.flashcardFlipped = !state.flashcardFlipped;
