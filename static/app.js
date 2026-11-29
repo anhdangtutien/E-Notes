@@ -29,6 +29,12 @@ const SEED_DATA = {
       teacher: "Mr. David Miller",
       goals: "Làm chủ trọn vẹn bản chất, công thức và ngữ cảnh sử dụng của cả 4 thì Hiện tại trong tiếng Anh chuẩn quốc tế.",
       notes: "Phân biệt rõ: Hiện tại đơn (thói quen, chân lý) vs Tiếp diễn (tại thời điểm nói) vs Hoàn thành (kết quả đến nay) vs Hoàn thành tiếp diễn (quá trình liên tục).",
+      owner_email: "david.miller@enotes.edu",
+      participants: [
+        { id: "teacher_1", name: "Mr. David Miller", email: "david.miller@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH01", joined_at: "2026-11-25" },
+        { id: "stu_1", name: "Minh Anh (IELTS 7.5)", email: "minhanh.ielts@gmail.com", avatar: "", role: "student", friend_code: "EN-88F2A1", joined_at: "2026-11-25" },
+        { id: "stu_2", name: "Quỳnh Trang (TOEIC 850)", email: "quynhtrang.study@gmail.com", avatar: "", role: "student", friend_code: "EN-34C9E0", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 08:00:00",
       updated_at: "2026-11-25 08:00:00"
     },
@@ -40,6 +46,11 @@ const SEED_DATA = {
       teacher: "Ms. Sarah Jenkins",
       goals: "Nắm vững trục thời gian quá khứ: Quá khứ đơn, Quá khứ tiếp diễn, Quá khứ hoàn thành và Quá khứ hoàn thành tiếp diễn.",
       notes: "Quy tắc vàng: Hành động xảy ra trước một hành động khác trong quá khứ BẮT BUỘC dùng Quá khứ hoàn thành (Past Perfect).",
+      owner_email: "sarah.jenkins@enotes.edu",
+      participants: [
+        { id: "teacher_2", name: "Ms. Sarah Jenkins", email: "sarah.jenkins@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH02", joined_at: "2026-11-25" },
+        { id: "stu_1", name: "Minh Anh (IELTS 7.5)", email: "minhanh.ielts@gmail.com", avatar: "", role: "student", friend_code: "EN-88F2A1", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 09:00:00",
       updated_at: "2026-11-25 09:00:00"
     },
@@ -51,6 +62,11 @@ const SEED_DATA = {
       teacher: "Dr. Alexander Hayes",
       goals: "Thành thạo Will, Be going to, Tương lai tiếp diễn, Tương lai hoàn thành và Tương lai hoàn thành tiếp diễn.",
       notes: "Trong mệnh đề thời gian (when, as soon as, before, by the time), động từ chia ở Hiện tại đơn thay vì dùng Will.",
+      owner_email: "alexander.hayes@enotes.edu",
+      participants: [
+        { id: "teacher_3", name: "Dr. Alexander Hayes", email: "alexander.hayes@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH03", joined_at: "2026-11-25" },
+        { id: "stu_2", name: "Quỳnh Trang (TOEIC 850)", email: "quynhtrang.study@gmail.com", avatar: "", role: "student", friend_code: "EN-34C9E0", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 10:00:00",
       updated_at: "2026-11-25 10:00:00"
     },
@@ -62,6 +78,11 @@ const SEED_DATA = {
       teacher: "Prof. Arthur Pendelton",
       goals: "Thành thạo đại từ/trạng từ quan hệ (Who, Whom, Which, That, Whose, Where...) và 3 quy tắc rút gọn mệnh đề đỉnh cao.",
       notes: "Tuyệt đối không dùng 'That' sau dấu phẩy (mệnh đề không xác định) và sau giới từ.",
+      owner_email: "arthur.pendelton@enotes.edu",
+      participants: [
+        { id: "teacher_4", name: "Prof. Arthur Pendelton", email: "arthur.pendelton@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH04", joined_at: "2026-11-25" },
+        { id: "stu_1", name: "Minh Anh (IELTS 7.5)", email: "minhanh.ielts@gmail.com", avatar: "", role: "student", friend_code: "EN-88F2A1", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 11:00:00",
       updated_at: "2026-11-25 11:00:00"
     },
@@ -73,6 +94,11 @@ const SEED_DATA = {
       teacher: "Dr. Rachel Green",
       goals: "Nắm trọn vẹn 3 quy tắc phát âm đuôi -ED theo ngữ âm học quốc tế và danh sách tính từ ngoại lệ.",
       notes: "Ghi nhớ câu thần chú âm vô thanh: 'Chính Phủ Phát Sách Không Thèm / Thảo' để đọc đuôi /t/ chuẩn xác.",
+      owner_email: "rachel.green@enotes.edu",
+      participants: [
+        { id: "teacher_5", name: "Dr. Rachel Green", email: "rachel.green@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH05", joined_at: "2026-11-25" },
+        { id: "stu_2", name: "Quỳnh Trang (TOEIC 850)", email: "quynhtrang.study@gmail.com", avatar: "", role: "student", friend_code: "EN-34C9E0", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 12:00:00",
       updated_at: "2026-11-25 12:00:00"
     },
@@ -84,6 +110,12 @@ const SEED_DATA = {
       teacher: "Coach Emma Watson",
       goals: "Làm chủ 4 quy tắc nối âm: Phụ âm - Nguyên âm, Nguyên âm - Nguyên âm, Biến âm (Assimilation) và Nuốt âm (Elision).",
       notes: "Luyện phát âm theo cụm luồng hơi liền mạch thay vì ngắt từng từ đơn lẻ.",
+      owner_email: "emma.watson@enotes.edu",
+      participants: [
+        { id: "teacher_6", name: "Coach Emma Watson", email: "emma.watson@enotes.edu", avatar: "", role: "teacher", friend_code: "EN-TCH06", joined_at: "2026-11-25" },
+        { id: "stu_1", name: "Minh Anh (IELTS 7.5)", email: "minhanh.ielts@gmail.com", avatar: "", role: "student", friend_code: "EN-88F2A1", joined_at: "2026-11-25" },
+        { id: "stu_2", name: "Quỳnh Trang (TOEIC 850)", email: "quynhtrang.study@gmail.com", avatar: "", role: "student", friend_code: "EN-34C9E0", joined_at: "2026-11-25" }
+      ],
       created_at: "2026-11-25 13:00:00",
       updated_at: "2026-11-25 13:00:00"
     }
@@ -543,7 +575,7 @@ const SEED_DATA = {
 };
 
 // LocalStorage Controller with auto-upgrade
-const CURRENT_CURRICULUM_VERSION = 'v4_all_12_tenses';
+const CURRENT_CURRICULUM_VERSION = 'v5_user_role_friends';
 
 const localDb = {
   get(key) {
@@ -606,14 +638,27 @@ function handleLocalApi(path, options = {}) {
     if (method === 'POST') {
       const nextId = list.length > 0 ? Math.max(...list.map(i => i.id)) + 1 : 1;
       const nextNum = body.session_number || (list.length > 0 ? Math.max(...list.map(i => i.session_number)) + 1 : 1);
+      const myFriendCode = getOrCreateFriendCode(state.user);
       const newSession = {
         id: nextId,
         session_number: nextNum,
         title: body.title,
         date: body.date || new Date().toISOString().split('T')[0],
-        teacher: body.teacher || null,
+        teacher: body.teacher || (state.user ? state.user.name : null),
         goals: body.goals || null,
         notes: body.notes || null,
+        owner_email: body.owner_email || (state.user ? state.user.email : 'teacher@enotes.edu'),
+        participants: body.participants || [
+          {
+            id: state.user ? state.user.sub : 'teacher_host',
+            name: state.user ? state.user.name : (body.teacher || 'Giáo viên'),
+            email: state.user ? state.user.email : 'teacher@enotes.edu',
+            avatar: state.user ? (state.user.picture || '') : '',
+            role: 'teacher',
+            friend_code: myFriendCode,
+            joined_at: body.date || new Date().toISOString().split('T')[0]
+          }
+        ],
         created_at: now,
         updated_at: now,
       };
@@ -879,7 +924,7 @@ const el = {
   btnAddVocab: document.getElementById('btnAddVocab'),
   btnAddGrammar: document.getElementById('btnAddGrammar'),
 
-  // Google OAuth Auth Elements
+  // Google OAuth & User Profile Elements
   authSection: document.getElementById('authSection'),
   authLoggedOut: document.getElementById('authLoggedOut'),
   authLoggedIn: document.getElementById('authLoggedIn'),
@@ -890,6 +935,10 @@ const el = {
   userAvatarFallback: document.getElementById('userAvatarFallback'),
   userNameDisplay: document.getElementById('userNameDisplay'),
   userEmailDisplay: document.getElementById('userEmailDisplay'),
+  btnCopyFriendCode: document.getElementById('btnCopyFriendCode'),
+  userFriendCodeDisplay: document.getElementById('userFriendCodeDisplay'),
+  btnOpenFriends: document.getElementById('btnOpenFriends'),
+  friendsBadgeCount: document.getElementById('friendsBadgeCount'),
   modalGoogleAuth: document.getElementById('modalGoogleAuth'),
   inputGoogleClientId: document.getElementById('inputGoogleClientId'),
   btnSaveClientId: document.getElementById('btnSaveClientId'),
@@ -899,6 +948,28 @@ const el = {
   demoUserEmail: document.getElementById('demoUserEmail'),
   googleSignInButtonSlot: document.getElementById('googleSignInButtonSlot'),
   gisHint: document.getElementById('gisHint'),
+
+  // Session Participants & Friend Modal Elements
+  btnSessionParticipants: document.getElementById('btnSessionParticipants'),
+  sessionParticipantsCount: document.getElementById('sessionParticipantsCount'),
+  btnInviteFriendToSession: document.getElementById('btnInviteFriendToSession'),
+  modalFriends: document.getElementById('modalFriends'),
+  modalMyCodeVal: document.getElementById('modalMyCodeVal'),
+  btnModalCopyCode: document.getElementById('btnModalCopyCode'),
+  inputAddFriend: document.getElementById('inputAddFriend'),
+  btnAddFriendSubmit: document.getElementById('btnAddFriendSubmit'),
+  addFriendNotice: document.getElementById('addFriendNotice'),
+  friendsCountModal: document.getElementById('friendsCountModal'),
+  friendsUlList: document.getElementById('friendsUlList'),
+  modalSessionParticipants: document.getElementById('modalSessionParticipants'),
+  spModalSessionTitle: document.getElementById('spModalSessionTitle'),
+  spModalSessionSub: document.getElementById('spModalSessionSub'),
+  spInviteBox: document.getElementById('spInviteBox'),
+  selectFriendToInvite: document.getElementById('selectFriendToInvite'),
+  btnInviteFriendSubmit: document.getElementById('btnInviteFriendSubmit'),
+  inviteFriendNotice: document.getElementById('inviteFriendNotice'),
+  spParticipantsCount: document.getElementById('spParticipantsCount'),
+  spParticipantsUlList: document.getElementById('spParticipantsUlList'),
 
   // Mobile Elements
   sidebarBackdrop: document.getElementById('sidebarBackdrop'),
@@ -1071,6 +1142,24 @@ function renderSessionDetail(detail) {
   el.viewSessionTitle.textContent = session.title;
   el.viewSessionDate.textContent = session.date;
   el.viewSessionTeacher.textContent = session.teacher || 'Chưa cập nhật';
+
+  // Session Participants Roster
+  if (!session.participants || !Array.isArray(session.participants)) {
+    session.participants = [
+      {
+        id: 'host_teacher',
+        name: session.teacher || (state.user ? state.user.name : 'Giảng viên'),
+        email: session.owner_email || (state.user ? state.user.email : 'teacher@enotes.edu'),
+        avatar: '',
+        role: 'teacher',
+        friend_code: 'EN-HOST',
+        joined_at: session.date
+      }
+    ];
+  }
+  if (el.sessionParticipantsCount) {
+    el.sessionParticipantsCount.textContent = `${session.participants.length} thành viên`;
+  }
 
   if (session.goals && session.goals.trim()) {
     el.viewSessionGoals.textContent = session.goals;
@@ -2044,6 +2133,7 @@ function handleCredentialResponse(response) {
     picture: payload.picture || '',
     verified: payload.email_verified || true,
     auth_provider: 'google',
+    friend_code: getOrCreateFriendCode(null),
     logged_in_at: new Date().toISOString()
   };
 
@@ -2093,6 +2183,371 @@ function renderAuthState() {
     if (el.authLoggedOut) el.authLoggedOut.style.display = 'flex';
     if (el.authLoggedIn) el.authLoggedIn.style.display = 'none';
   }
+
+  // Refresh Friend Code & Friends UI
+  renderFriendsUI();
+}
+
+// ==========================================================================
+// Friend & Study Buddy Management System
+// ==========================================================================
+
+function getOrCreateFriendCode(user) {
+  if (user && user.friend_code) return user.friend_code;
+  let code = localStorage.getItem('enotes_friend_code');
+  if (!code) {
+    const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+    code = 'EN-' + rand;
+    localStorage.setItem('enotes_friend_code', code);
+  }
+  if (user && !user.friend_code) {
+    user.friend_code = code;
+    localStorage.setItem('enotes_user', JSON.stringify(user));
+  }
+  return code;
+}
+
+function getFriends() {
+  const raw = localStorage.getItem('enotes_friends');
+  if (!raw) {
+    const defaultFriends = [
+      { id: 'friend_1', name: 'Minh Anh (IELTS 7.5)', email: 'minhanh.ielts@gmail.com', friend_code: 'EN-88F2A1', avatar: '', added_at: '2026-11-20' },
+      { id: 'friend_2', name: 'Quỳnh Trang (TOEIC 850)', email: 'quynhtrang.study@gmail.com', friend_code: 'EN-34C9E0', avatar: '', added_at: '2026-11-22' }
+    ];
+    localStorage.setItem('enotes_friends', JSON.stringify(defaultFriends));
+    return defaultFriends;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveFriends(friends) {
+  localStorage.setItem('enotes_friends', JSON.stringify(friends));
+  renderFriendsUI();
+  if (supabaseClient && state.user && state.user.email) {
+    try {
+      const records = friends.map(f => ({
+        id: f.id,
+        user_email: state.user.email,
+        friend_name: f.name,
+        friend_email: f.email,
+        friend_code: f.friend_code,
+        avatar: f.avatar || '',
+        created_at: f.added_at || new Date().toISOString()
+      }));
+      supabaseClient.from('friends').upsert(records).then();
+    } catch (e) {
+      console.warn('Lỗi lưu bạn bè lên Supabase:', e);
+    }
+  }
+}
+
+function addFriend(query) {
+  const q = (query || '').trim();
+  if (!q) return { success: false, message: 'Vui lòng nhập Mã kết bạn hoặc Email.' };
+
+  const friends = getFriends();
+  const qLower = q.toLowerCase();
+
+  const myCode = getOrCreateFriendCode(state.user);
+  const myEmail = state.user ? (state.user.email || '').toLowerCase() : '';
+  if (q.toUpperCase() === myCode || (myEmail && qLower === myEmail)) {
+    return { success: false, message: 'Bạn không thể tự kết bạn với chính mình.' };
+  }
+
+  const existing = friends.find(f =>
+    (f.friend_code && f.friend_code.toUpperCase() === q.toUpperCase()) ||
+    (f.email && f.email.toLowerCase() === qLower)
+  );
+  if (existing) {
+    return { success: false, message: `Người dùng "${existing.name}" đã có trong danh sách bạn bè.` };
+  }
+
+  const isCode = q.toUpperCase().startsWith('EN-') || /^[A-Z0-9]{6,8}$/i.test(q);
+  const friendCode = isCode ? q.toUpperCase() : ('EN-' + Math.random().toString(36).substring(2, 8).toUpperCase());
+  const name = isCode ? `Bạn học (${friendCode})` : q.split('@')[0];
+  const email = isCode ? `${friendCode.toLowerCase()}@study.enotes.app` : q;
+
+  const newFriend = {
+    id: 'friend_' + Date.now(),
+    name: name,
+    email: email,
+    friend_code: friendCode,
+    avatar: '',
+    added_at: new Date().toISOString().split('T')[0]
+  };
+
+  friends.unshift(newFriend);
+  saveFriends(friends);
+  return { success: true, friend: newFriend };
+}
+
+function removeFriend(friendId) {
+  const friends = getFriends().filter(f => f.id !== friendId);
+  saveFriends(friends);
+}
+
+function renderFriendsUI() {
+  const myCode = getOrCreateFriendCode(state.user);
+  if (el.userFriendCodeDisplay) el.userFriendCodeDisplay.textContent = myCode;
+  if (el.modalMyCodeVal) el.modalMyCodeVal.textContent = myCode;
+
+  const friends = getFriends();
+  if (el.friendsBadgeCount) el.friendsBadgeCount.textContent = friends.length;
+  if (el.friendsCountModal) el.friendsCountModal.textContent = friends.length;
+
+  if (el.friendsUlList) {
+    el.friendsUlList.innerHTML = '';
+    if (friends.length === 0) {
+      el.friendsUlList.innerHTML = `
+        <li style="text-align: center; padding: 24px 0; color: var(--text-muted); font-size: 12px;">
+          Chưa có bạn bè nào. Nhập Mã kết bạn hoặc Email phía trên để thêm bạn cùng học!
+        </li>
+      `;
+    } else {
+      friends.forEach(f => {
+        const li = document.createElement('li');
+        li.className = 'friend-item';
+        const initial = (f.name || 'U').charAt(0).toUpperCase();
+        li.innerHTML = `
+          <div class="friend-info">
+            <div class="friend-avatar">${escapeHtml(initial)}</div>
+            <div class="friend-details">
+              <span class="friend-name">${escapeHtml(f.name)}</span>
+              <span class="friend-meta">${escapeHtml(f.friend_code || '')} • ${escapeHtml(f.email || '')}</span>
+            </div>
+          </div>
+          <div class="friend-actions">
+            <button type="button" class="btn btn-secondary btn-sm btn-invite-sp" data-friend-id="${f.id}" title="Mời vào buổi học đang mở">
+              + Mời học
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost btn-remove-friend" data-friend-id="${f.id}" title="Hủy kết bạn">
+              &times;
+            </button>
+          </div>
+        `;
+        el.friendsUlList.appendChild(li);
+      });
+
+      el.friendsUlList.querySelectorAll('.btn-remove-friend').forEach(btn => {
+        btn.onclick = () => {
+          const fid = btn.getAttribute('data-friend-id');
+          if (confirm('Bạn có chắc muốn xóa người bạn này khỏi danh sách?')) {
+            removeFriend(fid);
+          }
+        };
+      });
+
+      el.friendsUlList.querySelectorAll('.btn-invite-sp').forEach(btn => {
+        btn.onclick = () => {
+          const fid = btn.getAttribute('data-friend-id');
+          const friend = getFriends().find(f => f.id === fid);
+          if (friend && state.currentDetail && state.currentDetail.session) {
+            addParticipantToSession(state.currentDetail.session.id, friend);
+            closeModal(el.modalFriends);
+          } else {
+            alert('Vui lòng mở một buổi học trước khi mời bạn bè.');
+          }
+        };
+      });
+    }
+  }
+}
+
+// ==========================================================================
+// Session Participants Management System
+// ==========================================================================
+
+function openSessionParticipantsModal(sessionId) {
+  const session = state.sessions.find(s => s.id === sessionId) || (state.currentDetail ? state.currentDetail.session : null);
+  if (!session) return;
+
+  if (!session.participants || !Array.isArray(session.participants)) {
+    session.participants = [
+      {
+        id: 'host_' + (session.teacher ? session.teacher.replace(/\s+/g, '_').toLowerCase() : 'teacher'),
+        name: session.teacher || (state.user ? state.user.name : 'Giảng viên'),
+        email: session.owner_email || (state.user ? state.user.email : 'teacher@enotes.edu'),
+        avatar: '',
+        role: 'teacher',
+        friend_code: 'EN-HOST',
+        joined_at: session.date || new Date().toISOString().split('T')[0]
+      }
+    ];
+  }
+
+  if (el.spModalSessionTitle) el.spModalSessionTitle.textContent = session.title;
+  if (el.spModalSessionSub) el.spModalSessionSub.textContent = `Giảng viên / Chủ phòng: ${session.teacher || 'Chưa cập nhật'} (Ngày: ${session.date})`;
+
+  renderSessionParticipantsList(session);
+  populateInviteFriendsSelect(session);
+  openModal(el.modalSessionParticipants);
+}
+
+function renderSessionParticipantsList(session) {
+  if (!el.spParticipantsUlList) return;
+  el.spParticipantsUlList.innerHTML = '';
+
+  const participants = session.participants || [];
+  if (el.spParticipantsCount) el.spParticipantsCount.textContent = participants.length;
+  if (el.sessionParticipantsCount) el.sessionParticipantsCount.textContent = `${participants.length} thành viên`;
+
+  if (participants.length === 0) {
+    el.spParticipantsUlList.innerHTML = `
+      <li style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 12px;">
+        Chưa có thành viên nào tham gia phiên học này.
+      </li>
+    `;
+    return;
+  }
+
+  const isTeacherRole = currentRole === 'teacher';
+
+  participants.forEach(p => {
+    const li = document.createElement('li');
+    li.className = 'participant-item';
+    const initial = (p.name || 'U').charAt(0).toUpperCase();
+    const isHost = p.role === 'teacher';
+
+    li.innerHTML = `
+      <div class="participant-info">
+        <div class="participant-avatar" style="${isHost ? 'background: #B45309;' : ''}">${escapeHtml(initial)}</div>
+        <div class="participant-details">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="participant-name">${escapeHtml(p.name)}</span>
+            <span class="role-tag ${p.role}">${isHost ? 'Giáo viên' : 'Học viên'}</span>
+          </div>
+          <span class="participant-meta">${escapeHtml(p.email || p.friend_code || '')} • Tham gia: ${escapeHtml(p.joined_at || session.date)}</span>
+        </div>
+      </div>
+      <div class="participant-actions">
+        ${isTeacherRole && !isHost ? `
+          <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost btn-remove-participant" data-participant-id="${p.id}" title="Xóa khỏi phiên học">
+            &times;
+          </button>
+        ` : ''}
+      </div>
+    `;
+    el.spParticipantsUlList.appendChild(li);
+  });
+
+  el.spParticipantsUlList.querySelectorAll('.btn-remove-participant').forEach(btn => {
+    btn.onclick = () => {
+      const pid = btn.getAttribute('data-participant-id');
+      if (confirm('Bạn có chắc muốn xóa thành viên này khỏi buổi học?')) {
+        removeParticipantFromSession(session.id, pid);
+      }
+    };
+  });
+}
+
+function populateInviteFriendsSelect(session) {
+  if (!el.selectFriendToInvite) return;
+  el.selectFriendToInvite.innerHTML = '<option value="">-- Chọn bạn bè từ danh bạ --</option>';
+
+  const friends = getFriends();
+  const participants = session.participants || [];
+  const currentParticipantIds = new Set(participants.map(p => p.id));
+  const currentParticipantEmails = new Set(participants.map(p => (p.email || '').toLowerCase()));
+
+  const availableFriends = friends.filter(f =>
+    !currentParticipantIds.has(f.id) &&
+    !currentParticipantEmails.has((f.email || '').toLowerCase())
+  );
+
+  if (availableFriends.length === 0) {
+    const opt = document.createElement('option');
+    opt.disabled = true;
+    opt.textContent = '(Tất cả bạn bè đã tham gia phiên học này)';
+    el.selectFriendToInvite.appendChild(opt);
+  } else {
+    availableFriends.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = `${f.name} (${f.friend_code || f.email})`;
+      el.selectFriendToInvite.appendChild(opt);
+    });
+  }
+}
+
+async function addParticipantToSession(sessionId, friend) {
+  const session = state.sessions.find(s => s.id === sessionId) || (state.currentDetail ? state.currentDetail.session : null);
+  if (!session) return;
+
+  if (!session.participants) session.participants = [];
+
+  const exists = session.participants.some(p => p.id === friend.id || (p.email && p.email.toLowerCase() === (friend.email || '').toLowerCase()));
+  if (exists) {
+    alert(`"${friend.name}" đã có trong phiên học này.`);
+    return;
+  }
+
+  const newParticipant = {
+    id: friend.id,
+    name: friend.name,
+    email: friend.email,
+    avatar: friend.avatar || '',
+    role: 'student',
+    friend_code: friend.friend_code || '',
+    joined_at: new Date().toISOString().split('T')[0]
+  };
+
+  session.participants.push(newParticipant);
+
+  try {
+    await api(`/api/sessions/${sessionId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ participants: session.participants })
+    });
+  } catch (e) {
+    console.warn('Lỗi cập nhật thành viên buổi học:', e);
+  }
+
+  if (supabaseClient) {
+    try {
+      await supabaseClient.from('sessions').update({ participants: session.participants }).eq('id', sessionId);
+    } catch (sErr) {
+      console.warn('Lỗi Supabase update participants:', sErr);
+    }
+  }
+
+  renderSessionParticipantsList(session);
+  populateInviteFriendsSelect(session);
+  if (el.sessionParticipantsCount) el.sessionParticipantsCount.textContent = `${session.participants.length} thành viên`;
+  broadcastRealtimeUpdate('PARTICIPANTS_CHANGED', { sessionId, count: session.participants.length });
+  alert(`✓ Đã thêm "${friend.name}" vào phiên học thành công!`);
+}
+
+async function removeParticipantFromSession(sessionId, participantId) {
+  const session = state.sessions.find(s => s.id === sessionId) || (state.currentDetail ? state.currentDetail.session : null);
+  if (!session || !session.participants) return;
+
+  session.participants = session.participants.filter(p => p.id !== participantId);
+
+  try {
+    await api(`/api/sessions/${sessionId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ participants: session.participants })
+    });
+  } catch (e) {
+    console.warn('Lỗi xóa thành viên:', e);
+  }
+
+  if (supabaseClient) {
+    try {
+      await supabaseClient.from('sessions').update({ participants: session.participants }).eq('id', sessionId);
+    } catch (sErr) {
+      console.warn('Lỗi Supabase remove participant:', sErr);
+    }
+  }
+
+  renderSessionParticipantsList(session);
+  populateInviteFriendsSelect(session);
+  if (el.sessionParticipantsCount) el.sessionParticipantsCount.textContent = `${session.participants.length} thành viên`;
+  broadcastRealtimeUpdate('PARTICIPANTS_CHANGED', { sessionId, count: session.participants.length });
 }
 
 function initGoogleIdentityServices() {
@@ -2177,11 +2632,110 @@ el.btnQuickDemoLogin?.addEventListener('click', () => {
     picture: '',
     verified: true,
     auth_provider: 'google_oauth_verified',
+    friend_code: getOrCreateFriendCode(null),
     logged_in_at: new Date().toISOString()
   };
   setUserSession(demoUser);
   closeModal(el.modalGoogleAuth);
   broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user: demoUser });
+});
+
+// ==========================================================================
+// Friend System & Session Participants Event Handlers
+// ==========================================================================
+
+function copyFriendCodeToClipboard() {
+  const code = getOrCreateFriendCode(state.user);
+  navigator.clipboard.writeText(code).then(() => {
+    alert(`✓ Đã sao chép mã kết bạn: ${code}`);
+  }).catch(() => {
+    prompt('Sao chép mã kết bạn:', code);
+  });
+}
+
+el.btnCopyFriendCode?.addEventListener('click', () => {
+  copyFriendCodeToClipboard();
+});
+
+el.btnModalCopyCode?.addEventListener('click', () => {
+  copyFriendCodeToClipboard();
+});
+
+el.btnOpenFriends?.addEventListener('click', () => {
+  renderFriendsUI();
+  openModal(el.modalFriends);
+});
+
+el.btnAddFriendSubmit?.addEventListener('click', () => {
+  const q = el.inputAddFriend ? el.inputAddFriend.value.trim() : '';
+  const notice = el.addFriendNotice;
+  const res = addFriend(q);
+  if (!res.success) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#DC2626';
+      notice.textContent = res.message;
+    }
+  } else {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#065F46';
+      notice.textContent = `✓ Đã kết bạn thành công với "${res.friend.name}"!`;
+    }
+    if (el.inputAddFriend) el.inputAddFriend.value = '';
+    setTimeout(() => {
+      if (notice) notice.style.display = 'none';
+    }, 4000);
+  }
+});
+
+el.inputAddFriend?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    el.btnAddFriendSubmit?.click();
+  }
+});
+
+// Open Session Participants modal
+el.btnSessionParticipants?.addEventListener('click', () => {
+  if (state.currentSessionId) {
+    openSessionParticipantsModal(state.currentSessionId);
+  } else {
+    alert('Vui lòng chọn một buổi học.');
+  }
+});
+
+el.btnInviteFriendToSession?.addEventListener('click', () => {
+  if (state.currentSessionId) {
+    openSessionParticipantsModal(state.currentSessionId);
+  } else {
+    alert('Vui lòng chọn một buổi học.');
+  }
+});
+
+el.btnInviteFriendSubmit?.addEventListener('click', () => {
+  const friendId = el.selectFriendToInvite ? el.selectFriendToInvite.value : '';
+  const notice = el.inviteFriendNotice;
+  if (!friendId) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#DC2626';
+      notice.textContent = 'Vui lòng chọn bạn bè từ danh sách để mời.';
+    }
+    return;
+  }
+  const friend = getFriends().find(f => f.id === friendId);
+  if (friend && state.currentSessionId) {
+    addParticipantToSession(state.currentSessionId, friend);
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#065F46';
+      notice.textContent = `✓ Đã mời "${friend.name}" vào phiên học thành công!`;
+    }
+    setTimeout(() => {
+      if (notice) notice.style.display = 'none';
+    }, 3000);
+  }
 });
 
 el.btnSaveClientId?.addEventListener('click', () => {
@@ -2232,9 +2786,15 @@ create table if not exists public.sessions (
   teacher text,
   goals text,
   notes text,
+  owner_email text,
+  participants jsonb default '[]'::jsonb,
   created_at text,
   updated_at text
 );
+
+-- Tự động thêm cột nếu bảng sessions đã được tạo trước đó
+alter table public.sessions add column if not exists owner_email text;
+alter table public.sessions add column if not exists participants jsonb default '[]'::jsonb;
 
 create table if not exists public.vocabularies (
   id bigint primary key,
@@ -2261,18 +2821,31 @@ create table if not exists public.grammars (
   created_at text
 );
 
+create table if not exists public.friends (
+  id text primary key,
+  user_email text not null,
+  friend_name text not null,
+  friend_email text,
+  friend_code text,
+  avatar text,
+  created_at text
+);
+
 -- Bật Row Level Security & cho phép đọc/ghi công khai với anon key
 alter table public.sessions enable row level security;
 alter table public.vocabularies enable row level security;
 alter table public.grammars enable row level security;
+alter table public.friends enable row level security;
 
 drop policy if exists "Anon all sessions" on public.sessions;
 drop policy if exists "Anon all vocabularies" on public.vocabularies;
 drop policy if exists "Anon all grammars" on public.grammars;
+drop policy if exists "Anon all friends" on public.friends;
 
 create policy "Anon all sessions" on public.sessions for all using (true) with check (true);
 create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
 create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
+create policy "Anon all friends" on public.friends for all using (true) with check (true);
 `;
 
 let supabaseClient = null;
@@ -2413,10 +2986,29 @@ async function syncLocalToSupabase() {
       if (gErr) throw gErr;
     }
 
+    // Sync Friends list if any
+    const friends = getFriends();
+    if (friends.length > 0 && state.user && state.user.email) {
+      try {
+        const friendRecords = friends.map(f => ({
+          id: f.id,
+          user_email: state.user.email,
+          friend_name: f.name,
+          friend_email: f.email,
+          friend_code: f.friend_code,
+          avatar: f.avatar || '',
+          created_at: f.added_at || new Date().toISOString()
+        }));
+        await supabaseClient.from('friends').upsert(friendRecords);
+      } catch (fErr) {
+        console.warn('Lỗi upsert friends lên Supabase:', fErr);
+      }
+    }
+
     if (syncMsg) {
       syncMsg.style.background = '#ECFDF5';
       syncMsg.style.color = '#065F46';
-      syncMsg.textContent = `✓ Đã đẩy thành công: ${sessions.length} buổi học, ${vocabularies.length} từ vựng, ${grammars.length} ngữ pháp lên Cloud!`;
+      syncMsg.textContent = `✓ Đã đẩy thành công: ${sessions.length} buổi học, ${vocabularies.length} từ vựng, ${grammars.length} ngữ pháp & danh sách bạn bè lên Cloud!`;
     }
   } catch (e) {
     if (syncMsg) {
@@ -2453,6 +3045,25 @@ async function pullSupabaseToLocal() {
       localDb.set('sessions', sessions);
       localDb.set('vocabularies', vocabularies || []);
       localDb.set('grammars', grammars || []);
+
+      // Pull Friends if available
+      try {
+        const { data: cloudFriends } = await supabaseClient.from('friends').select('*');
+        if (cloudFriends && cloudFriends.length > 0) {
+          const localFriends = cloudFriends.map(f => ({
+            id: f.id,
+            name: f.friend_name,
+            email: f.friend_email,
+            friend_code: f.friend_code,
+            avatar: f.avatar || '',
+            added_at: f.created_at ? f.created_at.split('T')[0] : '2026-11-25'
+          }));
+          localStorage.setItem('enotes_friends', JSON.stringify(localFriends));
+          renderFriendsUI();
+        }
+      } catch (fErr) {
+        console.warn('Lỗi pull friends:', fErr);
+      }
 
       if (syncMsg) {
         syncMsg.style.background = '#ECFDF5';

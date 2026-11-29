@@ -66,6 +66,20 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
               </button>
             </div>
+
+            <!-- User Friend Code & Buddies Action Row -->
+            <div class="user-friend-bar">
+              <button class="friend-code-chip" id="btnCopyFriendCode" type="button" title="Nhấp để sao chép mã kết bạn cá nhân">
+                <span class="code-lbl">MÃ:</span>
+                <span class="code-val" id="userFriendCodeDisplay">EN-000000</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+              <button class="btn-friends-modal" id="btnOpenFriends" type="button" title="Mở danh sách bạn bè & kết bạn mới">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Bạn bè</span>
+                <span class="friends-count-badge" id="friendsBadgeCount">0</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -166,10 +180,18 @@
               <div class="lesson-meta-row">
                 <span>Ngày: <strong id="viewSessionDate">-</strong></span>
                 <span>Giảng viên/Nguồn: <strong id="viewSessionTeacher">-</strong></span>
+                <button type="button" class="session-participants-pill" id="btnSessionParticipants" title="Xem danh sách người tham gia & quản lý phiên học">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                  <span id="sessionParticipantsCount">1 thành viên</span>
+                </button>
               </div>
             </div>
 
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; gap: 8px; align-items: flex-start;">
+              <button id="btnInviteFriendToSession" class="btn btn-secondary btn-sm teacher-only" title="Mời bạn bè vào phiên học này">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                + Thêm bạn
+              </button>
               <button id="btnEditSession" class="btn btn-secondary btn-sm teacher-only">Chỉnh sửa</button>
               <button id="btnDeleteSession" class="btn btn-secondary btn-sm btn-danger-ghost teacher-only">Xóa buổi học</button>
             </div>
@@ -554,6 +576,109 @@
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopySql" style="margin-top: 6px;">Sao chép mã SQL</button>
           </div>
         </details>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Friends (Add Friends, Manage Friend Code & Study Buddies) -->
+  <div class="modal-overlay" id="modalFriends" style="display: none;">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          Danh sách Bạn bè & Mã kết bạn
+        </h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- My Friend Code Box -->
+        <div class="my-friend-code-box">
+          <div class="code-box-header">
+            <span>Mã kết bạn cá nhân của bạn:</span>
+            <span class="badge-active">HOẠT ĐỘNG</span>
+          </div>
+          <div class="code-box-content">
+            <span class="code-display" id="modalMyCodeVal">EN-000000</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnModalCopyCode">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Sao chép mã
+            </button>
+          </div>
+          <p class="code-box-hint">Chia sẻ mã này hoặc email của bạn để bạn bè kết bạn và mời nhau vào các phiên học tiếng Anh.</p>
+        </div>
+
+        <!-- Add Friend Form -->
+        <div class="add-friend-section">
+          <label class="form-label" style="font-weight: 600;">Kết bạn mới</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="inputAddFriend" class="form-input" placeholder="Nhập Mã kết bạn (VD: EN-7B92A4) hoặc Email..." style="flex: 1; font-size: 13px;">
+            <button type="button" class="btn btn-primary" id="btnAddFriendSubmit" style="white-space: nowrap;">
+              + Kết bạn
+            </button>
+          </div>
+          <div id="addFriendNotice" style="font-size: 11px; margin-top: 6px; display: none;"></div>
+        </div>
+
+        <!-- Friends List -->
+        <div class="friends-list-container">
+          <div class="friends-list-title">
+            <span>Bạn bè cùng học (<strong id="friendsCountModal">0</strong>)</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Tự động đồng bộ</span>
+          </div>
+          <ul class="friends-list" id="friendsUlList">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Session Participants (Phiên học & Thành viên) -->
+  <div class="modal-overlay" id="modalSessionParticipants" style="display: none;">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          Thành viên trong phiên học
+        </h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Session Summary -->
+        <div class="session-participant-header-box">
+          <div class="sp-title" id="spModalSessionTitle">Chủ đề buổi học</div>
+          <div class="sp-sub" id="spModalSessionSub">Giảng viên / Chủ phòng: -</div>
+        </div>
+
+        <!-- Teacher Only: Quick Invite From Friends -->
+        <div class="invite-friend-box teacher-only" id="spInviteBox">
+          <label class="form-label" style="font-weight: 600;">Mời bạn bè vào phiên học này:</label>
+          <div style="display: flex; gap: 8px;">
+            <select id="selectFriendToInvite" class="form-select" style="flex: 1; font-size: 13px;">
+              <option value="">-- Chọn bạn bè từ danh bạ --</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnInviteFriendSubmit" style="white-space: nowrap;">
+              Mời vào phiên
+            </button>
+          </div>
+          <div id="inviteFriendNotice" style="font-size: 11px; margin-top: 6px; display: none;"></div>
+        </div>
+
+        <!-- Participants List -->
+        <div class="participants-list-container">
+          <div class="participants-list-title">
+            <span>Danh sách thành viên tham gia (<strong id="spParticipantsCount">0</strong>)</span>
+          </div>
+          <ul class="participants-list" id="spParticipantsUlList">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-close-modal>Đóng</button>
