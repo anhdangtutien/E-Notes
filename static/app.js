@@ -699,7 +699,13 @@ function renderSessionDetail(detail) {
     ];
   }
   if (el.sessionParticipantsCount) {
-    el.sessionParticipantsCount.textContent = `${session.participants.length} thành viên`;
+    const activeCls = typeof getActiveClassroom === 'function' ? getActiveClassroom() : null;
+    if (activeCls) {
+      const mCount = (activeCls.members || []).length;
+      el.sessionParticipantsCount.textContent = `${activeCls.name} · ${mCount} thành viên`;
+    } else {
+      el.sessionParticipantsCount.textContent = `${session.participants.length} thành viên`;
+    }
   }
 
   if (session.goals && session.goals.trim()) {
@@ -2427,21 +2433,13 @@ el.inputAddFriend?.addEventListener('keydown', (e) => {
   }
 });
 
-// Open Session Participants modal
+// Open Classroom Members & RBAC modal (add friends into the Classroom, not individual session)
 el.btnSessionParticipants?.addEventListener('click', () => {
-  if (state.currentSessionId) {
-    openSessionParticipantsModal(state.currentSessionId);
-  } else {
-    alert('Vui lòng chọn một buổi học.');
-  }
+  openClassMembersModal();
 });
 
 el.btnInviteFriendToSession?.addEventListener('click', () => {
-  if (state.currentSessionId) {
-    openSessionParticipantsModal(state.currentSessionId);
-  } else {
-    alert('Vui lòng chọn một buổi học.');
-  }
+  openClassMembersModal();
 });
 
 el.btnInviteFriendSubmit?.addEventListener('click', () => {
@@ -3205,6 +3203,9 @@ function renderClassMembersList(cls) {
   const myRole = getUserRoleInClass(cls);
   const members = cls.members || [];
   if (el.cmMembersCount) el.cmMembersCount.textContent = members.length;
+  if (el.sessionParticipantsCount && state.currentClassId === cls.id) {
+    el.sessionParticipantsCount.textContent = `${cls.name} · ${members.length} thành viên`;
+  }
 
   el.cmMembersList.innerHTML = '';
   members.forEach(m => {
