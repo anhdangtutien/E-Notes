@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_json2">
+  <link rel="stylesheet" href="/style.css?v=20261129_voice1">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -271,14 +271,26 @@
         <div class="content-body">
           <!-- Vocabulary Tab -->
           <div class="tab-content" id="tabContentVocab">
-            <div class="section-toolbar">
+            <div class="section-toolbar" style="flex-wrap: wrap; gap: 10px;">
               <h2 class="section-heading">
                 Từ vựng ghi chép
                 <span class="section-count" id="countVocabBadge">0 từ</span>
               </h2>
-              <button id="btnAddVocab" class="btn btn-primary btn-sm teacher-only">
-                + Thêm từ vựng
-              </button>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div class="voice-control-bar" title="Chọn giọng đọc phát âm (Anh-Mỹ / Anh-Anh & Nữ / Nam)">
+                  <select id="voiceAccentSelect" class="voice-mini-select" aria-label="Chọn giọng vùng miền">
+                    <option value="en-US">🇺🇸 Anh-Mỹ (US)</option>
+                    <option value="en-GB">🇬🇧 Anh-Anh (UK)</option>
+                  </select>
+                  <select id="voiceGenderSelect" class="voice-mini-select" aria-label="Chọn giới tính giọng đọc">
+                    <option value="female">👩 Giọng Nữ</option>
+                    <option value="male">👨 Giọng Nam</option>
+                  </select>
+                </div>
+                <button id="btnAddVocab" class="btn btn-primary btn-sm teacher-only">
+                  + Thêm từ vựng
+                </button>
+              </div>
             </div>
             <div class="vocab-list" id="vocabList">
               <!-- Rendered by JS -->
@@ -1138,6 +1150,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_dedupe"></script>
+  <script src="/app.js?v=20261129_voice1"></script>
 </body>
 </html>

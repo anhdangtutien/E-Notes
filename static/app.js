@@ -578,17 +578,108 @@ async function api(path, options = {}) {
 }
 
 // Audio Pronunciation using native Web Speech API
-function speakWord(word) {
+let cachedSpeechVoices = [];
+function loadSpeechVoices() {
+  if ('speechSynthesis' in window) {
+    cachedSpeechVoices = window.speechSynthesis.getVoices() || [];
+  }
+}
+if ('speechSynthesis' in window) {
+  loadSpeechVoices();
+  window.speechSynthesis.onvoiceschanged = loadSpeechVoices;
+}
+
+function getVoicePrefs() {
+  return {
+    accent: localStorage.getItem('enotes_voice_accent') || 'en-US',
+    gender: localStorage.getItem('enotes_voice_gender') || 'female'
+  };
+}
+
+function initVoiceSelectors() {
+  const prefs = getVoicePrefs();
+  const accSel = document.getElementById('voiceAccentSelect');
+  const genSel = document.getElementById('voiceGenderSelect');
+  if (accSel) {
+    accSel.value = prefs.accent;
+    accSel.addEventListener('change', (e) => {
+      localStorage.setItem('enotes_voice_accent', e.target.value);
+    });
+  }
+  if (genSel) {
+    genSel.value = prefs.gender;
+    genSel.addEventListener('change', (e) => {
+      localStorage.setItem('enotes_voice_gender', e.target.value);
+    });
+  }
+}
+initVoiceSelectors();
+
+function pickBestVoice(accent, gender) {
+  if (cachedSpeechVoices.length === 0) loadSpeechVoices();
+  const voices = cachedSpeechVoices;
+  if (!voices || voices.length === 0) return null;
+
+  const targetLang = (accent || 'en-US').toLowerCase(); // 'en-us' or 'en-gb'
+  const femaleKeywords = ['female', 'aria', 'jenny', 'sonia', 'libby', 'samantha', 'victoria', 'karen', 'hazel', 'susan', 'zira', 'sara', 'michelle', 'monica', 'emma', 'amy', 'olivia', 'kate', 'google us english', 'google uk english female'];
+  const maleKeywords = ['male', 'guy', 'ryan', 'davis', 'christopher', 'george', 'daniel', 'alex', 'david', 'mark', 'james', 'arthur', 'brian', 'oliver', 'google uk english male'];
+
+  const langVoices = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-') === targetLang);
+  const pool = langVoices.length > 0
+    ? langVoices
+    : voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
+
+  if (pool.length === 0) return null;
+
+  const keywords = gender === 'male' ? maleKeywords : femaleKeywords;
+  const oppositeKeywords = gender === 'male' ? femaleKeywords : maleKeywords;
+
+  const scoreVoice = (v) => {
+    const name = (v.name || '').toLowerCase();
+    let score = 0;
+    if ((v.lang || '').toLowerCase().replace('_', '-') === targetLang) score += 40;
+    if (name.includes('natural') || name.includes('online')) score += 20;
+    if (name.includes('google')) score += 15;
+    if (keywords.some(k => name.includes(k))) score += 35;
+    if (oppositeKeywords.some(k => name.includes(k)) && !keywords.some(k => name.includes(k))) score -= 25;
+    return score;
+  };
+
+  const sorted = [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  return sorted[0] || null;
+}
+
+function speakWord(word, accentOverride = null) {
   if (!('speechSynthesis' in window)) {
     alert('Trình duyệt không hỗ trợ phát âm trực tiếp.');
     return;
   }
+  const prefs = getVoicePrefs();
+  const accent = accentOverride || prefs.accent;
+  const gender = prefs.gender;
+
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(word);
-  utter.lang = 'en-US';
-  utter.rate = 0.9;
+  utter.lang = accent;
+  utter.rate = 0.92;
+
+  const chosen = pickBestVoice(accent, gender);
+  if (chosen) {
+    utter.voice = chosen;
+    const lowerName = (chosen.name || '').toLowerCase();
+    // Gentle pitch adjustment only if OS voice doesn't explicitly match requested gender
+    const looksFemale = ['female', 'aria', 'jenny', 'sonia', 'libby', 'samantha', 'zira', 'hazel', 'susan'].some(k => lowerName.includes(k));
+    const looksMale = ['male', 'guy', 'ryan', 'george', 'daniel', 'david', 'mark'].some(k => lowerName.includes(k));
+    if (gender === 'female' && looksMale) utter.pitch = 1.25;
+    else if (gender === 'male' && looksFemale) utter.pitch = 0.78;
+    else utter.pitch = 1.0;
+  } else {
+    utter.pitch = gender === 'female' ? 1.1 : 0.88;
+  }
+
   window.speechSynthesis.speak(utter);
 }
+window.speakWord = speakWord;
 
 // Load App Stats
 async function loadStats() {
@@ -769,12 +860,11 @@ function renderVocabList(vocabularies) {
           <span class="vocab-word">${escapeHtml(v.word)}</span>
           ${v.ipa ? `<span class="vocab-ipa">${escapeHtml(v.ipa)}</span>` : ''}
           ${v.pos ? `<span class="vocab-pos">${escapeHtml(v.pos)}</span>` : ''}
-          <button class="audio-btn" title="Nghe phát âm" onclick="speakWord('${escapeJsString(v.word)}')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-            </svg>
+          <button class="audio-accent-btn" title="Nghe phát âm Anh-Mỹ (US)" onclick="speakWord('${escapeJsString(v.word)}', 'en-US')">
+            🔊 US
+          </button>
+          <button class="audio-accent-btn" title="Nghe phát âm Anh-Anh (UK)" onclick="speakWord('${escapeJsString(v.word)}', 'en-GB')">
+            🔊 UK
           </button>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">

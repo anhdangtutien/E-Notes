@@ -3544,3 +3544,63 @@ body.role-teacher-only .principal-only {
   border-color: rgba(239, 68, 68, 0.35);
   color: #FCA5A5;
 }
+
+/* Voice Accent (US/UK) & Gender (Female/Male) Controls */
+.voice-control-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px 4px;
+}
+
+.voice-mini-select {
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+
+.voice-mini-select:hover {
+  background: var(--bg-surface);
+}
+
+.audio-accent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.audio-accent-btn:hover {
+  border-color: #818cf8;
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+[data-theme="dark"] .audio-accent-btn:hover {
+  background: rgba(79, 70, 229, 0.22);
+  color: #C7D2FE;
+}
+
+[data-theme="dark"] .voice-mini-select option {
+  background: #0F172A;
+  color: #F1F5F9;
+}
