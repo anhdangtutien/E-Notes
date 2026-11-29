@@ -32,17 +32,12 @@
         <div class="auth-section" id="authSection">
           <!-- Logged Out State -->
           <div class="auth-logged-out" id="authLoggedOut">
-            <button class="btn-google-login" id="btnGoogleLogin" type="button">
-              <svg class="google-icon" width="16" height="16" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
-                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+            <button class="btn-google-login" id="btnGoogleLogin" type="button" style="background: var(--accent-primary); color: #fff; border: none; font-weight: 600;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
               </svg>
-              <span>Đăng nhập Google</span>
-            </button>
-            <button class="btn-oauth-settings" id="btnOAuthSettings" type="button" title="Cài đặt Google OAuth Client ID">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <span>Đăng nhập / Đăng ký</span>
             </button>
           </div>
 
@@ -467,16 +462,6 @@
           <button type="button" class="auth-tab-btn" id="tabBtnRegister">Đăng ký mới</button>
         </div>
 
-        <!-- Google Official Button Container (Rendered by GIS SDK) -->
-        <div class="auth-google-wrapper">
-          <div id="googleSignInButtonSlot"></div>
-          <div id="gisHint" class="auth-gis-hint">Bấm nút Google để đăng nhập an toàn một chạm</div>
-        </div>
-
-        <div class="auth-divider">
-          <span>HOẶC TIẾP TỤC VỚI EMAIL</span>
-        </div>
-
         <!-- 1. Form Đăng nhập Email/Mật khẩu -->
         <form id="formEmailLogin" class="auth-form" onsubmit="return false;">
           <div class="form-group">
@@ -559,24 +544,6 @@
             </button>
           </div>
         </div>
-
-        <!-- Quick Demo / Guest Access -->
-        <div class="auth-quick-guest">
-          <span>Chưa muốn đăng nhập?</span>
-          <button type="button" class="link-btn-guest" id="btnQuickDemoLogin">Vào nhanh với tư cách Khách ⚡</button>
-        </div>
-
-        <!-- Collapsible Developer Settings (Client ID) -->
-        <details class="auth-dev-details">
-          <summary>⚙ Cài đặt nâng cao (Google Client ID)</summary>
-          <div class="auth-dev-body">
-            <div style="display: flex; gap: 6px; margin: 8px 0 6px;">
-              <input type="text" id="inputGoogleClientId" class="form-input" placeholder="Google Client ID..." style="font-size: 11px; height: 32px; font-family: var(--font-mono);">
-              <button type="button" class="btn btn-secondary" id="btnSaveClientId" style="font-size: 11px; height: 32px; white-space: nowrap;">Lưu</button>
-            </div>
-            <div id="clientIdStatus" style="font-size: 11px; display: none;"></div>
-          </div>
-        </details>
       </div>
       <div class="modal-footer" style="padding: 10px 16px;">
         <button class="btn btn-secondary" style="font-size: 12px; margin-left: auto;" data-close-modal>Đóng</button>
