@@ -439,77 +439,147 @@
     </div>
   </div>
 
-  <!-- Modal Google OAuth & Settings -->
+  <!-- Modal Đăng nhập / Đăng ký E-Notes (Auth Modal) -->
   <div class="modal-overlay" id="modalGoogleAuth" style="display: none;">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-          <svg width="20" height="20" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
-            <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-          </svg>
-          Đăng nhập Google OAuth 2.0
-        </h3>
+    <div class="modal-dialog auth-modal-dialog">
+      <div class="modal-header auth-modal-header">
+        <div class="auth-header-brand">
+          <div class="auth-brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <line x1="9" y1="7" x2="15" y2="7"/>
+              <line x1="9" y1="11" x2="13" y2="11"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title auth-title">Tài khoản E-Notes</h3>
+            <p class="auth-subtitle">Đồng bộ từ vựng, ngữ pháp & phòng học nhóm</p>
+          </div>
+        </div>
         <button class="modal-close" data-close-modal>&times;</button>
       </div>
-      <div class="modal-body">
+
+      <div class="modal-body auth-modal-body">
+        <!-- Switch Tabs: Đăng nhập vs Đăng ký -->
+        <div class="auth-tab-bar" id="authTabBar">
+          <button type="button" class="auth-tab-btn active" id="tabBtnLogin">Đăng nhập</button>
+          <button type="button" class="auth-tab-btn" id="tabBtnRegister">Đăng ký mới</button>
+        </div>
+
         <!-- Google Official Button Container (Rendered by GIS SDK) -->
-        <div id="gisButtonWrapper" style="display: flex; flex-direction: column; align-items: center; margin: 8px 0 16px;">
+        <div class="auth-google-wrapper">
           <div id="googleSignInButtonSlot"></div>
-          <div id="gisHint" style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: none;">Bấm nút Google phía trên để đăng nhập tài khoản của bạn</div>
+          <div id="gisHint" class="auth-gis-hint">Bấm nút Google để đăng nhập an toàn một chạm</div>
         </div>
 
-        <div style="text-align: center; margin-bottom: 16px; color: var(--text-muted); font-size: 11px; position: relative;">
-          <span style="background: var(--bg-surface); padding: 0 10px; position: relative; z-index: 1;">HOẶC ĐĂNG NHẬP NHANH TRỰC TIẾP</span>
-          <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--border-subtle); z-index: 0;"></div>
+        <div class="auth-divider">
+          <span>HOẶC TIẾP TỤC VỚI EMAIL</span>
         </div>
 
-        <!-- Quick Demo Sign-in for immediate instant testing without setup -->
-        <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; margin-bottom: 16px;">
-          <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-            <span>⚡ Đăng nhập một chạm</span>
-            <span style="font-size: 10px; background: #ECFDF5; color: #065F46; padding: 2px 6px; border-radius: 4px; border: 1px solid #A7F3D0; font-weight: 600;">Sử dụng ngay</span>
-          </div>
-          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">
-            Nhập tên & email Google của bạn để đăng nhập ngay mà không cần chờ duyệt Google Cloud:
-          </p>
-          <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
-            <input type="text" id="demoUserName" class="form-input" style="font-size: 12px; height: 34px;" value="Anh Đặng (Google User)" placeholder="Họ và tên của bạn...">
-            <div style="display: flex; gap: 8px;">
-              <input type="email" id="demoUserEmail" class="form-input" style="font-size: 12px; height: 34px; flex: 1;" value="anhdangtutien@gmail.com" placeholder="Email Google...">
-              <button type="button" class="btn btn-primary" id="btnQuickDemoLogin" style="white-space: nowrap; font-size: 12px; height: 34px;">
-                Đăng nhập
-              </button>
+        <!-- 1. Form Đăng nhập Email/Mật khẩu -->
+        <form id="formEmailLogin" class="auth-form" onsubmit="return false;">
+          <div class="form-group">
+            <label class="form-label" for="loginEmail">Địa chỉ Email</label>
+            <div class="input-with-icon">
+              <span class="input-icon">✉</span>
+              <input type="email" id="loginEmail" class="form-input" placeholder="ten@vidu.com" autocomplete="email" required>
             </div>
           </div>
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label class="form-label" for="loginPassword" style="margin-bottom: 0;">Mật khẩu</label>
+              <button type="button" class="link-btn" id="btnShowForgotPassword">Quên mật khẩu?</button>
+            </div>
+            <div class="input-with-icon">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="loginPassword" class="form-input" placeholder="Nhập mật khẩu..." autocomplete="current-password" required>
+              <button type="button" class="btn-toggle-pw" id="toggleLoginPw" tabindex="-1" title="Ẩn/Hiện mật khẩu">👁</button>
+            </div>
+          </div>
+          <div id="authLoginNotice" class="auth-notice" style="display: none;"></div>
+          <button type="button" class="btn btn-primary btn-auth-submit" id="btnEmailLogin">
+            Đăng nhập
+          </button>
+        </form>
+
+        <!-- 2. Form Đăng ký tài khoản mới -->
+        <form id="formEmailRegister" class="auth-form" style="display: none;" onsubmit="return false;">
+          <div class="form-group">
+            <label class="form-label" for="registerName">Họ và tên của bạn</label>
+            <div class="input-with-icon">
+              <span class="input-icon">👤</span>
+              <input type="text" id="registerName" class="form-input" placeholder="Ví dụ: Anh Đặng" autocomplete="name" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="registerEmail">Địa chỉ Email</label>
+            <div class="input-with-icon">
+              <span class="input-icon">✉</span>
+              <input type="email" id="registerEmail" class="form-input" placeholder="ten@vidu.com" autocomplete="email" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="registerPassword">Mật khẩu</label>
+            <div class="input-with-icon">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="registerPassword" class="form-input" placeholder="Tối thiểu 6 ký tự..." autocomplete="new-password" required minlength="6">
+              <button type="button" class="btn-toggle-pw" id="toggleRegPw" tabindex="-1" title="Ẩn/Hiện mật khẩu">👁</button>
+            </div>
+          </div>
+          <div id="authRegisterNotice" class="auth-notice" style="display: none;"></div>
+          <button type="button" class="btn btn-primary btn-auth-submit" id="btnEmailRegister">
+            Tạo tài khoản mới
+          </button>
+        </form>
+
+        <!-- 3. Form Quên mật khẩu (Gửi email khôi phục) -->
+        <div id="formForgotPassword" class="auth-form" style="display: none;">
+          <div class="forgot-pw-header">
+            <div class="forgot-icon">🔑</div>
+            <h4 style="margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--text-primary);">Khôi phục mật khẩu</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 14px; line-height: 1.5;">
+              Nhập email bạn đã đăng ký. Hệ thống sẽ tự động gửi email chứa liên kết đặt lại mật khẩu mới đến hòm thư của bạn.
+            </p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="resetEmail">Email đăng ký</label>
+            <div class="input-with-icon">
+              <span class="input-icon">✉</span>
+              <input type="email" id="resetEmail" class="form-input" placeholder="nhap-email@vidu.com" autocomplete="email">
+            </div>
+          </div>
+          <div id="authResetNotice" class="auth-notice" style="display: none;"></div>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button type="button" class="btn btn-secondary" id="btnBackToLogin" style="flex: 1;">
+              ← Quay lại
+            </button>
+            <button type="button" class="btn btn-primary" id="btnSendPasswordReset" style="flex: 2;">
+              Gửi email khôi phục
+            </button>
+          </div>
         </div>
 
-        <!-- Google Cloud OAuth Configuration Details -->
-        <div class="oauth-config-box" style="border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <label class="form-label" style="font-weight: 600; margin-bottom: 0;">Google OAuth Client ID</label>
-            <span style="font-size: 11px; color: var(--text-muted);">Dành cho dự án thực</span>
-          </div>
-          <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-            <input type="text" id="inputGoogleClientId" class="form-input" placeholder="ví dụ: 123456789-abc.apps.googleusercontent.com" style="font-size: 11px; font-family: var(--font-mono); height: 34px; flex: 1;">
-            <button type="button" class="btn btn-secondary" id="btnSaveClientId" style="white-space: nowrap; font-size: 12px; height: 34px;">Lưu ID</button>
-          </div>
-          <div id="clientIdStatus" style="font-size: 11px; margin-bottom: 8px; display: none;"></div>
-          <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5; background: var(--bg-app); padding: 8px 10px; border-radius: var(--radius-sm);">
-            <strong>Cách lấy Google Client ID chính thức:</strong><br>
-            1. Vào <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="color: var(--accent-link); text-decoration: underline;">Google Cloud Console &rarr; Credentials</a>.<br>
-            2. Tạo <strong>OAuth client ID</strong> &rarr; Application type chọn <strong>Web application</strong>.<br>
-            3. Thêm <strong>Authorized JavaScript origins</strong>:<br>
-            &bull; <code>https://e-notes-kappa.vercel.app</code><br>
-            &bull; <code>http://localhost:8080</code><br>
-            4. Copy Client ID dán vào ô trên và bấm <strong>Lưu ID</strong>.
-          </div>
+        <!-- Quick Demo / Guest Access -->
+        <div class="auth-quick-guest">
+          <span>Chưa muốn đăng nhập?</span>
+          <button type="button" class="link-btn-guest" id="btnQuickDemoLogin">Vào nhanh với tư cách Khách ⚡</button>
         </div>
+
+        <!-- Collapsible Developer Settings (Client ID) -->
+        <details class="auth-dev-details">
+          <summary>⚙ Cài đặt nâng cao (Google Client ID)</summary>
+          <div class="auth-dev-body">
+            <div style="display: flex; gap: 6px; margin: 8px 0 6px;">
+              <input type="text" id="inputGoogleClientId" class="form-input" placeholder="Google Client ID..." style="font-size: 11px; height: 32px; font-family: var(--font-mono);">
+              <button type="button" class="btn btn-secondary" id="btnSaveClientId" style="font-size: 11px; height: 32px; white-space: nowrap;">Lưu</button>
+            </div>
+            <div id="clientIdStatus" style="font-size: 11px; display: none;"></div>
+          </div>
+        </details>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      <div class="modal-footer" style="padding: 10px 16px;">
+        <button class="btn btn-secondary" style="font-size: 12px; margin-left: auto;" data-close-modal>Đóng</button>
       </div>
     </div>
   </div>
