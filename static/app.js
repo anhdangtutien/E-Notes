@@ -2556,8 +2556,10 @@ async function removeParticipantFromSession(sessionId, participantId) {
   broadcastRealtimeUpdate('PARTICIPANTS_CHANGED', { sessionId, count: session.participants.length });
 }
 
+const DEFAULT_GOOGLE_CLIENT_ID = '406392678559-d88uot3p7do2igegs51b94mdc8ioefi7.apps.googleusercontent.com';
+
 function initGoogleIdentityServices() {
-  const clientId = localStorage.getItem('enotes_google_client_id') || '';
+  const clientId = localStorage.getItem('enotes_google_client_id') || DEFAULT_GOOGLE_CLIENT_ID;
   if (el.inputGoogleClientId) {
     el.inputGoogleClientId.value = clientId;
   }
@@ -2583,7 +2585,10 @@ function initGoogleIdentityServices() {
             width: 260
           });
         }
-        if (el.gisHint) el.gisHint.style.display = 'block';
+        if (el.gisHint) {
+          el.gisHint.style.display = 'block';
+          el.gisHint.textContent = 'Bấm nút Google phía trên để đăng nhập tài khoản chính thức';
+        }
       } else {
         if (el.googleSignInButtonSlot) {
           el.googleSignInButtonSlot.innerHTML = `
