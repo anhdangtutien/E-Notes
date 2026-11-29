@@ -1687,9 +1687,24 @@ async function deleteVocab(id) {
 // Word Forms Lookup & Editor Engine (Noun / Verb / Adjective / Adverb)
 // ==========================================================================
 
+const VALID_WF_SUFFIXES = new Set([
+  '', 'e', 's', 'es', 'ed', 'd', 'ing', 'ingly', 'edly', 'edness',
+  'er', 'or', 'ar', 'ee', 'eer', 'ist', 'ism', 'ize', 'ise', 'ify', 'fy',
+  'ate', 'ated', 'ating', 'ation', 'ations', 'ative', 'atory',
+  'ion', 'ions', 'tion', 'tions', 'ition', 'sion', 'ssion', 'ional', 'ionally',
+  'al', 'ial', 'ual', 'ally', 'ially', 'ually', 'ic', 'ical', 'ically',
+  'ive', 'ively', 'iveness', 'ous', 'ious', 'eous', 'ously', 'ousness',
+  'ful', 'fully', 'fulness', 'less', 'lessly', 'lessness',
+  'able', 'ible', 'ably', 'ibly', 'ability', 'ibility',
+  'ment', 'ments', 'mental', 'ness', 'ance', 'ence', 'ancy', 'ency', 'ant', 'ent', 'antly', 'ently',
+  'ity', 'ety', 'ty', 'ly', 'y', 'ily', 'iness', 'ier', 'iest', 'ied', 'ies',
+  'ary', 'ory', 'ery', 'ry', 'age', 'ure', 'ture', 'ature',
+  'ship', 'hood', 'ward', 'wards', 'wise', 'ization', 'isation'
+]);
+
 function extractWordStem(word) {
   let w = (word || '').trim().toLowerCase().replace(/[^a-z]/g, '');
-  if (w.length <= 4) return w;
+  if (w.length <= 3) return { stem: w, isConsonantY: false };
 
   // Normalize common British/American spellings for broader match
   if (w.endsWith('our')) w = w.slice(0, -3) + 'or';
@@ -1698,11 +1713,11 @@ function extractWordStem(word) {
 
   const suffixes = [
     'ational', 'tional', 'ization', 'isation', 'fulness', 'ousness', 'iveness',
-    'ability', 'ibility', 'ically', 'ously', 'ively', 'fully', 'lessly',
+    'ability', 'ibility', 'ically', 'ously', 'ively', 'fully', 'lessly', 'ingly',
     'ation', 'ition', 'sion', 'tion', 'ment', 'ness', 'ance', 'ence',
     'able', 'ible', 'ical', 'ious', 'eous', 'less', 'ship', 'hood',
     'ize', 'ise', 'ify', 'ate', 'ful', 'ous', 'ive', 'ist', 'ism',
-    'ity', 'ing', 'ary', 'ory', 'al', 'ly', 'ed', 'er', 'or', 'ic', 'y', 'e'
+    'ity', 'ing', 'ary', 'ory', 'al', 'ly', 'ed', 'er', 'or', 'ic'
   ];
 
   for (const suf of suffixes) {
@@ -1712,10 +1727,47 @@ function extractWordStem(word) {
       if (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]) {
         stem = stem.slice(0, -1);
       }
-      return stem;
+      return { stem, isConsonantY: false };
     }
   }
-  return w.slice(0, Math.max(4, w.length - 1));
+
+  // Only strip trailing -y if preceded by a CONSONANT (e.g. 'happy' -> 'happ', NOT 'annoy'/'enjoy')
+  if (w.endsWith('y') && w.length >= 5 && !'aeiou'.includes(w[w.length - 2])) {
+    return { stem: w.slice(0, -1), isConsonantY: true };
+  }
+
+  // Strip silent trailing -e after a consonant (e.g. 'create' -> 'creat', 'nerve' -> 'nerv')
+  if (w.endsWith('e') && w.length >= 5 && !'aeiou'.includes(w[w.length - 2])) {
+    return { stem: w.slice(0, -1), isConsonantY: false };
+  }
+
+  // Keep full root intact (never blindly chop last letter!)
+  return { stem: w, isConsonantY: false };
+}
+
+function isMorphologicalFamily(candidate, stemInfo, cleanWord) {
+  if (candidate === cleanWord) return true;
+  const { stem, isConsonantY } = stemInfo;
+  if (!candidate.startsWith(stem)) return false;
+
+  let rem = candidate.slice(stem.length);
+
+  // For consonant + y stems (e.g. happy -> happ), only allow y or i-linked suffixes (prevents happy -> happen)
+  if (isConsonantY) {
+    return rem === 'y' || (rem.startsWith('i') && VALID_WF_SUFFIXES.has(rem));
+  }
+
+  // Allow 1 doubled final consonant before vowel suffix (e.g. stop -> stopping, big -> bigger)
+  if (rem.length >= 2 && rem[0] === stem[stem.length - 1] && VALID_WF_SUFFIXES.has(rem.slice(1))) {
+    return true;
+  }
+
+  // Allow silent -e retained before consonant suffix (e.g. creat -> create, nerv -> nerve, care -> careful)
+  if (rem.startsWith('e') && rem.length > 1 && VALID_WF_SUFFIXES.has(rem.slice(1))) {
+    return true;
+  }
+
+  return VALID_WF_SUFFIXES.has(rem);
 }
 
 async function fetchWordForms(rawWord) {
@@ -1724,7 +1776,8 @@ async function fetchWordForms(rawWord) {
     return [];
   }
 
-  const stem = extractWordStem(clean);
+  const stemInfo = extractWordStem(clean);
+  const stem = stemInfo.stem;
   if (stem.length < 3) return [];
 
   try {
@@ -1739,8 +1792,8 @@ async function fetchWordForms(rawWord) {
     items.forEach(item => {
       const w = (item.word || '').toLowerCase();
       if (!w || w.includes(' ') || w.includes('-') || w.length < stem.length) return;
-      // Must share root stem closely
-      if (!w.startsWith(stem)) return;
+      // Strictly verify candidate is a real English morphological derivative of the stem
+      if (!isMorphologicalFamily(w, stemInfo, clean)) return;
 
       const tags = item.tags || [];
       const freqTag = tags.find(t => t.startsWith('f:'));
