@@ -138,7 +138,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s1.id,
             title: "1. Thì Hiện tại đơn (Present Simple Tense)".to_string(),
-            structure: "(+) S + V(s/es) | (-) S + do/does not + V_inf | (?) Do/Does + S + V_inf?\nVới To-be: (+) S + am/is/are | (-) S + am/is/are not | (?) Am/Is/Are + S...?".to_string(),
+            structure: "(+) S + V(s/es)\n(-) S + do/does not + V_inf\n(?) Do/Does + S + V_inf?\n\nVới To-be:\n(+) S + am/is/are\n(-) S + am/is/are not\n(?) Am/Is/Are + S...?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Chân lý khoa học, sự thật hiển nhiên (Water boils at 100°C).\n2. Thói quen, hành động lặp đi lặp lại thường xuyên (I brush my teeth twice a day).\n3. Lịch trình tàu xe, máy bay, thời khóa biểu cố định (The train departs at 6:00 PM).\n4. Dấu hiệu nhận biết: always, usually, often, sometimes, seldom, never, every day/week, once a year...".to_string(),
             examples: "+ Water boils at 100 degrees Celsius under standard atmospheric pressure.\n- He does not drink coffee in the evening because it disrupts his sleep.\n? Do you practice English pronunciation on a daily basis?".to_string(),
             tips: Some("Thêm 'es' khi động từ tận cùng bằng: -o, -s, -z, -ch, -x, -sh (Mẹo nhớ: 'Ông Sáu Chạy Xe SH').\nVí dụ: watch ➡️ watches, fix ➡️ fixes, go ➡️ goes.".to_string()),
@@ -147,7 +147,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s1.id,
             title: "2. Thì Hiện tại tiếp diễn (Present Continuous Tense)".to_string(),
-            structure: "(+) S + am/is/are + V-ing | (-) S + am/is/are not + V-ing | (?) Am/Is/Are + S + V-ing?".to_string(),
+            structure: "(+) S + am/is/are + V-ing\n(-) S + am/is/are not + V-ing\n(?) Am/Is/Are + S + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động đang diễn ra ngay tại thời điểm nói (now, right now, at the moment, Look!, Listen!).\n2. Hành động đang xảy ra xung quanh thời điểm nói dù không nhất thiết ngay lúc này (I am reading an inspiring book).\n3. Kế hoạch hoặc lịch hẹn chắc chắn trong tương lai gần (We are meeting the CEO tomorrow morning).\n4. Phàn nàn về một thói quen xấu lặp lại gây khó chịu với 'always' (He is always forgetting his room key!).".to_string(),
             examples: "+ Look! The children are playing joyfully in the freshly fallen snow.\n- She is not attending the lecture today because she feels under the weather.\n? Are you working on the final graduation thesis right now?".to_string(),
             tips: Some("TUYỆT ĐỐI KHÔNG dùng thì tiếp diễn với động từ trạng thái/cảm xúc (Stative verbs): know, believe, understand, love, hate, want, like, belong, smell, taste...".to_string()),
@@ -156,7 +156,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s1.id,
             title: "3. Thì Hiện tại hoàn thành (Present Perfect Tense)".to_string(),
-            structure: "(+) S + have/has + V3/ed | (-) S + haven't/hasn't + V3/ed | (?) Have/Has + S + V3/ed?".to_string(),
+            structure: "(+) S + have/has + V3/ed\n(-) S + haven't/hasn't + V3/ed\n(?) Have/Has + S + V3/ed?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động bắt đầu trong quá khứ và vẫn còn kéo dài đến hiện tại (since + mốc thời gian, for + khoảng thời gian).\n2. Hành động vừa mới xảy ra xong (just, recently, lately).\n3. Hành động đã hoàn tất tính đến thời điểm hiện tại (already, yet trong câu phủ định/nghi vấn).\n4. Trải nghiệm, kinh nghiệm từ trước tới nay (ever, never, so far, up to now).\n5. Nói về số lần đã làm gì đó (This is the first/second time...).".to_string(),
             examples: "+ She has worked as a senior software architect for more than eight years.\n- The research committee has not published the official findings yet.\n? Have you ever visited any English-speaking countries before?".to_string(),
             tips: Some("Phân biệt cốt lõi:\n- 'Have gone to': Đã đi đến nơi nào đó và hiện CHƯA VỀ.\n- 'Have been to': Đã từng đến nơi đó và HIỆN ĐÃ TRỞ VỀ.".to_string()),
@@ -165,7 +165,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s1.id,
             title: "4. Thì Hiện tại hoàn thành tiếp diễn (Present Perfect Continuous Tense)".to_string(),
-            structure: "(+) S + have/has been + V-ing | (-) S + haven't/hasn't been + V-ing | (?) Have/Has + S + been + V-ing?".to_string(),
+            structure: "(+) S + have/has been + V-ing\n(-) S + haven't/hasn't been + V-ing\n(?) Have/Has + S + been + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Nhấn mạnh TÍNH LIÊN TỤC và KÉO DÀI của hành động bắt đầu từ quá khứ và vẫn đang tiếp diễn ở hiện tại.\n2. Hành động vừa mới kết thúc nhưng để lại KẾT QUẢ/HẬU QUẢ rõ rệt ngay tại hiện tại.\n3. Dấu hiệu nhận biết: all day, all morning, for hours, since early morning, how long...".to_string(),
             examples: "+ It has been raining non-stop for four hours and the roads are completely flooded.\n- He hasn't been sleeping well lately due to intense project deadlines.\n? How long have you been learning English through this application?".to_string(),
             tips: Some("Phân biệt với Present Perfect:\n- Present Perfect nhấn mạnh KẾT QUẢ/SỐ LƯỢNG: 'I have read 5 chapters'.\n- Present Perfect Continuous nhấn mạnh QUÁ TRÌNH/THỜI GIAN: 'I have been reading for 3 hours'.".to_string()),
@@ -222,7 +222,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s2.id,
             title: "1. Thì Quá khứ đơn (Past Simple Tense)".to_string(),
-            structure: "(+) S + V2/ed | (-) S + did not (didn't) + V_inf | (?) Did + S + V_inf?\nVới To-be: (+) S + was/were | (-) S + was/were not | (?) Was/Were + S...?".to_string(),
+            structure: "(+) S + V2/ed\n(-) S + did not (didn't) + V_inf\n(?) Did + S + V_inf?\n\nVới To-be:\n(+) S + was/were\n(-) S + was/were not\n(?) Was/Were + S...?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động đã bắt đầu và kết thúc trọn vẹn trong quá khứ, có mốc thời gian xác định rõ ràng.\n2. Chuỗi các hành động xảy ra kế tiếp nhau trong quá khứ (He locked the door, turned off the lights, and left).\n3. Dấu hiệu nhận biết: yesterday, last week/month/year, in 2020, ago, when I was a child...".to_string(),
             examples: "+ Our engineering team launched the production application three weeks ago.\n- She didn't participate in the symposium yesterday due to a prior commitment.\n? Did you receive the feedback document from Professor Miller?".to_string(),
             tips: Some("Khi đã mượn trợ động từ 'DID' trong câu phủ định hoặc nghi vấn, động từ chính BẮT BUỘC trở về dạng NGUYÊN THỂ (V_inf).".to_string()),
@@ -231,7 +231,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s2.id,
             title: "2. Thì Quá khứ tiếp diễn (Past Continuous Tense)".to_string(),
-            structure: "(+) S + was/were + V-ing | (-) S + wasn't/weren't + V-ing | (?) Was/Were + S + V-ing?".to_string(),
+            structure: "(+) S + was/were + V-ing\n(-) S + wasn't/weren't + V-ing\n(?) Was/Were + S + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động đang xảy ra tại một thời điểm chính xác trong quá khứ (at 8 PM yesterday, at this time last week).\n2. Hai hay nhiều hành động diễn ra đồng thời song song trong quá khứ (kết hợp với 'While').\n3. Một hành động dài đang diễn ra trong quá khứ thì một hành động ngắn bất chợt xen vào.".to_string(),
             examples: "+ At 9 PM last night, I was reviewing my vocabulary flashcards for the final exam.\n+ While the teacher was explaining the grammar rules, the students were taking notes.\n? What were you doing when the emergency power outage occurred?".to_string(),
             tips: Some("Công thức phối thì kinh điển:\n- When + Quá khứ đơn (hành động ngắn cắt ngang), Quá khứ tiếp diễn (hành động dài đang xảy ra).\n- While + Quá khứ tiếp diễn, Quá khứ đơn.".to_string()),
@@ -240,7 +240,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s2.id,
             title: "3. Thì Quá khứ hoàn thành (Past Perfect Tense)".to_string(),
-            structure: "(+) S + had + V3/ed | (-) S + had not (hadn't) + V3/ed | (?) Had + S + V3/ed?".to_string(),
+            structure: "(+) S + had + V3/ed\n(-) S + had not (hadn't) + V3/ed\n(?) Had + S + V3/ed?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động đã xảy ra và hoàn tất TRƯỚC một hành động khác trong quá khứ (Hành động trước: Past Perfect; Hành động sau: Past Simple).\n2. Hành động xảy ra trước một mốc thời gian xác định trong quá khứ.\n3. Dấu hiệu nhận biết: by the time, before, after, by 2015, until then...".to_string(),
             examples: "+ By the time the rescue team arrived at the summit, the storm had already passed.\n+ After she had completed her master's thesis, she travelled around Europe.\n? Had you ever studied computer science before you joined this university?".to_string(),
             tips: Some("Công thức vàng dễ thuộc:\n- By the time / Before + Quá khứ đơn, Quá khứ hoàn thành.\n- After + Quá khứ hoàn thành, Quá khứ đơn.".to_string()),
@@ -249,7 +249,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s2.id,
             title: "4. Thì Quá khứ hoàn thành tiếp diễn (Past Perfect Continuous Tense)".to_string(),
-            structure: "(+) S + had been + V-ing | (-) S + hadn't been + V-ing | (?) Had + S + been + V-ing?".to_string(),
+            structure: "(+) S + had been + V-ing\n(-) S + hadn't been + V-ing\n(?) Had + S + been + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Nhấn mạnh TÍNH LIÊN TỤC và KÉO DÀI của một hành động xảy ra trước một thời điểm hoặc một hành động khác trong quá khứ.\n2. Chỉ nguyên nhân trực tiếp cho một trạng thái/kết quả trong quá khứ (He was exhausted because he had been driving for 8 hours).".to_string(),
             examples: "+ When the train finally arrived, passengers had been waiting on the platform for two hours.\n+ Her eyes were strained because she had been staring at the monitor all morning.\n? How long had they been negotiating before they officially signed the contract?".to_string(),
             tips: Some("Khi câu muốn nhấn mạnh 'khoảng thời gian bao lâu' (for hours, for 5 years) trước một mốc quá khứ, hãy ưu tiên dùng Quá khứ hoàn thành tiếp diễn.".to_string()),
@@ -306,7 +306,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s3.id,
             title: "1. Thì Tương lai đơn (Future Simple) & Be Going To".to_string(),
-            structure: "Will: (+) S + will + V_inf | (-) S + won't + V_inf | (?) Will + S + V_inf?\nBe going to: (+) S + am/is/are going to + V_inf | (-) S + am/is/are not going to + V_inf".to_string(),
+            structure: "Will:\n(+) S + will + V_inf\n(-) S + won't + V_inf\n(?) Will + S + V_inf?\n\nBe going to:\n(+) S + am/is/are going to + V_inf\n(-) S + am/is/are not going to + V_inf".to_string(),
             explanation: "Phân biệt bản chất 2 cấu trúc tương lai phổ biến nhất:\n1. Will: Quyết định bộc phát ngay tại thời điểm nói (không có dự định trước), lời hứa, đề nghị giúp đỡ, dự đoán chủ quan cảm tính.\n2. Be going to: Dự định, kế hoạch đã được tính toán từ trước khi nói, hoặc dự đoán dựa trên BẰNG CHỨNG RÕ RÀNG trước mắt (Look at the dark clouds!).".to_string(),
             examples: "+ Look at those black clouds! It is going to rain very heavily.\n+ Don't worry about the heavy suitcases, I will give you a hand.\n- We are not going to deploy the update until all unit tests pass completely.".to_string(),
             tips: Some("LUẬT BẤT THÀNH VĂN: Trong mệnh đề trạng ngữ chỉ thời gian (bắt đầu bằng When, As soon as, Before, After, Until) ở tương lai, động từ PHẢI chia ở Hiện tại đơn, KHÔNG dùng 'will'.".to_string()),
@@ -315,7 +315,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s3.id,
             title: "2. Thì Tương lai tiếp diễn (Future Continuous Tense)".to_string(),
-            structure: "(+) S + will be + V-ing | (-) S + won't be + V-ing | (?) Will + S + be + V-ing?".to_string(),
+            structure: "(+) S + will be + V-ing\n(-) S + won't be + V-ing\n(?) Will + S + be + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động đang diễn ra tại một thời điểm cụ thể xác định trong tương lai (at 9 AM tomorrow, this time next week).\n2. Hành động đang xảy ra trong tương lai thì có một hành động khác xen vào (mệnh đề xen vào chia Hiện tại đơn).\n3. Hành động diễn ra như một phần trong lịch trình thông thường không thể tránh khỏi.".to_string(),
             examples: "+ This time next Monday, I will be flying across the Pacific to San Francisco.\n+ When you arrive at the station tomorrow, our representative will be waiting for you.\n? Will you be using the laboratory computer tomorrow morning?".to_string(),
             tips: Some("Dấu hiệu nhận biết đặc trưng: 'At this time tomorrow', 'At 8 o'clock tonight', 'At this moment next year'...".to_string()),
@@ -324,7 +324,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s3.id,
             title: "3. Thì Tương lai hoàn thành (Future Perfect Tense)".to_string(),
-            structure: "(+) S + will have + V3/ed | (-) S + won't have + V3/ed | (?) Will + S + have + V3/ed?".to_string(),
+            structure: "(+) S + will have + V3/ed\n(-) S + won't have + V3/ed\n(?) Will + S + have + V3/ed?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Hành động sẽ được hoàn tất TRƯỚC một mốc thời gian hoặc trước một hành động khác trong tương lai.\n2. Dấu hiệu nhận biết: By + mốc tương lai (By next month, By 2030), By the time + mệnh đề hiện tại đơn, Before + mốc tương lai.".to_string(),
             examples: "+ By the end of this semester, we will have completed all core coursework.\n+ By the time you get home tonight, dinner will have been prepared.\n? Will you have submitted your final application before the deadline expires?".to_string(),
             tips: Some("Công thức vàng trong bài thi TOEIC & IELTS:\n'By the time + S + V(hiện tại đơn), S + will have + V3/ed'.".to_string()),
@@ -333,7 +333,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s3.id,
             title: "4. Thì Tương lai hoàn thành tiếp diễn (Future Perfect Continuous Tense)".to_string(),
-            structure: "(+) S + will have been + V-ing | (-) S + won't have been + V-ing | (?) Will + S + have been + V-ing?".to_string(),
+            structure: "(+) S + will have been + V-ing\n(-) S + won't have been + V-ing\n(?) Will + S + have been + V-ing?".to_string(),
             explanation: "Dùng để diễn tả:\n1. Nhấn mạnh khoảng thời gian kéo dài liên tục của một hành động tính tới một mốc thời điểm xác định trong tương lai.\n2. Dấu hiệu nhận biết: By the end of this year, for 10 years; By next month, for 3 years...".to_string(),
             examples: "+ By next October, Dr. Watson will have been lecturing at this institute for twenty years.\n+ By 8 PM tonight, they will have been coding continuously for twelve hours.\n? How long will you have been residing in this apartment by next summer?".to_string(),
             tips: Some("Thì này là 'vũ khí bí mật' giúp nâng cao band điểm Grammatical Range and Accuracy trong bài thi IELTS Writing Task 2 khi cần nhấn mạnh khoảng thời gian kéo dài liên tục.".to_string()),
@@ -390,7 +390,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s4.id,
             title: "1. Đại từ & Trạng từ quan hệ (Who, Whom, Which, That, Whose...)".to_string(),
-            structure: "Người: WHO + V / WHOM + S + V | Vật: WHICH/THAT + V/S+V | Sở hữu: N + WHOSE + N | Trạng từ: WHERE, WHEN, WHY".to_string(),
+            structure: "Người: WHO + V / WHOM + S + V\nVật: WHICH/THAT + V/S+V\nSở hữu: N + WHOSE + N\nTrạng từ: WHERE, WHEN, WHY".to_string(),
             explanation: "Dùng để nối 2 câu đơn thành câu phức gãy gọn. Phân biệt:\n- Mệnh đề xác định (Defining): Không có dấu phẩy, bắt buộc phải có để câu rõ nghĩa, dùng được 'that'.\n- Mệnh đề không xác định (Non-defining): Có dấu phẩy phân tách, chỉ bổ sung thông tin cho danh từ đã rõ ràng (tên riêng, có this/that/my...).".to_string(),
             examples: "+ The engineer who developed this application received the award.\n+ Dr. Harrison, whom we interviewed yesterday, has accepted the position.\n+ The company whose headquarters is in Tokyo announced a new strategy.".to_string(),
             tips: Some("LUẬT VÀNG: Sau dấu phẩy và sau giới từ (in, on, with...) TUYỆT ĐỐI KHÔNG BAO GIỜ dùng 'THAT'.".to_string()),
@@ -399,7 +399,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s4.id,
             title: "2. Rút gọn mệnh đề quan hệ đỉnh cao (Reduced Relative Clauses)".to_string(),
-            structure: "1. Chủ động ➡️ V-ing | 2. Bị động ➡️ V3/ed | 3. Sau the first, last, only, so sánh nhất ➡️ To V".to_string(),
+            structure: "1. Chủ động ➡️ V-ing\n2. Bị động ➡️ V3/ed\n3. Sau the first, last, only, so sánh nhất ➡️ To V".to_string(),
             explanation: "Biến đổi giúp câu văn ngắn gọn, học thuật và đạt điểm cao trong bài thi tiếng Anh:\n- Chủ động: The girl who is talking to Nam ➡️ The girl talking to Nam.\n- Bị động: The laptops which were manufactured in 2025 ➡️ The laptops manufactured in 2025.\n- Cụm thứ tự: Yuri Gagarin was the first person who flew into space ➡️ the first person to fly into space.".to_string(),
             examples: "+ Active: Documents submitted after 5 PM will not be processed.\n+ Passive: The keynote address delivered by the CEO inspired everyone.\n+ To-V: She is the only candidate to achieve a perfect band score.".to_string(),
             tips: Some("Luôn xác định xem danh từ phía trước là CHỦ THỂ (hành động ➡️ V-ing) hay ĐỐI TƯỢNG (bị tác động ➡️ V3/ed).".to_string()),
@@ -522,7 +522,7 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s6.id,
             title: "1. Nối âm Phụ âm - Nguyên âm & Nguyên âm - Nguyên âm".to_string(),
-            structure: "Phụ âm + Nguyên âm: C + V ➡️ Nối dính | Nguyên âm + Nguyên âm: V + V ➡️ Chèn âm /j/ hoặc /w/".to_string(),
+            structure: "Phụ âm + Nguyên âm: C + V ➡️ Nối dính\nNguyên âm + Nguyên âm: V + V ➡️ Chèn âm /j/ hoặc /w/".to_string(),
             explanation: "1. Phụ âm nối nguyên âm (C+V): 'Hold on' ➡️ /həʊl-dɒn/, 'Turn off' ➡️ /tɜːn-nɒf/, 'An apple' ➡️ /ən-næpl/.\n2. Nguyên âm nối nguyên âm (V+V):\n   - Miệng dẹt (/i:, ɪ, eɪ, aɪ/) ➡️ Chèn âm /j/: 'I agree' ➡️ /aɪ-j-əˈɡriː/, 'See it' ➡️ /siː-j-ɪt/.\n   - Miệng tròn (/u:, əʊ, aʊ/) ➡️ Chèn âm /w/: 'Go out' ➡️ /ɡəʊ-w-aʊt/, 'You are' ➡️ /juː-w-ɑːr/.".to_string(),
             examples: "+ C+V: Can I have a cup of water? ➡️ /kæn-aɪ hæv-ə kʌp-əv wɔːtər/\n+ V+V (/j/): She asked me to say it again. ➡️ /seɪ-j-ɪt/\n+ V+V (/w/): Let's do it right away. ➡️ /duː-w-ɪt/".to_string(),
             tips: Some("Khi nói tiếng Anh, đừng cố phát âm rời rạc như gõ máy; hãy để luồng hơi nối trơn tru giữa các âm tiết.".to_string()),
@@ -531,8 +531,8 @@ impl Db {
         self.create_grammar(CreateGrammarReq {
             session_id: s6.id,
             title: "2. Biến âm (Assimilation) & Nuốt âm (Elision) trong giao tiếp".to_string(),
-            structure: "/t/ + /j/ ➡️ /tʃ/ | /d/ + /j/ ➡️ /dʒ/ | Nuốt /t/, /d/ kẹt giữa 2 phụ âm".to_string(),
-            explanation: "1. Biến âm (Assimilation):\n   - /t/ gặp /j/: 'Nice to meet you' ➡️ /miːtʃu/, 'Don't you' ➡️ /dəʊntʃu/.\n   - /d/ gặp /j/: 'Did you' ➡️ /dɪdʒu/, 'Could you' ➡️ /kʊdʒu/.\n2. Nuốt âm (Elision): Bỏ hẳn âm /t/ hoặc /d/ khi kẹt giữa hai phụ âm khác:\n   - 'Last night' ➡️ /lɑːs naɪt/ (bỏ /t/)\n   - 'Next door' ➡️ /neks dɔːr/ (bỏ /t/)".to_string(),
+            structure: "/t/ + /j/ ➡️ /tʃ/\n/d/ + /j/ ➡️ /dʒ/\nNuốt /t/, /d/ kẹt giữa 2 phụ âm".to_string(),
+            explanation: "1. Biến âm (Assimilation):\n   - /t/ gặp /j/: 'Nice to meet you' ➡️ /miːtʃu/, 'Don't you' ➡️ /dəʊntʃu/.\n   - /d/ gặp /j/: 'Did you' ➡️ /dɪdʒu/, 'Could you' ➡️ /kʊdʒu/.\n\n2. Nuốt âm (Elision): Bỏ hẳn âm /t/ hoặc /d/ khi kẹt giữa hai phụ âm khác:\n   - 'Last night' ➡️ /lɑːs naɪt/ (bỏ /t/)\n   - 'Next door' ➡️ /neks dɔːr/ (bỏ /t/)".to_string(),
             examples: "+ Could you tell me what you need? ➡️ /kʊdʒu tel miː wʌtʃu niːd/\n+ I saw him last night next door. ➡️ /lɑːs naɪt neks dɔːr/\n+ Don't you want to come? ➡️ /dəʊntʃu wɒntə kʌm/".to_string(),
             tips: Some("Nắm được quy tắc này bạn sẽ nghe hiểu người bản xứ khi họ nói nhanh (Fast Native Speech) mà không bị bỡ ngỡ.".to_string()),
         })?;
