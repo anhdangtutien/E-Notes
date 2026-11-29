@@ -4592,20 +4592,79 @@ document.getElementById('btnExportSessionJson')?.addEventListener('click', () =>
   downloadJsonFile(`buoi_${s.session_number}_${slugifyFileName(s.title)}.json`, payload);
 });
 
-document.getElementById('btnImportSessionJson')?.addEventListener('click', () => {
+const AI_VOCAB_JSON_PROMPT = `Hãy soạn danh sách từ vựng tiếng Anh (chủ đề: [ĐIỀN CHỦ ĐỀ]) và trả về DUY NHẤT 1 khối JSON chuẩn theo định dạng sau để tôi nhập trực tiếp vào tab Từ vựng của E-Notes:
+
+{
+  "vocabularies": [
+    {
+      "word": "từ tiếng Anh",
+      "ipa": "/phiên âm/",
+      "pos": "noun / verb / adj / adv",
+      "meaning": "nghĩa tiếng Việt ngắn gọn",
+      "example_en": "Câu ví dụ tiếng Anh tự nhiên.",
+      "example_vi": "Dịch nghĩa tiếng Việt của câu ví dụ.",
+      "notes": "Lưu ý / Collocation (nếu có)",
+      "word_forms": [
+        { "pos": "noun", "word": "...", "meaning": "..." },
+        { "pos": "verb", "word": "...", "meaning": "..." },
+        { "pos": "adj", "word": "...", "meaning": "..." }
+      ]
+    }
+  ]
+}`;
+
+const AI_GRAMMAR_JSON_PROMPT = `Hãy soạn các điểm ngữ pháp tiếng Anh (chủ đề: [ĐIỀN CHỦ ĐỀ]) và trả về DUY NHẤT 1 khối JSON chuẩn theo định dạng sau để tôi nhập trực tiếp vào tab Ngữ pháp của E-Notes:
+
+{
+  "grammars": [
+    {
+      "title": "Tên điểm ngữ pháp",
+      "structure": "Công thức (xuống dòng bằng \\n, không dùng dấu |)",
+      "explanation": "Giải thích cách dùng rõ ràng, dễ hiểu",
+      "examples": "+ Ví dụ 1\\n+ Ví dụ 2",
+      "tips": "Mẹo ghi nhớ / lưu ý tránh sai"
+    }
+  ]
+}`;
+
+let activeSessionJsonMode = 'all'; // 'all' | 'vocab' | 'grammar'
+
+function openSessionJsonImportModal(mode = 'all') {
   if (!state.currentSessionId || !state.currentDetail) {
     alert('Vui lòng chọn một buổi học trước khi nhập JSON.');
     return;
   }
+  activeSessionJsonMode = mode;
+  const modal = document.getElementById('modalImportSessionJson');
+  const titleEl = modal?.querySelector('.modal-title');
   const subEl = document.getElementById('importSessionJsonSubtitle');
-  if (subEl) subEl.textContent = `Buổi học đang mở: ${state.currentDetail.session.title}`;
+  const copyBtn = document.getElementById('btnCopyAiJsonPrompt');
   const ta = document.getElementById('sessionJsonTextarea');
   const notice = document.getElementById('sessionJsonNotice');
+
+  if (mode === 'vocab') {
+    if (titleEl) titleEl.textContent = '📥 Nhập JSON Từ vựng';
+    if (copyBtn) copyBtn.textContent = '📋 Copy Prompt mẫu Từ vựng cho AI';
+    if (ta) ta.placeholder = '{\n  "vocabularies": [\n    {\n      "word": "assess",\n      "ipa": "/əˈsɛs/",\n      "pos": "verb",\n      "meaning": "đánh giá",\n      "example_en": "He assessed the situation.",\n      "example_vi": "Anh ấy đã đánh giá tình hình.",\n      "word_forms": [{ "pos": "noun", "word": "assessment", "meaning": "sự đánh giá" }]\n    }\n  ]\n}';
+  } else if (mode === 'grammar') {
+    if (titleEl) titleEl.textContent = '📥 Nhập JSON Ngữ pháp';
+    if (copyBtn) copyBtn.textContent = '📋 Copy Prompt mẫu Ngữ pháp cho AI';
+    if (ta) ta.placeholder = '{\n  "grammars": [\n    {\n      "title": "Câu điều kiện loại 2",\n      "structure": "If + S + V2/ed, S + would + V0",\n      "explanation": "Diễn tả giả định không có thật ở hiện tại.",\n      "examples": "+ If I were you, I would take the job.",\n      "tips": "Dùng were cho mọi ngôi trong văn viết trang trọng."\n    }\n  ]\n}';
+  } else {
+    if (titleEl) titleEl.textContent = '📥 Nhập JSON vào buổi học này';
+    if (copyBtn) copyBtn.textContent = '📋 Copy Prompt mẫu cho AI';
+  }
+
+  if (subEl) subEl.textContent = `Buổi học đang mở: ${state.currentDetail.session.title}`;
   if (ta) ta.value = '';
   if (notice) notice.style.display = 'none';
-  openModal(document.getElementById('modalImportSessionJson'));
+  openModal(modal);
   setTimeout(() => ta?.focus(), 80);
-});
+}
+
+document.getElementById('btnImportSessionJson')?.addEventListener('click', () => openSessionJsonImportModal('all'));
+document.getElementById('btnImportVocabJson')?.addEventListener('click', () => openSessionJsonImportModal('vocab'));
+document.getElementById('btnImportGrammarJson')?.addEventListener('click', () => openSessionJsonImportModal('grammar'));
 
 document.getElementById('btnPickSessionJsonFile')?.addEventListener('click', () => {
   document.getElementById('sessionJsonFileInput')?.click();
@@ -4624,7 +4683,10 @@ document.getElementById('sessionJsonFileInput')?.addEventListener('change', (e) 
 });
 
 document.getElementById('btnCopyAiJsonPrompt')?.addEventListener('click', () => {
-  navigator.clipboard.writeText(AI_LESSON_JSON_PROMPT).then(() => {
+  const promptText = activeSessionJsonMode === 'vocab'
+    ? AI_VOCAB_JSON_PROMPT
+    : (activeSessionJsonMode === 'grammar' ? AI_GRAMMAR_JSON_PROMPT : AI_LESSON_JSON_PROMPT);
+  navigator.clipboard.writeText(promptText).then(() => {
     const notice = document.getElementById('sessionJsonNotice');
     if (notice) {
       notice.style.display = 'block';
@@ -4632,7 +4694,7 @@ document.getElementById('btnCopyAiJsonPrompt')?.addEventListener('click', () => 
       notice.textContent = '✓ Đã sao chép Prompt mẫu cho AI! Hãy dán cho AI, thay [ĐIỀN CHỦ ĐỀ] rồi dán kết quả JSON vào ô trên.';
     }
   }).catch(() => {
-    prompt('Sao chép Prompt mẫu:', AI_LESSON_JSON_PROMPT);
+    prompt('Sao chép Prompt mẫu:', promptText);
   });
 });
 

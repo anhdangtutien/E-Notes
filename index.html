@@ -287,6 +287,9 @@
                     <option value="male">👨 Giọng Nam</option>
                   </select>
                 </div>
+                <button id="btnImportVocabJson" class="btn btn-secondary btn-sm teacher-only" type="button">
+                  📥 Nhập JSON từ vựng
+                </button>
                 <button id="btnAddVocab" class="btn btn-primary btn-sm teacher-only">
                   + Thêm từ vựng
                 </button>
@@ -304,9 +307,14 @@
                 Điểm ngữ pháp & Cấu trúc
                 <span class="section-count" id="countGrammarBadge">0 điểm</span>
               </h2>
-              <button id="btnAddGrammar" class="btn btn-primary btn-sm teacher-only">
-                + Thêm ngữ pháp
-              </button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
+                <button id="btnImportGrammarJson" class="btn btn-secondary btn-sm" type="button">
+                  📥 Nhập JSON ngữ pháp
+                </button>
+                <button id="btnAddGrammar" class="btn btn-primary btn-sm">
+                  + Thêm ngữ pháp
+                </button>
+              </div>
             </div>
             <div class="grammar-list" id="grammarList">
               <!-- Rendered by JS -->
@@ -1150,6 +1158,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_fc2"></script>
+  <script src="/app.js?v=20261129_vgjson"></script>
 </body>
 </html>
