@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_dark1">
+  <link rel="stylesheet" href="/style.css?v=20261129_json2">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -184,8 +184,8 @@
       </ul>
 
       <div class="sidebar-footer">
-        <button id="btnExport" class="btn btn-secondary btn-sm" title="Sao lưu dữ liệu ra file JSON">Xuất JSON</button>
-        <button id="btnImport" class="btn btn-secondary btn-sm teacher-only" title="Khôi phục dữ liệu từ file JSON">Nhập JSON</button>
+        <button id="btnExport" class="btn btn-secondary btn-sm" title="Xuất toàn bộ lớp học đang chọn ra file JSON">Xuất lớp</button>
+        <button id="btnImport" class="btn btn-secondary btn-sm teacher-only" title="Nhập file JSON lớp học vào ứng dụng">Nhập lớp</button>
         <button id="btnSupabase" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px;" title="Cấu hình đồng bộ Supabase Cloud">
           <span id="supabaseIndicator" class="supabase-dot"></span>
           Supabase
@@ -234,7 +234,10 @@
             </div>
 
             <div style="display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;">
-              <button id="btnImportSessionJson" class="btn btn-secondary btn-sm teacher-only" title="Nhập nhanh Từ vựng & Ngữ pháp từ JSON (hoặc dán từ AI) vào buổi học này">
+              <button id="btnExportSessionJson" class="btn btn-secondary btn-sm" title="Xuất riêng buổi học này (từ vựng, ngữ pháp, bài tập) ra file JSON">
+                📤 Xuất JSON
+              </button>
+              <button id="btnImportSessionJson" class="btn btn-secondary btn-sm teacher-only" title="Nhập nhanh Từ vựng, Ngữ pháp & Bài tập từ JSON vào buổi học này">
                 📥 Nhập JSON
               </button>
               <button id="btnInviteFriendToSession" class="btn btn-secondary btn-sm teacher-only" title="Mời bạn bè vào lớp học này">
@@ -1135,6 +1138,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_dark1"></script>
+  <script src="/app.js?v=20261129_json2"></script>
 </body>
 </html>

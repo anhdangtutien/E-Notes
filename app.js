@@ -1970,25 +1970,62 @@ async function doSearch(q) {
   }
 }
 
-// Backup Export & Import (Supports both Server & Vercel client-side)
+function downloadJsonFile(filename, dataObj) {
+  const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function slugifyFileName(str) {
+  return String(str || 'enotes')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40) || 'enotes';
+}
+
+// Classroom-level Export JSON (Outer sidebar button)
 el.btnExport.onclick = () => {
-  if (useLocalStore) {
-    const data = {
-      classrooms: localDb.get('classrooms'),
-      sessions: localDb.get('sessions'),
-      vocabularies: localDb.get('vocabularies'),
-      grammars: localDb.get('grammars'),
+  const activeCls = typeof getActiveClassroom === 'function' ? getActiveClassroom() : null;
+  const allSessions = localDb.get('sessions') || [];
+  const allVocabs = localDb.get('vocabularies') || [];
+  const allGrammars = localDb.get('grammars') || [];
+  const allExercises = localDb.get('exercises') || [];
+
+  if (activeCls) {
+    const classSessions = allSessions.filter(s => String(s.class_id) === String(activeCls.id));
+    const sIds = new Set(classSessions.map(s => String(s.id)));
+    const classVocabs = allVocabs.filter(v => sIds.has(String(v.session_id)));
+    const classGrammars = allGrammars.filter(g => sIds.has(String(g.session_id)));
+    const classExercises = allExercises.filter(ex => sIds.has(String(ex.session_id)));
+
+    const payload = {
+      type: 'enotes_classroom',
+      classroom: activeCls,
+      sessions: classSessions,
+      vocabularies: classVocabs,
+      grammars: classGrammars,
+      exercises: classExercises,
       exported_at: new Date().toISOString()
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'enotes_backup.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJsonFile(`lop_${slugifyFileName(activeCls.name)}.json`, payload);
   } else {
-    window.location.href = '/api/backup/export';
+    const payload = {
+      type: 'enotes_backup',
+      classrooms: localDb.get('classrooms') || [],
+      sessions: allSessions,
+      vocabularies: allVocabs,
+      grammars: allGrammars,
+      exercises: allExercises,
+      exported_at: new Date().toISOString()
+    };
+    downloadJsonFile('enotes_all_classes.json', payload);
   }
 };
 
@@ -2002,16 +2039,107 @@ async function processImportJsonFile(file) {
   reader.onload = async (ev) => {
     try {
       const raw = JSON.parse(ev.target.result);
-      let normalized = null;
 
+      // CASE 1: Single Classroom JSON (type: 'enotes_classroom' or has raw.classroom)
+      if (raw && raw.classroom && Array.isArray(raw.sessions)) {
+        const srcCls = raw.classroom;
+        const srcSessions = raw.sessions || [];
+        const srcVocabs = Array.isArray(raw.vocabularies) ? raw.vocabularies : [];
+        const srcGrammars = Array.isArray(raw.grammars) ? raw.grammars : [];
+        const srcExercises = Array.isArray(raw.exercises) ? raw.exercises : [];
+
+        if (!confirm(`Nhập lớp học "${srcCls.name}" (${srcSessions.length} buổi học, ${srcVocabs.length} từ vựng, ${srcGrammars.length} ngữ pháp, ${srcExercises.length} bài tập) vào tài khoản của bạn?`)) {
+          if (el.importFileInput) el.importFileInput.value = '';
+          return;
+        }
+
+        const myEmail = state.user ? state.user.email : (srcCls.owner_email || 'local@enotes.app');
+        const myName = state.user ? state.user.name : (srcCls.owner_name || 'Hiệu trưởng');
+        const newClassId = Date.now();
+        const newClass = {
+          id: newClassId,
+          name: srcCls.name || 'Lớp học đã nhập',
+          code: generateClassCode(),
+          description: srcCls.description || '',
+          owner_email: myEmail,
+          owner_name: myName,
+          members: [
+            {
+              email: myEmail,
+              name: myName,
+              avatar: state.user ? (state.user.picture || '') : '',
+              role: 'principal',
+              joined_at: new Date().toISOString().split('T')[0]
+            }
+          ],
+          created_at: new Date().toISOString()
+        };
+
+        const existingSessions = localDb.get('sessions') || [];
+        const existingVocabs = localDb.get('vocabularies') || [];
+        const existingGrammars = localDb.get('grammars') || [];
+        const existingExercises = localDb.get('exercises') || [];
+
+        let nextSId = existingSessions.length > 0 ? Math.max(...existingSessions.map(x => Number(x.id) || 0)) + 1 : 1;
+        let nextVId = existingVocabs.length > 0 ? Math.max(...existingVocabs.map(x => Number(x.id) || 0)) + 1 : 1;
+        let nextGId = existingGrammars.length > 0 ? Math.max(...existingGrammars.map(x => Number(x.id) || 0)) + 1 : 1;
+        let nextEId = Date.now() + 100;
+
+        const sessionIdMap = new Map();
+        const addedSessions = srcSessions.map(s => {
+          const newSId = nextSId++;
+          sessionIdMap.set(String(s.id), newSId);
+          return { ...s, id: newSId, class_id: newClassId, owner_email: myEmail };
+        });
+
+        const addedVocabs = srcVocabs.map(v => ({
+          ...v,
+          id: nextVId++,
+          session_id: sessionIdMap.get(String(v.session_id)) || (addedSessions[0]?.id || 1)
+        }));
+
+        const addedGrammars = srcGrammars.map(g => ({
+          ...g,
+          id: nextGId++,
+          session_id: sessionIdMap.get(String(g.session_id)) || (addedSessions[0]?.id || 1)
+        }));
+
+        const addedExercises = srcExercises.map(ex => ({
+          ...ex,
+          id: nextEId++,
+          session_id: sessionIdMap.get(String(ex.session_id)) || (addedSessions[0]?.id || 1)
+        }));
+
+        state.classrooms.unshift(newClass);
+        saveClassroomsLocal();
+        localDb.set('sessions', [...existingSessions, ...addedSessions]);
+        localDb.set('vocabularies', [...existingVocabs, ...addedVocabs]);
+        localDb.set('grammars', [...existingGrammars, ...addedGrammars]);
+        localDb.set('exercises', [...existingExercises, ...addedExercises]);
+
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          await syncClassroomToSupabase(newClass, true);
+          if (addedExercises.length > 0) {
+            await supabaseClient.from('exercises').upsert(addedExercises);
+          }
+        }
+
+        await selectClassroom(newClassId);
+        alert(`✓ Đã nhập lớp học "${newClass.name}" thành công (${addedSessions.length} buổi học, ${addedVocabs.length} từ vựng, ${addedGrammars.length} ngữ pháp, ${addedExercises.length} bài tập)!`);
+        if (el.importFileInput) el.importFileInput.value = '';
+        return;
+      }
+
+      // CASE 2: Legacy backup or array of sessions
+      let normalized = null;
       if (raw && Array.isArray(raw.sessions)) {
         normalized = {
           sessions: raw.sessions,
           vocabularies: Array.isArray(raw.vocabularies) ? raw.vocabularies : [],
-          grammars: Array.isArray(raw.grammars) ? raw.grammars : []
+          grammars: Array.isArray(raw.grammars) ? raw.grammars : [],
+          exercises: Array.isArray(raw.exercises) ? raw.exercises : []
         };
       } else if (Array.isArray(raw)) {
-        // Support array of session objects with nested vocabularies / grammars
         const sessions = [];
         const vocabularies = [];
         const grammars = [];
@@ -2032,21 +2160,17 @@ async function processImportJsonFile(file) {
             created_at: s.created_at || new Date().toISOString()
           });
           if (Array.isArray(s.vocabularies)) {
-            s.vocabularies.forEach(v => {
-              vocabularies.push({ ...v, id: v.id || vId++, session_id: sid });
-            });
+            s.vocabularies.forEach(v => vocabularies.push({ ...v, id: v.id || vId++, session_id: sid }));
           }
           if (Array.isArray(s.grammars)) {
-            s.grammars.forEach(g => {
-              grammars.push({ ...g, id: g.id || gId++, session_id: sid });
-            });
+            s.grammars.forEach(g => grammars.push({ ...g, id: g.id || gId++, session_id: sid }));
           }
         });
-        normalized = { sessions, vocabularies, grammars };
+        normalized = { sessions, vocabularies, grammars, exercises: [] };
       }
 
       if (!normalized || !Array.isArray(normalized.sessions)) {
-        throw new Error('Định dạng file JSON không hợp lệ (cần có mảng sessions).');
+        throw new Error('Định dạng file JSON không hợp lệ (cần file xuất lớp học hoặc mảng sessions).');
       }
 
       const hasExisting = state.sessions && state.sessions.length > 0;
@@ -2059,6 +2183,9 @@ async function processImportJsonFile(file) {
           method: 'POST',
           body: JSON.stringify(normalized),
         });
+        if (normalized.exercises && normalized.exercises.length > 0) {
+          localDb.set('exercises', normalized.exercises);
+        }
         broadcastRealtimeUpdate('BACKUP_IMPORTED');
         await loadSessions();
         if (typeof supabaseClient !== 'undefined' && supabaseClient) {
@@ -4293,6 +4420,35 @@ const AI_LESSON_JSON_PROMPT = `Hãy soạn nội dung buổi học tiếng Anh t
   ]
 }`;
 
+// Per-Session Export JSON (Exports only the currently open buổi học)
+document.getElementById('btnExportSessionJson')?.addEventListener('click', () => {
+  if (!state.currentSessionId || !state.currentDetail || !state.currentDetail.session) {
+    alert('Vui lòng chọn một buổi học để xuất JSON.');
+    return;
+  }
+  const s = state.currentDetail.session;
+  const vocabs = state.currentDetail.vocabularies || [];
+  const grammars = state.currentDetail.grammars || [];
+  const exercises = typeof getSessionExercises === 'function' ? getSessionExercises(s.id) : [];
+
+  const payload = {
+    type: 'enotes_session',
+    session: {
+      session_number: s.session_number,
+      title: s.title,
+      date: s.date,
+      teacher: s.teacher,
+      goals: s.goals,
+      notes: s.notes
+    },
+    vocabularies: vocabs,
+    grammars: grammars,
+    exercises: exercises,
+    exported_at: new Date().toISOString()
+  };
+  downloadJsonFile(`buoi_${s.session_number}_${slugifyFileName(s.title)}.json`, payload);
+});
+
 document.getElementById('btnImportSessionJson')?.addEventListener('click', () => {
   if (!state.currentSessionId || !state.currentDetail) {
     alert('Vui lòng chọn một buổi học trước khi nhập JSON.');
@@ -4369,22 +4525,25 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
 
   let vocabsToAdd = [];
   let grammarsToAdd = [];
+  let exercisesToAdd = [];
 
   if (Array.isArray(parsed)) {
     parsed.forEach(item => {
       if (item && item.word && item.meaning) vocabsToAdd.push(item);
+      else if (item && item.title && Array.isArray(item.questions)) exercisesToAdd.push(item);
       else if (item && item.title && (item.structure || item.explanation)) grammarsToAdd.push(item);
     });
   } else if (parsed && typeof parsed === 'object') {
     if (Array.isArray(parsed.vocabularies)) vocabsToAdd = parsed.vocabularies;
     if (Array.isArray(parsed.grammars)) grammarsToAdd = parsed.grammars;
+    if (Array.isArray(parsed.exercises)) exercisesToAdd = parsed.exercises;
   }
 
-  if (vocabsToAdd.length === 0 && grammarsToAdd.length === 0) {
+  if (vocabsToAdd.length === 0 && grammarsToAdd.length === 0 && exercisesToAdd.length === 0) {
     if (notice) {
       notice.style.display = 'block';
       notice.style.color = '#dc2626';
-      notice.textContent = 'Không tìm thấy mục vocabularies hoặc grammars hợp lệ trong JSON.';
+      notice.textContent = 'Không tìm thấy mục vocabularies, grammars hoặc exercises hợp lệ trong JSON.';
     }
     return;
   }
@@ -4442,22 +4601,54 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
     }
   }
 
+  let addedExercise = 0;
+  if (exercisesToAdd.length > 0) {
+    const allEx = localDb.get('exercises') || [];
+    const baseExId = Date.now();
+    const toSyncEx = [];
+    exercisesToAdd.forEach((item, idx) => {
+      if (!item.title || !Array.isArray(item.questions) || item.questions.length === 0) return;
+      const rec = {
+        id: baseExId + idx,
+        session_id: state.currentSessionId,
+        title: item.title,
+        description: item.description || '',
+        type: item.type || 'mcq',
+        scoring_mode: item.scoring_mode === 'first' ? 'first' : 'highest',
+        passage: item.passage || '',
+        word_bank: Array.isArray(item.word_bank) ? item.word_bank : [],
+        questions: item.questions,
+        created_by: state.user ? state.user.email : '',
+        created_at: new Date().toISOString()
+      };
+      allEx.unshift(rec);
+      toSyncEx.push(rec);
+      addedExercise++;
+    });
+    localDb.set('exercises', allEx);
+    if (typeof supabaseClient !== 'undefined' && supabaseClient && toSyncEx.length > 0) {
+      try { await supabaseClient.from('exercises').upsert(toSyncEx); } catch (e) {}
+    }
+  }
+
   closeModal(document.getElementById('modalImportSessionJson'));
   broadcastRealtimeUpdate('BACKUP_IMPORTED');
   await selectSession(state.currentSessionId);
 
-  // Automatically switch to Grammar tab if user only imported grammars
-  if (addedGrammar > 0 && addedVocab === 0) {
-    switchTab('grammar');
+  if (addedExercise > 0 && addedVocab === 0 && addedGrammar === 0) {
+    document.querySelector('.tab-btn[data-tab="exercise"]')?.click();
+  } else if (addedGrammar > 0 && addedVocab === 0) {
+    document.querySelector('.tab-btn[data-tab="grammar"]')?.click();
   } else if (addedVocab > 0) {
-    switchTab('vocab');
+    document.querySelector('.tab-btn[data-tab="vocab"]')?.click();
   }
 
   const parts = [];
   if (addedVocab > 0) parts.push(`${addedVocab} từ vựng`);
   if (addedGrammar > 0) parts.push(`${addedGrammar} điểm ngữ pháp`);
+  if (addedExercise > 0) parts.push(`${addedExercise} bài tập`);
   const skipNote = skippedVocab > 0 ? ` (bỏ qua ${skippedVocab} từ đã tồn tại)` : '';
-  alert(`✓ Đã nhập thành công ${parts.join(' và ')} vào buổi học!${skipNote}`);
+  alert(`✓ Đã nhập thành công ${parts.join(', ')} vào buổi học!${skipNote}`);
 });
 
 // ==========================================================================
