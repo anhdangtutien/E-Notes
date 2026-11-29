@@ -2581,7 +2581,7 @@ async function removeParticipantFromSession(sessionId, participantId) {
   broadcastRealtimeUpdate('PARTICIPANTS_CHANGED', { sessionId, count: session.participants.length });
 }
 
-const DEFAULT_GOOGLE_CLIENT_ID = '406392678559-d88uot3p7do2igegs51b94mdc8ioefi7.apps.googleusercontent.com';
+const DEFAULT_GOOGLE_CLIENT_ID = '406392678559-sto40mqaf90bjd68hf2nfb0ptsajc1ov.apps.googleusercontent.com';
 
 function initGoogleIdentityServices() {
   const clientId = DEFAULT_GOOGLE_CLIENT_ID;
