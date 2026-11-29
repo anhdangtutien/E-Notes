@@ -878,7 +878,12 @@ function renderVocabList(vocabularies) {
       <div class="vocab-meaning">${escapeHtml(v.meaning)}</div>
       ${v.example_en ? `
         <div class="vocab-example-box">
-          <div class="example-en"><strong>Ví dụ: </strong>${escapeHtml(v.example_en)}</div>
+          <div class="example-en" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+            <span><strong>Ví dụ: </strong>${escapeHtml(v.example_en)}</span>
+            <button type="button" class="audio-accent-btn" style="flex-shrink: 0;" title="Nghe đọc câu ví dụ (theo giọng US/UK & Nữ/Nam đã chọn)" onclick="speakWord('${escapeJsString(v.example_en)}')">
+              🔊 Nghe
+            </button>
+          </div>
           ${v.example_vi ? `<div class="example-vi">${escapeHtml(v.example_vi)}</div>` : ''}
         </div>
       ` : ''}
@@ -1035,7 +1040,12 @@ function renderFlashcardView(vocabularies) {
 
       <div class="fc-details" style="display: ${state.flashcardFlipped ? 'block' : 'none'};">
         <div class="fc-meaning">${escapeHtml(v.meaning)}</div>
-        ${v.example_en ? `<div class="fc-example">"${escapeHtml(v.example_en)}"</div>` : ''}
+        ${v.example_en ? `
+          <div class="fc-example" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
+            <span>"${escapeHtml(v.example_en)}"</span>
+            <button type="button" class="audio-accent-btn" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.example_en)}')" title="Nghe câu ví dụ">🔊 Nghe</button>
+          </div>
+        ` : ''}
         ${wfList.length > 0 ? `
           <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;">
             ${wfList.map(f => `<span class="wf-pos-badge ${getWfPosClass(f.pos)}" style="padding: 3px 8px; font-size: 11px;">${escapeHtml(f.pos)}: ${escapeHtml(f.word)}</span>`).join('')}
