@@ -2170,6 +2170,7 @@ function handleCredentialResponse(response) {
   setUserSession(user);
   closeModal(el.modalGoogleAuth);
   broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user });
+  syncUserDataWithSupabase(user);
 }
 
 // Make handleCredentialResponse accessible to global window for Google GIS
@@ -2583,303 +2584,69 @@ async function removeParticipantFromSession(sessionId, participantId) {
 const DEFAULT_GOOGLE_CLIENT_ID = '406392678559-d88uot3p7do2igegs51b94mdc8ioefi7.apps.googleusercontent.com';
 
 function initGoogleIdentityServices() {
-  const clientId = localStorage.getItem('enotes_google_client_id') || DEFAULT_GOOGLE_CLIENT_ID;
-  if (el.inputGoogleClientId) {
-    el.inputGoogleClientId.value = clientId;
-  }
+  const clientId = DEFAULT_GOOGLE_CLIENT_ID;
 
   if (window.google && window.google.accounts && window.google.accounts.id) {
     try {
-      if (clientId && clientId.trim().length > 10) {
-        google.accounts.id.initialize({
-          client_id: clientId.trim(),
-          callback: handleCredentialResponse,
-          auto_select: false,
-          cancel_on_tap_outside: true,
-        });
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredentialResponse,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
 
-        if (el.googleSignInButtonSlot) {
-          el.googleSignInButtonSlot.innerHTML = '';
-          google.accounts.id.renderButton(el.googleSignInButtonSlot, {
-            theme: 'outline',
-            size: 'large',
-            text: 'signin_with',
-            shape: 'rectangular',
-            logo_alignment: 'left',
-            width: 260
-          });
-        }
-        if (el.gisHint) {
-          el.gisHint.style.display = 'block';
-          el.gisHint.textContent = 'Bấm nút Google phía trên để đăng nhập tài khoản chính thức';
-        }
-      } else {
-        if (el.googleSignInButtonSlot) {
-          el.googleSignInButtonSlot.innerHTML = `
-            <div style="font-size: 12px; color: var(--text-secondary); text-align: center; padding: 6px 0;">
-              Chưa cấu hình Google Client ID chính thức.<br>Bạn có thể đăng nhập một chạm bên dưới hoặc dán Client ID.
-            </div>
-          `;
-        }
-        if (el.gisHint) el.gisHint.style.display = 'none';
+      if (el.googleSignInButtonSlot) {
+        el.googleSignInButtonSlot.innerHTML = '';
+        google.accounts.id.renderButton(el.googleSignInButtonSlot, {
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'rectangular',
+          logo_alignment: 'left',
+          width: 280
+        });
+      }
+      if (el.gisHint) {
+        el.gisHint.style.display = 'block';
+        el.gisHint.textContent = 'Bấm nút Google phía trên để đăng nhập tài khoản chính thức';
       }
     } catch (e) {
       console.warn('Lỗi Google Identity Services:', e);
     }
+  } else {
+    setTimeout(initGoogleIdentityServices, 300);
   }
 }
 
 function openGoogleAuthModal() {
-  switchAuthTab('login');
+  initGoogleIdentityServices();
   openModal(el.modalGoogleAuth);
 }
 
-function showAuthNotice(element, message, type = 'error') {
-  if (!element) return;
-  element.textContent = message;
-  element.className = `auth-notice ${type}`;
-  element.style.display = 'block';
-}
-
-function switchAuthTab(tab) {
-  if (el.authLoginNotice) el.authLoginNotice.style.display = 'none';
-  if (el.authRegisterNotice) el.authRegisterNotice.style.display = 'none';
-  if (el.authResetNotice) el.authResetNotice.style.display = 'none';
-
-  if (tab === 'login') {
-    if (el.tabBtnLogin) el.tabBtnLogin.classList.add('active');
-    if (el.tabBtnRegister) el.tabBtnRegister.classList.remove('active');
-    if (el.formEmailLogin) el.formEmailLogin.style.display = 'flex';
-    if (el.formEmailRegister) el.formEmailRegister.style.display = 'none';
-    if (el.formForgotPassword) el.formForgotPassword.style.display = 'none';
-    if (el.authTabBar) el.authTabBar.style.display = 'flex';
-  } else if (tab === 'register') {
-    if (el.tabBtnLogin) el.tabBtnLogin.classList.remove('active');
-    if (el.tabBtnRegister) el.tabBtnRegister.classList.add('active');
-    if (el.formEmailLogin) el.formEmailLogin.style.display = 'none';
-    if (el.formEmailRegister) el.formEmailRegister.style.display = 'flex';
-    if (el.formForgotPassword) el.formForgotPassword.style.display = 'none';
-    if (el.authTabBar) el.authTabBar.style.display = 'flex';
-  } else if (tab === 'forgot') {
-    if (el.formEmailLogin) el.formEmailLogin.style.display = 'none';
-    if (el.formEmailRegister) el.formEmailRegister.style.display = 'none';
-    if (el.formForgotPassword) el.formForgotPassword.style.display = 'flex';
-    if (el.authTabBar) el.authTabBar.style.display = 'none';
-    if (el.resetEmail && el.loginEmail && el.loginEmail.value) {
-      el.resetEmail.value = el.loginEmail.value.trim();
-    }
-  }
-}
-
-// Password visibility toggle helpers
-function setupPwToggle(btn, input) {
-  btn?.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (!input) return;
-    if (input.type === 'password') {
-      input.type = 'text';
-      btn.textContent = '🙈';
-    } else {
-      input.type = 'password';
-      btn.textContent = '👁';
-    }
-  });
-}
-
-setupPwToggle(el.toggleLoginPw, el.loginPassword);
-setupPwToggle(el.toggleRegPw, el.registerPassword);
-
-el.tabBtnLogin?.addEventListener('click', () => switchAuthTab('login'));
-el.tabBtnRegister?.addEventListener('click', () => switchAuthTab('register'));
-el.btnShowForgotPassword?.addEventListener('click', () => switchAuthTab('forgot'));
-el.btnBackToLogin?.addEventListener('click', () => switchAuthTab('login'));
-
-// Email & Password Authentication Handlers (Strict Supabase Auth)
-async function handleEmailLogin() {
-  const email = el.loginEmail ? el.loginEmail.value.trim() : '';
-  const password = el.loginPassword ? el.loginPassword.value : '';
-
-  if (!email || !password) {
-    showAuthNotice(el.authLoginNotice, 'Vui lòng nhập đầy đủ địa chỉ email và mật khẩu.', 'error');
-    return;
-  }
-
-  if (el.btnEmailLogin) {
-    el.btnEmailLogin.disabled = true;
-    el.btnEmailLogin.textContent = 'Đang xác thực thông tin...';
-  }
-
+// Auto sync user session and study progress by Google email
+async function syncUserDataWithSupabase(user) {
+  if (!user || !user.email) return;
   try {
     if (!supabaseClient) await initSupabase();
-    if (!supabaseClient || !supabaseClient.auth) {
-      showAuthNotice(el.authLoginNotice, 'Không thể kết nối máy chủ xác thực Supabase. Vui lòng kiểm tra lại kết nối mạng.', 'error');
-      return;
-    }
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) {
-      let friendlyMsg = error.message;
-      if (error.message.includes('Invalid login credentials') || error.code === 'invalid_credentials') {
-        friendlyMsg = 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại hoặc chuyển sang tab "Đăng ký mới".';
-      } else if (error.message.includes('Email not confirmed')) {
-        friendlyMsg = 'Tài khoản chưa được kích hoạt. Vui lòng kiểm tra hộp thư email (hoặc thư rác Spam) và bấm vào liên kết xác nhận trước khi đăng nhập.';
-      }
-      showAuthNotice(el.authLoginNotice, friendlyMsg, 'error');
-      return;
-    }
-
-    if (!data || !data.user) {
-      showAuthNotice(el.authLoginNotice, 'Không thể xác thực người dùng. Vui lòng thử lại.', 'error');
-      return;
-    }
-
-    const user = {
-      sub: data.user.id,
-      name: data.user.user_metadata?.name || data.user.email.split('@')[0],
-      email: data.user.email,
-      picture: '',
-      auth_provider: 'supabase_email',
-      friend_code: getOrCreateFriendCode(null),
-      logged_in_at: new Date().toISOString()
-    };
-    setUserSession(user);
-    closeModal(el.modalGoogleAuth);
-    broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user });
-  } catch (err) {
-    showAuthNotice(el.authLoginNotice, `Lỗi đăng nhập: ${err.message || err}`, 'error');
-  } finally {
-    if (el.btnEmailLogin) {
-      el.btnEmailLogin.disabled = false;
-      el.btnEmailLogin.textContent = 'Đang đăng nhập';
-    }
-  }
-}
-
-async function handleEmailRegister() {
-  const name = el.registerName ? el.registerName.value.trim() : '';
-  const email = el.registerEmail ? el.registerEmail.value.trim() : '';
-  const password = el.registerPassword ? el.registerPassword.value : '';
-
-  if (!name || !email || !password) {
-    showAuthNotice(el.authRegisterNotice, 'Vui lòng điền đầy đủ họ tên, email và mật khẩu.', 'error');
-    return;
-  }
-  if (!email.includes('@') || !email.includes('.')) {
-    showAuthNotice(el.authRegisterNotice, 'Địa chỉ email không đúng định dạng.', 'error');
-    return;
-  }
-  if (password.length < 6) {
-    showAuthNotice(el.authRegisterNotice, 'Mật khẩu phải chứa ít nhất 6 ký tự để bảo mật.', 'error');
-    return;
-  }
-
-  if (el.btnEmailRegister) {
-    el.btnEmailRegister.disabled = true;
-    el.btnEmailRegister.textContent = 'Đang đăng ký tài khoản...';
-  }
-
-  try {
-    if (!supabaseClient) await initSupabase();
-    if (!supabaseClient || !supabaseClient.auth) {
-      showAuthNotice(el.authRegisterNotice, 'Không thể kết nối máy chủ xác thực Supabase. Vui lòng thử lại sau.', 'error');
-      return;
-    }
-
-    const { data, error } = await supabaseClient.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name: name }
-      }
-    });
-
-    if (error) {
-      let friendlyMsg = error.message;
-      if (error.message.includes('User already registered') || error.code === 'user_already_exists') {
-        friendlyMsg = 'Email này đã có người đăng ký tài khoản. Vui lòng chuyển sang tab "Đăng nhập" hoặc bấm "Quên mật khẩu".';
-      }
-      showAuthNotice(el.authRegisterNotice, friendlyMsg, 'error');
-      return;
-    }
-
-    if (data && data.session && data.user) {
-      const user = {
-        sub: data.user.id,
-        name: name || data.user.email.split('@')[0],
-        email: data.user.email,
-        picture: '',
-        auth_provider: 'supabase_email',
-        friend_code: getOrCreateFriendCode(null),
-        logged_in_at: new Date().toISOString()
-      };
-      setUserSession(user);
-      closeModal(el.modalGoogleAuth);
-      broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user });
-    } else {
-      showAuthNotice(
-        el.authRegisterNotice, 
-        `✓ Đăng ký thành công! Hệ thống đã gửi email xác thực tới: ${email}. Vui lòng mở hộp thư email (Inbox hoặc Spam) và bấm vào liên kết xác nhận để kích hoạt tài khoản trước khi đăng nhập.`, 
-        'success'
-      );
-    }
-  } catch (err) {
-    showAuthNotice(el.authRegisterNotice, `Lỗi đăng ký: ${err.message || err}`, 'error');
-  } finally {
-    if (el.btnEmailRegister) {
-      el.btnEmailRegister.disabled = false;
-      el.btnEmailRegister.textContent = 'Tạo tài khoản mới';
-    }
-  }
-}
-
-async function handlePasswordReset() {
-  const email = el.resetEmail ? el.resetEmail.value.trim() : '';
-  if (!email || !email.includes('@')) {
-    showAuthNotice(el.authResetNotice, 'Vui lòng nhập địa chỉ email hợp lệ để nhận mã khôi phục.', 'error');
-    return;
-  }
-
-  if (el.btnSendPasswordReset) {
-    el.btnSendPasswordReset.disabled = true;
-    el.btnSendPasswordReset.textContent = 'Đang gửi email...';
-  }
-
-  try {
-    if (!supabaseClient) await initSupabase();
-    if (supabaseClient && supabaseClient.auth) {
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin
+    if (supabaseClient) {
+      await supabaseClient.from('users').upsert({
+        id: user.sub,
+        email: user.email,
+        name: user.name,
+        avatar: user.picture || '',
+        friend_code: user.friend_code,
+        updated_at: new Date().toISOString()
       });
-      if (error) {
-        showAuthNotice(el.authResetNotice, error.message || 'Không thể gửi email khôi phục mật khẩu. Vui lòng kiểm tra lại địa chỉ email.', 'error');
-      } else {
-        showAuthNotice(el.authResetNotice, `✓ Đã gửi email hướng dẫn khôi phục mật khẩu đến: ${email}! Hãy kiểm tra hộp thư đến (Inbox) hoặc thư Rác (Spam).`, 'success');
-      }
-    } else {
-      showAuthNotice(el.authResetNotice, 'Máy chủ xác thực Supabase chưa sẵn sàng. Vui lòng thử lại sau giây lát.', 'error');
+
+      // Reload sessions and progress for this user email
+      loadSessions(state.currentSessionId);
     }
   } catch (err) {
-    showAuthNotice(el.authResetNotice, `Lỗi gửi email: ${err.message || err}`, 'error');
-  } finally {
-    if (el.btnSendPasswordReset) {
-      el.btnSendPasswordReset.disabled = false;
-      el.btnSendPasswordReset.textContent = 'Gửi email khôi phục';
-    }
+    console.warn('Lỗi đồng bộ tài khoản Google với Supabase:', err);
   }
 }
 
-el.btnEmailLogin?.addEventListener('click', handleEmailLogin);
-el.formEmailLogin?.addEventListener('submit', (e) => { e.preventDefault(); handleEmailLogin(); });
-el.loginPassword?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleEmailLogin(); });
-
-el.btnEmailRegister?.addEventListener('click', handleEmailRegister);
-el.formEmailRegister?.addEventListener('submit', (e) => { e.preventDefault(); handleEmailRegister(); });
-el.registerPassword?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleEmailRegister(); });
-
-el.btnSendPasswordReset?.addEventListener('click', handlePasswordReset);
-el.resetEmail?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePasswordReset(); });
-
-// Auth Event Handlers
+// Google Auth Event Handlers
 el.btnGoogleLogin?.addEventListener('click', () => {
   openGoogleAuthModal();
 });
@@ -2889,13 +2656,10 @@ el.btnOAuthSettings?.addEventListener('click', () => {
 });
 
 el.btnLogout?.addEventListener('click', () => {
-  if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại?')) {
+  if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Google?')) {
     setUserSession(null);
     if (window.google && window.google.accounts && window.google.accounts.id) {
       google.accounts.id.disableAutoSelect();
-    }
-    if (supabaseClient && supabaseClient.auth) {
-      supabaseClient.auth.signOut().catch(() => {});
     }
     broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user: null });
   }
