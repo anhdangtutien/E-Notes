@@ -2454,6 +2454,9 @@ body.role-student .role-info-banner {
   background: #eef2ff;
 }
 
+body.role-student .teacher-only,
+body.role-student-mode .teacher-only,
+body.role-student .principal-only,
 body.role-student-mode .principal-only,
 body.role-teacher-only .principal-only {
   display: none !important;

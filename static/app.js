@@ -2129,7 +2129,23 @@ setInterval(() => {
 // Role Management (Giáo viên / Học viên)
 let currentRole = localStorage.getItem('enotes_current_role') || 'teacher';
 
+function canManageActiveClass() {
+  if (typeof getActiveClassroom !== 'function' || typeof getUserRoleInClass !== 'function') return true;
+  const cls = getActiveClassroom();
+  if (!cls) return true;
+  const realRole = getUserRoleInClass(cls);
+  return realRole === 'principal' || realRole === 'teacher';
+}
+
 function setRole(role) {
+  // Strictly enforce Classroom RBAC: Students can NEVER switch to teacher/admin mode!
+  if (!canManageActiveClass()) {
+    role = 'student';
+    state.previewAsStudent = false;
+  } else {
+    state.previewAsStudent = (role === 'student');
+  }
+
   currentRole = role;
   localStorage.setItem('enotes_current_role', role);
 
@@ -2137,25 +2153,30 @@ function setRole(role) {
   const btnStudent = document.getElementById('roleBtnStudent');
 
   if (role === 'student') {
-    document.body.classList.add('role-student');
+    document.body.classList.add('role-student', 'role-student-mode');
     document.body.classList.remove('role-teacher');
     if (btnStudent) btnStudent.classList.add('active');
     if (btnTeacher) btnTeacher.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
-    if (el.mobileRolePill) el.mobileRolePill.textContent = 'Học viên';
+    if (el.mobileRolePill) el.mobileRolePill.textContent = canManageActiveClass() ? '🎓 Xem Học sinh' : '🎓 Học sinh';
   } else {
     document.body.classList.add('role-teacher');
-    document.body.classList.remove('role-student');
+    document.body.classList.remove('role-student', 'role-student-mode');
     if (btnTeacher) btnTeacher.classList.add('active');
     if (btnStudent) btnStudent.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
-    if (el.mobileRolePill) el.mobileRolePill.textContent = 'Giáo viên';
+    const realRole = typeof getUserRoleInClass === 'function' ? getUserRoleInClass(getActiveClassroom()) : 'principal';
+    if (el.mobileRolePill) el.mobileRolePill.textContent = realRole === 'principal' ? '👑 Hiệu trưởng' : '👨‍🏫 Giáo viên';
   }
 }
 
-document.getElementById('roleBtnTeacher')?.addEventListener('click', () => setRole('teacher'));
+document.getElementById('roleBtnTeacher')?.addEventListener('click', () => {
+  if (!canManageActiveClass()) return;
+  setRole('teacher');
+});
 document.getElementById('roleBtnStudent')?.addEventListener('click', () => setRole('student'));
 el.mobileRolePill?.addEventListener('click', () => {
+  if (!canManageActiveClass()) return; // Students cannot toggle role on mobile!
   setRole(currentRole === 'teacher' ? 'student' : 'teacher');
 });
 
@@ -3719,20 +3740,28 @@ function applyClassroomPermissions() {
   // Students cannot switch to teacher/admin mode; Principals & Teachers can preview Student mode
   if (realRole === 'student') {
     state.previewAsStudent = false;
+    currentRole = 'student';
     if (el.rolePreviewBar) el.rolePreviewBar.style.display = 'none';
     document.body.classList.add('role-student', 'role-student-mode');
     document.body.classList.remove('role-teacher', 'role-teacher-only');
-    if (el.mobileRolePill) el.mobileRolePill.textContent = '🎓 Học sinh';
+    if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
+    if (el.mobileRolePill) {
+      el.mobileRolePill.textContent = '🎓 Học sinh';
+      el.mobileRolePill.style.cursor = 'default';
+    }
   } else {
     if (el.rolePreviewBar) el.rolePreviewBar.style.display = 'flex';
+    if (el.mobileRolePill) el.mobileRolePill.style.cursor = 'pointer';
     const effectiveStudent = state.previewAsStudent;
     if (effectiveStudent) {
       document.body.classList.add('role-student', 'role-student-mode');
       document.body.classList.remove('role-teacher');
+      if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
       if (el.mobileRolePill) el.mobileRolePill.textContent = '🎓 Xem Học sinh';
     } else {
       document.body.classList.add('role-teacher');
       document.body.classList.remove('role-student', 'role-student-mode');
+      if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
       if (realRole === 'teacher') {
         document.body.classList.add('role-teacher-only');
         if (el.mobileRolePill) el.mobileRolePill.textContent = '👨‍🏫 Giáo viên';
@@ -4411,6 +4440,5 @@ window.addEventListener('load', () => {
   }, 400);
 });
 
-// Initialize Application & Role
-setRole(currentRole);
+// Initialize Application & Classroom RBAC
 loadSessions();
