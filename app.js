@@ -872,8 +872,14 @@ function renderVocabList(vocabularies) {
           <span class="status-pill status-${v.status}" onclick="cycleVocabStatus(${v.id}, '${v.status}')" title="Nhấp để chuyển trạng thái">
             ${statusLabels[v.status] || v.status}
           </span>
-          <button class="btn btn-secondary btn-sm teacher-only" onclick="openVocabModal(${v.id})">Sửa</button>
-          <button class="btn btn-secondary btn-sm btn-danger-ghost teacher-only" onclick="deleteVocab(${v.id})">Xóa</button>
+          <div class="settings-dropdown-wrap teacher-only">
+            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn từ vựng" onclick="toggleCardSettingsMenu('vocabMenu-${v.id}', event)">⚙</button>
+            <div class="settings-dropdown-menu" id="vocabMenu-${v.id}" style="min-width: 145px;">
+              <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); openVocabModal(${v.id})">✏️ Chỉnh sửa</button>
+              <div class="settings-dropdown-divider"></div>
+              <button type="button" class="settings-dropdown-item is-danger" onclick="closeAllDropdownMenus(); deleteVocab(${v.id})">🗑️ Xóa từ này</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="vocab-meaning">${escapeHtml(v.meaning)}</div>
@@ -987,8 +993,14 @@ function renderGrammarList(grammars) {
       <div style="display: flex; justify-content: space-between; align-items: flex-start;">
         <h3 class="grammar-title">${escapeHtml(g.title)}</h3>
         <div style="display: flex; gap: 6px;">
-          <button class="btn btn-secondary btn-sm teacher-only" onclick="openGrammarModal(${g.id})">Sửa</button>
-          <button class="btn btn-secondary btn-sm btn-danger-ghost teacher-only" onclick="deleteGrammar(${g.id})">Xóa</button>
+          <div class="settings-dropdown-wrap teacher-only">
+            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn ngữ pháp" onclick="toggleCardSettingsMenu('grammarMenu-${g.id}', event)">⚙</button>
+            <div class="settings-dropdown-menu" id="grammarMenu-${g.id}" style="min-width: 155px;">
+              <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); openGrammarModal(${g.id})">✏️ Chỉnh sửa</button>
+              <div class="settings-dropdown-divider"></div>
+              <button type="button" class="settings-dropdown-item is-danger" onclick="closeAllDropdownMenus(); deleteGrammar(${g.id})">🗑️ Xóa ngữ pháp</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="grammar-structure-box">${escapeHtml(formatGrammarText(g.structure))}</div>
@@ -1378,19 +1390,36 @@ document.getElementById('btnConfirmDanger')?.addEventListener('click', async () 
   if (typeof fn === 'function') await fn();
 });
 
+function closeAllDropdownMenus() {
+  document.querySelectorAll('.settings-dropdown-menu.is-open').forEach(m => m.classList.remove('is-open'));
+}
+window.closeAllDropdownMenus = closeAllDropdownMenus;
+
+function toggleCardSettingsMenu(menuId, ev) {
+  if (ev) ev.stopPropagation();
+  const target = document.getElementById(menuId);
+  if (!target) return;
+  const wasOpen = target.classList.contains('is-open');
+  closeAllDropdownMenus();
+  if (!wasOpen) target.classList.add('is-open');
+}
+window.toggleCardSettingsMenu = toggleCardSettingsMenu;
+
 // Session Settings Dropdown Toggle
 const btnSessionSettings = document.getElementById('btnSessionSettings');
 const sessionSettingsMenu = document.getElementById('sessionSettingsMenu');
 btnSessionSettings?.addEventListener('click', (e) => {
   e.stopPropagation();
-  sessionSettingsMenu?.classList.toggle('is-open');
+  const wasOpen = sessionSettingsMenu?.classList.contains('is-open');
+  closeAllDropdownMenus();
+  if (!wasOpen) sessionSettingsMenu?.classList.add('is-open');
 });
 sessionSettingsMenu?.addEventListener('click', () => {
   sessionSettingsMenu.classList.remove('is-open');
 });
 document.addEventListener('click', (e) => {
-  if (sessionSettingsMenu && !e.target.closest('#sessionSettingsWrap')) {
-    sessionSettingsMenu.classList.remove('is-open');
+  if (!e.target.closest('.settings-dropdown-wrap')) {
+    closeAllDropdownMenus();
   }
 });
 
