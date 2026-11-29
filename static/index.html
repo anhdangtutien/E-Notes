@@ -9,7 +9,7 @@
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
   <link rel="apple-touch-icon" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_zfix">
+  <link rel="stylesheet" href="/style.css?v=20261129_desk1">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -34,7 +34,9 @@
           </div>
           <div style="display: flex; align-items: center; gap: 4px;">
             <button class="btn-home-nav" id="btnToggleTheme" type="button" title="Chuyển chế độ Sáng / Tối (Dark Mode)">
-              <span id="themeIconDesktop">🌙</span>
+              <span id="themeIconDesktop" class="ui-svg-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+              </span>
             </button>
             <button class="btn-home-nav" id="btnGoHome" type="button" title="Trang chủ">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -106,27 +108,33 @@
         <!-- Classroom Switcher & Role Badge (Lớp học -> Buổi học) -->
         <div class="classroom-switcher-box" id="classroomSwitcherBox">
           <div class="classroom-switcher-top">
-            <span class="classroom-label">🏫 LỚP HỌC</span>
-            <span class="class-role-badge role-principal" id="activeClassRoleBadge" title="Vai trò của bạn trong lớp học này">👑 Giáo viên</span>
+            <span class="classroom-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #818cf8;"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+              <span>LỚP HỌC</span>
+            </span>
+            <span class="class-role-badge role-principal" id="activeClassRoleBadge" title="Vai trò của bạn trong lớp học này">Giáo viên</span>
           </div>
           <div class="classroom-select-row">
             <select id="classroomSelect" class="form-select classroom-select" title="Chọn lớp học"></select>
             <button type="button" class="btn-icon-sq" id="btnNewClassroom" title="Tạo lớp học mới (Giáo viên)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
             </button>
           </div>
           <div class="classroom-quick-actions" id="classroomQuickActions" style="flex-wrap: wrap;">
-            <button type="button" class="btn-class-mini" id="btnClassMembers" title="Quản lý thành viên & phân quyền Giáo viên / Học sinh">
-              👥 Thành viên
+            <button type="button" class="btn-class-mini" id="btnClassMembers" title="Quản lý thành viên & phân quyền Trợ giảng / Học sinh">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #818cf8;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Thành viên</span>
             </button>
             <button type="button" class="btn-class-mini teacher-only" id="btnClassProgress" title="Xem bảng tiến độ & điểm bài tập của cả lớp">
-              📊 Tiến độ lớp
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #34d399;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <span>Tiến độ lớp</span>
             </button>
             <button type="button" class="btn-class-mini principal-only" id="btnEditClassroom" title="Chỉnh sửa thông tin lớp học">
-              ⚙ Sửa lớp
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #94a3b8;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <span>Sửa lớp</span>
             </button>
           </div>
         </div>
@@ -181,7 +189,10 @@
         </div>
 
         <button type="button" class="btn-smart-review" id="btnSmartReview" title="Gom toàn bộ từ chưa thuộc của cả lớp để ôn tập trung ngay">
-          <span>🔁 Ôn từ chưa thuộc hôm nay</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+            <span>Ôn từ chưa thuộc hôm nay</span>
+          </span>
           <span class="smart-review-count" id="smartReviewCount">0</span>
         </button>
       </div>
@@ -536,6 +547,26 @@
         </div>
       </div>
     </main>
+
+    <!-- Desktop Right Side Inspector Panel (Members & Class Progress) -->
+    <aside class="desktop-right-panel" id="desktopRightPanel" style="display: none;">
+      <div class="drp-header">
+        <div class="drp-tabs">
+          <button type="button" class="drp-tab active" id="drpTabMembers">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Thành viên
+          </button>
+          <button type="button" class="drp-tab teacher-only" id="drpTabProgress">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            Tiến độ lớp
+          </button>
+        </div>
+        <button type="button" class="btn-home-nav" id="btnCloseRightPanel" title="Đóng bảng bên phải">&times;</button>
+      </div>
+      <div class="drp-body" id="desktopRightPanelBody">
+        <!-- Populated dynamically with Members or Class Progress -->
+      </div>
+    </aside>
   </div>
 
   <!-- Modal Session (Create / Edit) -->
@@ -1245,6 +1276,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_set2"></script>
+  <script src="/app.js?v=20261129_desk1"></script>
 </body>
 </html>

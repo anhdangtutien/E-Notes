@@ -1196,10 +1196,10 @@ function renderHomeDashboard() {
         card.onclick = () => selectClassroom(cls.id, false);
         card.innerHTML = `
           <div class="home-session-card-top">
-            <span class="class-role-badge ${roleMeta.cls}">${roleMeta.label}</span>
+            <span class="class-role-badge ${roleMeta.cls}">${roleMeta.html}</span>
             <span class="session-date" style="font-family: var(--font-mono); font-weight: 600;">${escapeHtml(cls.code)}</span>
           </div>
-          <div class="home-session-card-title">🏫 ${escapeHtml(cls.name)}</div>
+          <div class="home-session-card-title">${escapeHtml(cls.name)}</div>
           <div class="home-session-card-meta">${sessionCount} buổi học &bull; ${memberCount} thành viên</div>
         `;
         el.homeClassroomsGrid.appendChild(card);
@@ -3987,10 +3987,20 @@ function generateClassCode() {
   return out;
 }
 
+const ROLE_ICONS_SVG = {
+  principal: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5-3 11z"></path></svg>',
+  teacher: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+  student: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>'
+};
+
 function getRoleBadgeMeta(role) {
-  if (role === 'principal') return { label: '👑 Giáo viên', cls: 'role-principal' };
-  if (role === 'teacher') return { label: '🧑‍🏫 Trợ giảng', cls: 'role-teacher' };
-  return { label: '🎓 Học sinh', cls: 'role-student' };
+  if (role === 'principal') {
+    return { label: 'Giáo viên', html: `${ROLE_ICONS_SVG.principal}<span>Giáo viên</span>`, cls: 'role-principal' };
+  }
+  if (role === 'teacher') {
+    return { label: 'Trợ giảng', html: `${ROLE_ICONS_SVG.teacher}<span>Trợ giảng</span>`, cls: 'role-teacher' };
+  }
+  return { label: 'Học sinh', html: `${ROLE_ICONS_SVG.student}<span>Học sinh</span>`, cls: 'role-student' };
 }
 
 function getActiveClassroom() {
@@ -4118,9 +4128,7 @@ function renderClassroomSwitcher() {
     state.classrooms.forEach(cls => {
       const opt = document.createElement('option');
       opt.value = cls.id;
-      const role = getUserRoleInClass(cls);
-      const icon = role === 'principal' ? '👑' : (role === 'teacher' ? '👨‍🏫' : '🎓');
-      opt.textContent = `${icon} ${cls.name}`;
+      opt.textContent = cls.name;
       if (cls.id === state.currentClassId) opt.selected = true;
       el.classroomSelect.appendChild(opt);
     });
@@ -4134,7 +4142,7 @@ function applyClassroomPermissions() {
   const meta = getRoleBadgeMeta(realRole);
 
   if (el.activeClassRoleBadge) {
-    el.activeClassRoleBadge.textContent = cls ? meta.label : '✨ Sẵn sàng';
+    el.activeClassRoleBadge.innerHTML = cls ? meta.html : 'Sẵn sàng';
     el.activeClassRoleBadge.className = `class-role-badge ${cls ? meta.cls : 'role-principal'}`;
   }
 
@@ -4147,7 +4155,7 @@ function applyClassroomPermissions() {
     document.body.classList.remove('role-teacher', 'role-teacher-only');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
     if (el.mobileRolePill) {
-      el.mobileRolePill.textContent = '🎓 Học sinh';
+      el.mobileRolePill.innerHTML = `${ROLE_ICONS_SVG.student} Học sinh`;
       el.mobileRolePill.style.cursor = 'default';
     }
   } else {
@@ -4158,17 +4166,17 @@ function applyClassroomPermissions() {
       document.body.classList.add('role-student', 'role-student-mode');
       document.body.classList.remove('role-teacher');
       if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
-      if (el.mobileRolePill) el.mobileRolePill.textContent = '🎓 Xem Học sinh';
+      if (el.mobileRolePill) el.mobileRolePill.innerHTML = `${ROLE_ICONS_SVG.student} Xem Học sinh`;
     } else {
       document.body.classList.add('role-teacher');
       document.body.classList.remove('role-student', 'role-student-mode');
       if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
       if (realRole === 'teacher') {
         document.body.classList.add('role-teacher-only');
-        if (el.mobileRolePill) el.mobileRolePill.textContent = '🧑‍🏫 Trợ giảng';
+        if (el.mobileRolePill) el.mobileRolePill.innerHTML = `${ROLE_ICONS_SVG.teacher} Trợ giảng`;
       } else {
         document.body.classList.remove('role-teacher-only');
-        if (el.mobileRolePill) el.mobileRolePill.textContent = '👑 Giáo viên';
+        if (el.mobileRolePill) el.mobileRolePill.innerHTML = `${ROLE_ICONS_SVG.principal} Giáo viên`;
       }
     }
   }
@@ -4186,6 +4194,9 @@ async function selectClassroom(classId, keepHome = false) {
   applyClassroomPermissions();
   await loadSessions();
   if (keepHome) showEmptyState();
+  if (typeof refreshDesktopRightPanelIfOpen === 'function') {
+    refreshDesktopRightPanelIfOpen();
+  }
 }
 
 function openClassroomModal(editClass = null) {
@@ -4324,14 +4335,14 @@ async function deleteClassroom() {
   });
 }
 
-function openClassMembersModal() {
+function openClassMembersModal(forceOpen = false) {
   const cls = getActiveClassroom();
   if (!cls) {
     alert('Vui lòng tạo hoặc chọn một lớp học trước.');
     return;
   }
   const myRole = getUserRoleInClass(cls);
-  if (el.cmModalTitle) el.cmModalTitle.textContent = `👥 Thành viên & Phân quyền`;
+  if (el.cmModalTitle) el.cmModalTitle.textContent = `Thành viên & Phân quyền`;
   if (el.cmModalSubtitle) el.cmModalSubtitle.textContent = `Lớp: ${cls.name}`;
   if (el.cmCodeVal) el.cmCodeVal.textContent = cls.code;
   if (el.cmAddNotice) el.cmAddNotice.style.display = 'none';
@@ -4364,11 +4375,20 @@ function openClassMembersModal() {
   }
   if (el.cmRoleHint) {
     el.cmRoleHint.textContent = myRole === 'principal'
-      ? '👑 Bạn có quyền bổ nhiệm Trợ giảng dạy chung'
-      : (myRole === 'teacher' ? '👨‍🏫 Bạn có thể mời thêm Học sinh' : '🎓 Chế độ xem Học sinh');
+      ? 'Bạn có quyền bổ nhiệm Trợ giảng dạy chung'
+      : (myRole === 'teacher' ? 'Bạn có thể mời thêm Học sinh' : 'Chế độ xem Học sinh');
   }
 
   renderClassMembersList(cls);
+  if (isDesktopInspectorMode()) {
+    if (!forceOpen && activeRightPanelTab === 'members') {
+      closeDesktopRightPanel();
+    } else {
+      dockModalBodyToRightPanel('members', el.modalClassMembers, `Lớp: ${cls.name}`);
+    }
+    return;
+  }
+  restoreDockedModalBody();
   openModal(el.modalClassMembers);
 }
 
@@ -4391,20 +4411,20 @@ function renderClassMembersList(cls) {
       ? `<img src="${escapeHtml(m.avatar)}" alt="${escapeHtml(m.name)}" referrerpolicy="no-referrer">`
       : initial;
 
-    let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.label}</span>`;
+    let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.html}</span>`;
 
     // Principal can change any non-principal member between Teacher & Student, or remove them
     if (myRole === 'principal' && m.role !== 'principal') {
       controlsHtml = `
         <select class="member-role-select" data-member-email="${escapeHtml(m.email)}" title="Đổi vai trò">
-          <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>🧑‍🏫 Trợ giảng</option>
-          <option value="student" ${m.role === 'student' ? 'selected' : ''}>🎓 Học sinh</option>
+          <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>Trợ giảng</option>
+          <option value="student" ${m.role === 'student' ? 'selected' : ''}>Học sinh</option>
         </select>
         <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
       `;
     } else if (myRole === 'teacher' && m.role === 'student') {
       controlsHtml = `
-        <span class="class-role-badge ${meta.cls}">${meta.label}</span>
+        <span class="class-role-badge ${meta.cls}">${meta.html}</span>
         <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
       `;
     }
@@ -4596,7 +4616,7 @@ el.btnHomeJoinClass?.addEventListener('click', () => joinClassroomByCode());
 el.btnEditClassroom?.addEventListener('click', () => openClassroomModal(getActiveClassroom()));
 el.btnSubmitClassroom?.addEventListener('click', saveClassroom);
 el.btnDeleteClassroom?.addEventListener('click', deleteClassroom);
-el.btnClassMembers?.addEventListener('click', openClassMembersModal);
+el.btnClassMembers?.addEventListener('click', () => openClassMembersModal(false));
 el.btnAddClassMember?.addEventListener('click', addClassMember);
 
 el.btnCopyClassCode?.addEventListener('click', () => {
@@ -6286,8 +6306,100 @@ window.startSpeakingCheck = () => {
   rec.start();
 };
 
+// ---- DESKTOP RIGHT SIDE INSPECTOR PANEL (Members & Class Progress) ----
+let activeRightPanelTab = null; // null | 'members' | 'progress'
+let dockedModalState = null;
+
+function isDesktopInspectorMode() {
+  return window.innerWidth >= 1180 && !!document.getElementById('desktopRightPanel');
+}
+
+function restoreDockedModalBody() {
+  if (!dockedModalState) return;
+  const { node, parent, nextSibling } = dockedModalState;
+  if (parent && node) {
+    node.style.padding = '';
+    node.style.maxHeight = '';
+    node.style.overflow = '';
+    if (nextSibling && nextSibling.parentNode === parent) {
+      parent.insertBefore(node, nextSibling);
+    } else {
+      parent.appendChild(node);
+    }
+  }
+  dockedModalState = null;
+}
+
+function dockModalBodyToRightPanel(tab, modalEl, subtitleText) {
+  const panel = document.getElementById('desktopRightPanel');
+  const body = document.getElementById('desktopRightPanelBody');
+  const tabMembers = document.getElementById('drpTabMembers');
+  const tabProgress = document.getElementById('drpTabProgress');
+  if (!panel || !body || !modalEl) return;
+
+  restoreDockedModalBody();
+  body.innerHTML = '';
+
+  if (subtitleText) {
+    const sub = document.createElement('div');
+    sub.className = 'drp-section-subtitle';
+    sub.textContent = subtitleText;
+    body.appendChild(sub);
+  }
+
+  const modalBody = modalEl.querySelector('.modal-body');
+  if (modalBody) {
+    dockedModalState = {
+      node: modalBody,
+      parent: modalBody.parentNode,
+      nextSibling: modalBody.nextSibling
+    };
+    modalBody.style.padding = '0';
+    modalBody.style.maxHeight = 'none';
+    modalBody.style.overflow = 'visible';
+    body.appendChild(modalBody);
+  }
+
+  activeRightPanelTab = tab;
+  panel.style.display = 'flex';
+  if (tabMembers) tabMembers.classList.toggle('active', tab === 'members');
+  if (tabProgress) tabProgress.classList.toggle('active', tab === 'progress');
+}
+
+function closeDesktopRightPanel() {
+  restoreDockedModalBody();
+  activeRightPanelTab = null;
+  const panel = document.getElementById('desktopRightPanel');
+  const body = document.getElementById('desktopRightPanelBody');
+  if (body) body.innerHTML = '';
+  if (panel) panel.style.display = 'none';
+}
+
+function refreshDesktopRightPanelIfOpen() {
+  if (!activeRightPanelTab) return;
+  if (!isDesktopInspectorMode() || !getActiveClassroom()) {
+    closeDesktopRightPanel();
+    return;
+  }
+  if (activeRightPanelTab === 'members') {
+    openClassMembersModal(true);
+  } else if (activeRightPanelTab === 'progress') {
+    if (canManageActiveClass()) openClassProgressModal(true);
+    else openClassMembersModal(true);
+  }
+}
+
+document.getElementById('drpTabMembers')?.addEventListener('click', () => openClassMembersModal(true));
+document.getElementById('drpTabProgress')?.addEventListener('click', () => openClassProgressModal(true));
+document.getElementById('btnCloseRightPanel')?.addEventListener('click', closeDesktopRightPanel);
+window.addEventListener('resize', () => {
+  if (activeRightPanelTab && !isDesktopInspectorMode()) {
+    closeDesktopRightPanel();
+  }
+});
+
 // ---- TEACHER CLASS PROGRESS & HOMEWORK ATTENDANCE DASHBOARD ----
-function openClassProgressModal() {
+function openClassProgressModal(forceOpen = false) {
   if (!canManageActiveClass()) {
     alert('Chỉ Giáo viên hoặc Trợ giảng mới xem được Bảng tiến độ cả lớp.');
     return;
@@ -6304,7 +6416,7 @@ function openClassProgressModal() {
   const allAttempts = localDb.get('exercise_attempts') || [];
   const members = cls.members || [];
 
-  document.getElementById('cpModalTitle').textContent = `📊 Tiến độ & Điểm danh bài tập`;
+  document.getElementById('cpModalTitle').textContent = `Tiến độ & Điểm danh bài tập`;
   document.getElementById('cpModalSubtitle').textContent = `Lớp: ${cls.name} (${members.length} thành viên · ${classExercises.length} bài tập)`;
 
   let totalPossible = members.length * classExercises.length;
@@ -6340,7 +6452,7 @@ function openClassProgressModal() {
             <div class="class-member-avatar" style="width: 28px; height: 28px; font-size: 11px;">${renderAvatarHtml(m.avatar, m.name || m.email)}</div>
             <div>
               <div style="font-weight: 700; font-size: 12.5px;">${escapeHtml(m.name || m.email)}</div>
-              <span class="class-role-badge ${roleMeta.cls}" style="font-size: 9.5px; padding: 1px 5px;">${roleMeta.label}</span>
+              <span class="class-role-badge ${roleMeta.cls}" style="font-size: 9.5px; padding: 1px 5px;">${roleMeta.html}</span>
             </div>
           </div>
         </td>
@@ -6362,7 +6474,7 @@ function openClassProgressModal() {
   `;
 
   document.getElementById('cpMatrixContainer').innerHTML = classExercises.length === 0
-    ? `<p style="text-align: center; color: var(--text-muted); padding: 20px 0;">Lớp này chưa có bài tập nào. Hãy thêm bài tập trong tab 📝 Bài tập để theo dõi tiến độ học viên!</p>`
+    ? `<p style="text-align: center; color: var(--text-muted); padding: 20px 0;">Lớp này chưa có bài tập nào. Hãy thêm bài tập trong tab Bài tập để theo dõi tiến độ học viên!</p>`
     : `
       <table class="ex-history-table">
         <thead>
@@ -6377,13 +6489,26 @@ function openClassProgressModal() {
       </table>
     `;
 
-  openModal(document.getElementById('modalClassProgress'));
+  const cpModal = document.getElementById('modalClassProgress');
+  if (isDesktopInspectorMode()) {
+    if (!forceOpen && activeRightPanelTab === 'progress') {
+      closeDesktopRightPanel();
+    } else {
+      dockModalBodyToRightPanel('progress', cpModal, `Lớp: ${cls.name} (${members.length} thành viên · ${classExercises.length} bài tập)`);
+    }
+    return;
+  }
+  restoreDockedModalBody();
+  openModal(cpModal);
 }
 
-document.getElementById('btnClassProgress')?.addEventListener('click', openClassProgressModal);
+document.getElementById('btnClassProgress')?.addEventListener('click', () => openClassProgressModal(false));
 
 // Dark Mode / Light Mode Theme Toggle Engine
 // ==========================================================================
+const THEME_ICON_SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+const THEME_ICON_MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+
 function applyTheme(theme) {
   const isDark = theme === 'dark';
   if (isDark) {
@@ -6392,11 +6517,11 @@ function applyTheme(theme) {
     document.documentElement.removeAttribute('data-theme');
   }
   localStorage.setItem('enotes_theme', isDark ? 'dark' : 'light');
-  const icon = isDark ? '☀️' : '🌙';
+  const iconSvg = isDark ? THEME_ICON_SUN_SVG : THEME_ICON_MOON_SVG;
   const deskIcon = document.getElementById('themeIconDesktop');
   const mobIcon = document.getElementById('themeIconMobile');
-  if (deskIcon) deskIcon.textContent = icon;
-  if (mobIcon) mobIcon.textContent = icon;
+  if (deskIcon) deskIcon.innerHTML = iconSvg;
+  if (mobIcon) mobIcon.innerHTML = iconSvg;
 }
 
 function toggleTheme() {
