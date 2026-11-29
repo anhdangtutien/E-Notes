@@ -5,6 +5,9 @@
  * 2. Automatic LocalStorage Edge mode when deployed on Vercel / Static CDN
  */
 
+// Crisp Vector Artwork Icons (Shared across UI)
+const UI_SPEAKER_SVG = '<svg class="speaker-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+
 // Application State
 const state = {
   classrooms: [],
@@ -858,6 +861,9 @@ function renderVocabList(vocabularies) {
       mastered: 'Đã thuộc',
     };
 
+const SPEAKER_ICON_SVG = '<svg class="speaker-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+const GEAR_ICON_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
+
     card.innerHTML = `
       <div class="vocab-header">
         <div class="vocab-word-group">
@@ -865,10 +871,10 @@ function renderVocabList(vocabularies) {
           ${v.ipa ? `<span class="vocab-ipa">${escapeHtml(v.ipa)}</span>` : ''}
           ${v.pos ? `<span class="vocab-pos">${escapeHtml(v.pos)}</span>` : ''}
           <button class="audio-accent-btn" title="Nghe phát âm Anh-Mỹ (US)" onclick="speakWord('${escapeJsString(v.word)}', 'en-US')">
-            🔊 US
+            ${SPEAKER_ICON_SVG}<span>US</span>
           </button>
           <button class="audio-accent-btn" title="Nghe phát âm Anh-Anh (UK)" onclick="speakWord('${escapeJsString(v.word)}', 'en-GB')">
-            🔊 UK
+            ${SPEAKER_ICON_SVG}<span>UK</span>
           </button>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
@@ -876,11 +882,11 @@ function renderVocabList(vocabularies) {
             ${statusLabels[v.status] || v.status}
           </span>
           <div class="settings-dropdown-wrap teacher-only">
-            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn từ vựng" onclick="toggleCardSettingsMenu('vocabMenu-${v.id}', event)">⚙</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn từ vựng" onclick="toggleCardSettingsMenu('vocabMenu-${v.id}', event)">${GEAR_ICON_SVG}</button>
             <div class="settings-dropdown-menu" id="vocabMenu-${v.id}" style="min-width: 145px;">
-              <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); openVocabModal(${v.id})">✏️ Chỉnh sửa</button>
+              <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); openVocabModal(${v.id})">Chỉnh sửa</button>
               <div class="settings-dropdown-divider"></div>
-              <button type="button" class="settings-dropdown-item is-danger" onclick="closeAllDropdownMenus(); deleteVocab(${v.id})">🗑️ Xóa từ này</button>
+              <button type="button" class="settings-dropdown-item is-danger" onclick="closeAllDropdownMenus(); deleteVocab(${v.id})">Xóa từ này</button>
             </div>
           </div>
         </div>
@@ -891,7 +897,7 @@ function renderVocabList(vocabularies) {
           <div class="example-en" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
             <span><strong>Ví dụ: </strong>${escapeHtml(v.example_en)}</span>
             <button type="button" class="audio-accent-btn" style="flex-shrink: 0;" title="Nghe đọc câu ví dụ (theo giọng US/UK & Nữ/Nam đã chọn)" onclick="speakWord('${escapeJsString(v.example_en)}')">
-              🔊 Nghe
+              ${SPEAKER_ICON_SVG}<span>Nghe</span>
             </button>
           </div>
           ${v.example_vi ? `<div class="example-vi">${escapeHtml(v.example_vi)}</div>` : ''}
@@ -1047,10 +1053,10 @@ function renderFlashcardView(vocabularies) {
       ${v.ipa ? `<div class="fc-ipa">${escapeHtml(v.ipa)}</div>` : ''}
       <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
         <button type="button" class="audio-accent-btn" style="height: 28px; padding: 0 10px; font-size: 12px;" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.word)}', 'en-US')">
-          🔊 🇺🇸 US
+          ${UI_SPEAKER_SVG}<span>US</span>
         </button>
         <button type="button" class="audio-accent-btn" style="height: 28px; padding: 0 10px; font-size: 12px;" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.word)}', 'en-GB')">
-          🔊 🇬🇧 UK
+          ${UI_SPEAKER_SVG}<span>UK</span>
         </button>
       </div>
 
@@ -1059,7 +1065,7 @@ function renderFlashcardView(vocabularies) {
         ${v.example_en ? `
           <div class="fc-example" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
             <span>"${escapeHtml(v.example_en)}"</span>
-            <button type="button" class="audio-accent-btn" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.example_en)}')" title="Nghe câu ví dụ">🔊 Nghe</button>
+            <button type="button" class="audio-accent-btn" onclick="event.stopPropagation(); speakWord('${escapeJsString(v.example_en)}')" title="Nghe câu ví dụ">${UI_SPEAKER_SVG}<span>Nghe</span></button>
           </div>
         ` : ''}
         ${wfList.length > 0 ? `
@@ -2541,7 +2547,9 @@ function setRole(role) {
     if (btnStudent) btnStudent.classList.add('active');
     if (btnTeacher) btnTeacher.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
-    if (el.mobileRolePill) el.mobileRolePill.textContent = canManageActiveClass() ? '🎓 Xem Học sinh' : '🎓 Học sinh';
+    if (el.mobileRolePill) {
+      el.mobileRolePill.innerHTML = `${ROLE_ICONS_SVG.student}<span>${canManageActiveClass() ? 'Xem Học sinh' : 'Học sinh'}</span>`;
+    }
   } else {
     document.body.classList.add('role-teacher');
     document.body.classList.remove('role-student', 'role-student-mode');
@@ -2549,7 +2557,11 @@ function setRole(role) {
     if (btnStudent) btnStudent.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
     const realRole = typeof getUserRoleInClass === 'function' ? getUserRoleInClass(getActiveClassroom()) : 'principal';
-    if (el.mobileRolePill) el.mobileRolePill.textContent = realRole === 'principal' ? '👑 Giáo viên' : '🧑‍🏫 Trợ giảng';
+    if (el.mobileRolePill) {
+      el.mobileRolePill.innerHTML = realRole === 'principal'
+        ? `${ROLE_ICONS_SVG.principal}<span>Giáo viên</span>`
+        : `${ROLE_ICONS_SVG.teacher}<span>Trợ giảng</span>`;
+    }
   }
 }
 
@@ -6161,8 +6173,8 @@ function renderDictationView(vocabs) {
       </div>
 
       <div style="text-align: center; padding: 10px 0;">
-        <button type="button" class="btn btn-primary" style="height: 44px; padding: 0 24px; font-size: 14px;" onclick="speakWithRate('${escapeJsString(targetText)}', ${studioState.dictRate})">
-          🔊 Bấm để nghe (${useExample ? 'Câu ví dụ' : 'Từ vựng'})
+        <button type="button" class="btn btn-primary" style="height: 44px; padding: 0 24px; font-size: 14px; display: inline-flex; align-items: center; gap: 7px;" onclick="speakWithRate('${escapeJsString(targetText)}', ${studioState.dictRate})">
+          ${UI_SPEAKER_SVG}<span>Bấm để nghe (${useExample ? 'Câu ví dụ' : 'Từ vựng'})</span>
         </button>
         <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
           Gợi ý nghĩa: <strong>${escapeHtml(useExample ? (v.example_vi || v.meaning) : v.meaning)}</strong>
@@ -6258,8 +6270,8 @@ function renderSpeakingView(vocabs) {
         ${!useExample && v.ipa ? `<div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">${escapeHtml(v.ipa)}</div>` : ''}
         <div style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">${escapeHtml(useExample ? (v.example_vi || v.meaning) : v.meaning)}</div>
         <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
-          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-US')">🔊 Nghe mẫu US</button>
-          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-GB')">🔊 Nghe mẫu UK</button>
+          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-US')">${UI_SPEAKER_SVG}<span>Nghe mẫu US</span></button>
+          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-GB')">${UI_SPEAKER_SVG}<span>Nghe mẫu UK</span></button>
         </div>
       </div>
 

@@ -9,7 +9,7 @@
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
   <link rel="apple-touch-icon" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_desk4">
+  <link rel="stylesheet" href="/style.css?v=20261129_desk5">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -231,10 +231,13 @@
         <div class="mobile-brand-title">E-Notes</div>
         <div style="display: flex; align-items: center; gap: 6px;">
           <button class="btn-home-nav" id="btnToggleThemeMobile" type="button" title="Chuyển chế độ Sáng / Tối">
-            <span id="themeIconMobile">🌙</span>
+            <span id="themeIconMobile" class="ui-svg-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </span>
           </button>
           <button class="mobile-role-pill" id="mobileRolePill" type="button" title="Chuyển đổi vai trò">
-            Giáo viên
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5-3 11z"></path></svg>
+            <span>Giáo viên</span>
           </button>
         </div>
       </div>
@@ -257,26 +260,33 @@
             </div>
 
             <div style="display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;">
-              <button id="btnExportSessionJson" class="btn btn-secondary btn-sm" title="Xuất riêng buổi học này (từ vựng, ngữ pháp, bài tập) ra file JSON">
-                📤 Xuất JSON
+              <button id="btnExportSessionJson" class="btn btn-secondary btn-sm btn-json-action" title="Xuất riêng buổi học này (từ vựng, ngữ pháp, bài tập) ra file JSON">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Xuất JSON</span>
               </button>
-              <button id="btnImportSessionJson" class="btn btn-secondary btn-sm teacher-only" title="Nhập nhanh Từ vựng, Ngữ pháp & Bài tập từ JSON vào buổi học này">
-                📥 Nhập JSON
+              <button id="btnImportSessionJson" class="btn btn-secondary btn-sm btn-json-action teacher-only" title="Nhập nhanh Từ vựng, Ngữ pháp & Bài tập từ JSON vào buổi học này">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Nhập JSON</span>
               </button>
               <div class="settings-dropdown-wrap teacher-only" id="sessionSettingsWrap">
-                <button type="button" id="btnSessionSettings" class="btn btn-secondary btn-sm" title="Cài đặt buổi học & lớp học">
-                  ⚙ Cài đặt ▾
+                <button type="button" id="btnSessionSettings" class="btn btn-secondary btn-sm btn-json-action" title="Cài đặt buổi học & lớp học">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                  <span>Cài đặt</span>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="settings-dropdown-menu" id="sessionSettingsMenu">
                   <button type="button" id="btnInviteFriendToSession" class="settings-dropdown-item">
-                    <span>👥</span> <span>Thêm vào lớp / Phân quyền</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#818CF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>Thêm vào lớp / Phân quyền</span>
                   </button>
                   <button type="button" id="btnEditSession" class="settings-dropdown-item">
-                    <span>✏️</span> <span>Chỉnh sửa buổi học</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    <span>Chỉnh sửa buổi học</span>
                   </button>
                   <div class="settings-dropdown-divider"></div>
                   <button type="button" id="btnDeleteSession" class="settings-dropdown-item is-danger">
-                    <span>🗑️</span> <span>Xóa buổi học</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    <span>Xóa buổi học</span>
                   </button>
                 </div>
               </div>
@@ -313,17 +323,25 @@
               </h2>
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <div class="voice-control-bar" title="Chọn giọng đọc phát âm (Anh-Mỹ / Anh-Anh & Nữ / Nam)">
-                  <select id="voiceAccentSelect" class="voice-mini-select" aria-label="Chọn giọng vùng miền">
-                    <option value="en-US">🇺🇸 Anh-Mỹ (US)</option>
-                    <option value="en-GB">🇬🇧 Anh-Anh (UK)</option>
-                  </select>
-                  <select id="voiceGenderSelect" class="voice-mini-select" aria-label="Chọn giới tính giọng đọc">
-                    <option value="female">👩 Giọng Nữ</option>
-                    <option value="male">👨 Giọng Nam</option>
-                  </select>
+                  <div class="voice-select-wrap">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    <select id="voiceAccentSelect" class="voice-mini-select" aria-label="Chọn giọng vùng miền">
+                      <option value="en-US">Anh-Mỹ (US)</option>
+                      <option value="en-GB">Anh-Anh (UK)</option>
+                    </select>
+                  </div>
+                  <span class="voice-divider"></span>
+                  <div class="voice-select-wrap">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+                    <select id="voiceGenderSelect" class="voice-mini-select" aria-label="Chọn giới tính giọng đọc">
+                      <option value="female">Giọng Nữ</option>
+                      <option value="male">Giọng Nam</option>
+                    </select>
+                  </div>
                 </div>
-                <button id="btnImportVocabJson" class="btn btn-secondary btn-sm teacher-only" type="button">
-                  📥 Nhập JSON từ vựng
+                <button id="btnImportVocabJson" class="btn btn-secondary btn-sm btn-json-action teacher-only" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Nhập JSON từ vựng</span>
                 </button>
                 <button id="btnAddVocab" class="btn btn-primary btn-sm teacher-only">
                   + Thêm từ vựng
@@ -343,8 +361,9 @@
                 <span class="section-count" id="countGrammarBadge">0 điểm</span>
               </h2>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
-                <button id="btnImportGrammarJson" class="btn btn-secondary btn-sm" type="button">
-                  📥 Nhập JSON ngữ pháp
+                <button id="btnImportGrammarJson" class="btn btn-secondary btn-sm btn-json-action" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Nhập JSON ngữ pháp</span>
                 </button>
                 <button id="btnAddGrammar" class="btn btn-primary btn-sm">
                   + Thêm ngữ pháp
@@ -366,8 +385,9 @@
                   <span class="section-count" id="countExerciseBadge">0 bài</span>
                 </h2>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
-                  <button id="btnImportExerciseJson" class="btn btn-secondary btn-sm" type="button">
-                    📥 Nhập JSON bài tập
+                  <button id="btnImportExerciseJson" class="btn btn-secondary btn-sm btn-json-action" type="button">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Nhập JSON bài tập</span>
                   </button>
                   <button id="btnAddExercise" class="btn btn-primary btn-sm" type="button">
                     + Tạo bài tập
@@ -1278,6 +1298,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_desk4"></script>
+  <script src="/app.js?v=20261129_desk5"></script>
 </body>
 </html>
