@@ -1711,6 +1711,10 @@ async function processImportJsonFile(file) {
         });
         broadcastRealtimeUpdate('BACKUP_IMPORTED');
         await loadSessions();
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          const activeCls = getActiveClassroom();
+          if (activeCls) syncClassroomToSupabase(activeCls, true);
+        }
         alert(`✓ Đã nhập thành công ${normalized.sessions.length} buổi học, ${normalized.vocabularies.length} từ vựng và ${normalized.grammars.length} ngữ pháp!`);
       }
     } catch (err) {
@@ -2350,7 +2354,8 @@ async function syncUserDataWithSupabase(user) {
         updated_at: new Date().toISOString()
       });
 
-      // Reload sessions and progress for this user email
+      // Pull classrooms, sessions and progress for this user email from Supabase
+      await pullCloudDataForCurrentUser(true);
       loadSessions(state.currentSessionId);
     }
   } catch (err) {
@@ -2610,6 +2615,124 @@ function updateSupabaseUI(status, url = '', extraMsg = '') {
   }
 }
 
+let realtimePullTimer = null;
+let cloudSyncInterval = null;
+let lastCloudSignature = '';
+
+async function pullCloudDataForCurrentUser(silent = true) {
+  if (!supabaseClient) return false;
+  const myEmail = (state.user && state.user.email ? state.user.email : '').trim().toLowerCase();
+  if (!myEmail) return false;
+
+  try {
+    // 1. Fetch classrooms from Supabase and keep ones where user is owner or member
+    const { data: allCloudClasses, error: cErr } = await supabaseClient.from('classrooms').select('*');
+    if (cErr) {
+      if (!silent) console.warn('Chưa có bảng classrooms trên Supabase:', cErr.message);
+      return false;
+    }
+
+    const myCloudClasses = (allCloudClasses || []).filter(cls => {
+      const isOwner = (cls.owner_email || '').trim().toLowerCase() === myEmail;
+      const isMember = Array.isArray(cls.members) && cls.members.some(
+        m => (m.email || '').trim().toLowerCase() === myEmail
+      );
+      return isOwner || isMember;
+    });
+
+    // Merge cloud classrooms with local classrooms owned by me (preserve unsynced local ones)
+    const localClasses = localDb.get('classrooms') || [];
+    const mergedClassMap = new Map();
+    localClasses.forEach(c => {
+      const isMine = (c.owner_email || '').trim().toLowerCase() === myEmail ||
+                     (c.owner_email || '') === 'local@enotes.app';
+      if (isMine) mergedClassMap.set(c.id, c);
+    });
+    myCloudClasses.forEach(c => mergedClassMap.set(c.id, c));
+    const mergedClasses = Array.from(mergedClassMap.values());
+    const myClassIds = mergedClasses.map(c => c.id);
+
+    // 2. Fetch sessions belonging to my classrooms
+    let cloudSessions = [];
+    if (myClassIds.length > 0) {
+      const { data: sData, error: sErr } = await supabaseClient
+        .from('sessions')
+        .select('*')
+        .in('class_id', myClassIds);
+      if (!sErr && Array.isArray(sData)) cloudSessions = sData;
+    }
+
+    const sessionIds = cloudSessions.map(s => s.id);
+    let cloudVocabs = [];
+    let cloudGrammars = [];
+    if (sessionIds.length > 0) {
+      const [vRes, gRes] = await Promise.all([
+        supabaseClient.from('vocabularies').select('*').in('session_id', sessionIds),
+        supabaseClient.from('grammars').select('*').in('session_id', sessionIds)
+      ]);
+      if (!vRes.error && Array.isArray(vRes.data)) cloudVocabs = vRes.data;
+      if (!gRes.error && Array.isArray(gRes.data)) cloudGrammars = gRes.data;
+    }
+
+    // Merge sessions, vocabs, grammars (cloud wins for shared classes, keep local-only items)
+    const localSessions = localDb.get('sessions') || [];
+    const localVocabs = localDb.get('vocabularies') || [];
+    const localGrammars = localDb.get('grammars') || [];
+
+    const sMap = new Map();
+    localSessions.forEach(s => sMap.set(s.id, s));
+    cloudSessions.forEach(s => sMap.set(s.id, s));
+    const mergedSessions = Array.from(sMap.values());
+
+    const vMap = new Map();
+    localVocabs.forEach(v => vMap.set(v.id, v));
+    cloudVocabs.forEach(v => vMap.set(v.id, v));
+    const mergedVocabs = Array.from(vMap.values());
+
+    const gMap = new Map();
+    localGrammars.forEach(g => gMap.set(g.id, g));
+    cloudGrammars.forEach(g => gMap.set(g.id, g));
+    const mergedGrammars = Array.from(gMap.values());
+
+    const newSig = JSON.stringify({
+      c: mergedClasses.map(c => [c.id, c.name, (c.members || []).map(m => m.email + ':' + m.role)]),
+      s: mergedSessions.map(s => [s.id, s.class_id, s.title, s.updated_at]),
+      v: mergedVocabs.length,
+      g: mergedGrammars.length
+    });
+
+    if (newSig === lastCloudSignature) return true;
+    lastCloudSignature = newSig;
+
+    localDb.set('classrooms', mergedClasses);
+    localDb.set('sessions', mergedSessions);
+    localDb.set('vocabularies', mergedVocabs);
+    localDb.set('grammars', mergedGrammars);
+
+    // Refresh UI live without interrupting active form typing
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+    if (!isTyping) {
+      await loadSessions(state.currentSessionId);
+      if (el.modalClassMembers && el.modalClassMembers.classList.contains('active')) {
+        const activeCls = getActiveClassroom();
+        if (activeCls) renderClassMembersList(activeCls);
+      }
+    }
+    return true;
+  } catch (err) {
+    if (!silent) console.warn('Lỗi pull dữ liệu Supabase:', err);
+    return false;
+  }
+}
+
+function scheduleRealtimePull() {
+  if (realtimePullTimer) clearTimeout(realtimePullTimer);
+  realtimePullTimer = setTimeout(() => {
+    pullCloudDataForCurrentUser(true);
+  }, 400);
+}
+
 async function initSupabase() {
   const { url, key } = getSupabaseConfig();
   const inputUrl = document.getElementById('inputSupabaseUrl');
@@ -2644,15 +2767,28 @@ async function initSupabase() {
     }
     updateSupabaseUI('connected', url);
 
-    // Subscribe to realtime database changes if supported
+    // Pull latest cloud classrooms/sessions/vocab/grammar immediately for logged-in user
+    await pullCloudDataForCurrentUser(true);
+
+    // Subscribe to realtime database changes across all tables
     try {
-      supabaseClient.channel('db-changes')
-        .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-          loadSessions(state.currentSessionId);
-        })
+      supabaseClient.channel('enotes-realtime-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'classrooms' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'vocabularies' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'grammars' }, scheduleRealtimePull)
         .subscribe();
     } catch (subErr) {
       console.warn('Realtime subscription not active:', subErr);
+    }
+
+    // Fallback periodic sync every 8 seconds when tab is visible
+    if (!cloudSyncInterval) {
+      cloudSyncInterval = setInterval(() => {
+        if (document.visibilityState === 'visible' && state.user && state.user.email) {
+          pullCloudDataForCurrentUser(true);
+        }
+      }, 8000);
     }
 
     return true;
@@ -2678,10 +2814,15 @@ async function syncLocalToSupabase() {
   }
 
   try {
+    const classrooms = localDb.get('classrooms') || [];
     const sessions = localDb.get('sessions');
     const vocabularies = localDb.get('vocabularies');
     const grammars = localDb.get('grammars');
 
+    if (classrooms.length > 0) {
+      const { error: cErr } = await supabaseClient.from('classrooms').upsert(classrooms);
+      if (cErr) throw cErr;
+    }
     if (sessions.length > 0) {
       const { error: sErr } = await supabaseClient.from('sessions').upsert(sessions);
       if (sErr) throw sErr;
@@ -2892,10 +3033,10 @@ function saveClassroomsLocal() {
   localDb.set('classrooms', state.classrooms);
 }
 
-async function syncClassroomToSupabase(cls) {
+async function syncClassroomToSupabase(cls, includeChildren = true) {
   if (!cls || typeof supabaseClient === 'undefined' || !supabaseClient) return;
   try {
-    await supabaseClient.from('classrooms').upsert({
+    const { error: cErr } = await supabaseClient.from('classrooms').upsert({
       id: cls.id,
       name: cls.name,
       code: cls.code,
@@ -2906,6 +3047,22 @@ async function syncClassroomToSupabase(cls) {
       created_at: cls.created_at,
       updated_at: new Date().toISOString()
     });
+    if (cErr) {
+      console.warn('Lỗi upsert classroom lên Supabase:', cErr.message);
+      return;
+    }
+
+    if (includeChildren) {
+      const childSessions = (localDb.get('sessions') || []).filter(s => s.class_id === cls.id);
+      if (childSessions.length > 0) {
+        await supabaseClient.from('sessions').upsert(childSessions);
+        const sIds = childSessions.map(s => s.id);
+        const childVocabs = (localDb.get('vocabularies') || []).filter(v => sIds.includes(v.session_id));
+        const childGrammars = (localDb.get('grammars') || []).filter(g => sIds.includes(g.session_id));
+        if (childVocabs.length > 0) await supabaseClient.from('vocabularies').upsert(childVocabs);
+        if (childGrammars.length > 0) await supabaseClient.from('grammars').upsert(childGrammars);
+      }
+    }
   } catch (err) {
     console.warn('Lỗi đồng bộ lớp học lên Supabase:', err);
   }

@@ -98,3 +98,9 @@ create policy "Anon all sessions" on public.sessions for all using (true) with c
 create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
 create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
 create policy "Anon all friends" on public.friends for all using (true) with check (true);
+
+-- 7. BẬT ĐỒNG BỘ REALTIME TỨC THÌ GIỮA CÁC THIẾT BỊ & TÀI KHOẢN
+do $$ begin alter publication supabase_realtime add table public.classrooms; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.sessions; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.vocabularies; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.grammars; exception when duplicate_object then null; end $$;
