@@ -5010,30 +5010,63 @@ const EXERCISE_TYPE_LABELS = {
   fill_blank: 'Điền từ / Tự luận ngắn'
 };
 
-const AI_EXERCISE_JSON_PROMPT = `Hãy chuyển đổi đề bài tập tiếng Anh sau (hoặc soạn bài tập mới) thành DUY NHẤT 1 khối JSON chuẩn để tôi nhập trực tiếp vào E-Notes.
-Hỗ trợ các dạng "type": "inline_choice" (chọn từ trong đoạn văn dùng [1], [2]...), "cloze_mcq" (đục lỗ A/B/C/D trong đoạn văn dùng [1], [2]...), "word_bank" (hộp từ cho sẵn), "mcq" (trắc nghiệm từng câu), "fill_blank" (điền từ).
-Chế độ điểm "scoring_mode": "highest" (lấy điểm cao nhất) hoặc "first" (lấy điểm lần đầu).
+const AI_EXERCISE_JSON_PROMPT = `Hãy chuyển đổi đề bài tập tiếng Anh trong ảnh / văn bản dưới đây thành DUY NHẤT 1 mảng JSON chuẩn để tôi nhập trực tiếp vào ứng dụng E-Notes.
 
+QUY TẮC BẮT BUỘC:
+1. Chỉ trả về DUY NHẤT 1 khối JSON mảng [...], không viết thêm lời giải thích ngoài JSON.
+2. Bỏ qua các bài luyện nói / thảo luận nhóm (Work in pairs, Discuss, Speak...). Chỉ trích xuất các bài tập có đáp án chấm điểm được.
+3. Trường "type" PHẢI là 1 trong 5 giá trị sau:
+   - "fill_blank": Điền từ / chia động từ / hoàn thành chữ cái (mỗi câu có "prompt", "answer").
+   - "word_bank": Chọn từ từ hộp cho sẵn (có mảng "word_bank": [...], mỗi câu có "prompt", "answer"). Nếu đề cho phép bỏ trống bằng dấu "-", HÃY THÊM "-" vào mảng "word_bank".
+   - "cloze_mcq": Đoạn văn đục lỗ trắc nghiệm A/B/C/D (có "passage" dùng [1], [2]... đánh dấu vị trí chỗ trống; mỗi câu trong "questions" có "options": [...] và "answer").
+   - "inline_choice": Chọn 1 trong 2-3 từ trực tiếp trong đoạn văn (có "passage" dùng [1], [2]...; mỗi câu có "options": [...] và "answer").
+   - "mcq": Trắc nghiệm từng câu độc lập (mỗi câu có "prompt", "options": [...], "answer").
+4. QUAN TRỌNG VỀ "answer":
+   - Với "mcq", "cloze_mcq", "inline_choice": "answer" PHẢI ghi ĐÚNG NGUYÊN VĂN chữ của đáp án trong "options" (VD: "drives"), TUYỆT ĐỐI KHÔNG ghi chữ cái "A", "B", "C", "D".
+   - Nếu 1 câu có NHIỀU đáp án đúng (VD: viết tắt/đầy đủ, hoặc nhiều đại từ quan hệ/bỏ trống "-"), nối tất cả đáp án hợp lệ trong cùng 1 chuỗi "answer" bằng dấu gạch đứng "|". Ví dụ: "have been trying|'ve been trying" hoặc "that|which|-".
+   - Trường "explanation": giải thích ngắn gọn bằng tiếng Việt vì sao chọn đáp án đó.
+5. Chế độ điểm "scoring_mode": "highest" (lấy điểm cao nhất) hoặc "first" (lấy điểm lần đầu).
+
+MẪU JSON CHUẨN CHO CÁC DẠNG BÀI:
 [
   {
-    "title": "1A. The Story of Me... on Wheels! (Narrative Tenses)",
-    "description": "Choose the correct words to complete the text.",
-    "type": "inline_choice",
+    "title": "1A. Present Perfect Continuous",
+    "description": "Complete the sentences with the present perfect continuous form of the verbs in brackets.",
+    "type": "fill_blank",
     "scoring_mode": "highest",
-    "passage": "My parents gave it to me the year after I [1] to walk. My dad [2] me how to ride it.",
     "questions": [
-      { "num": 1, "options": ["was learning", "had learnt"], "answer": "had learnt", "explanation": "Hành động xảy ra trước một mốc trong quá khứ -> dùng Quá khứ hoàn thành." },
-      { "num": 2, "options": ["was teaching", "taught"], "answer": "taught", "explanation": "Sự việc đã hoàn tất trong quá khứ -> dùng Quá khứ đơn." }
+      { "num": 1, "prompt": "I ___ (try) some new ideas for recipes.", "answer": "have been trying|'ve been trying", "explanation": "Thì hiện tại hoàn thành tiếp diễn: have/has been + V-ing." }
     ]
   },
   {
-    "title": "3A. Complete the sentences with words in the box",
-    "description": "Add the words in the box to complete the sentences. One word isn't used.",
+    "title": "2A. Relative Clauses (Word Bank)",
+    "description": "Complete the phrases with the words in the box. Put - if it's possible to leave the gap blank.",
     "type": "word_bank",
     "scoring_mode": "highest",
-    "word_bank": ["apart", "even", "except", "from", "not"],
+    "word_bank": ["that", "to", "when", "where", "which", "who", "whose", "-"],
     "questions": [
-      { "num": 1, "prompt": "I'm the quietest person in my family, apart ___ my father.", "answer": "from", "explanation": "Cụm cố định: apart from (ngoại trừ)." }
+      { "num": 1, "prompt": "the last book ___ you read", "answer": "that|which|-", "explanation": "Đại từ quan hệ làm tân ngữ cho vật -> dùng that/which hoặc lược bỏ (-)." }
+    ]
+  },
+  {
+    "title": "4A. Taking the pain out of the wait (Cloze MCQ)",
+    "description": "Choose the correct options (A-C) to complete the text.",
+    "type": "cloze_mcq",
+    "scoring_mode": "highest",
+    "passage": "Waiting in a queue [1] most people crazy, and that's bad for business. So businesses [2] a lot of effort to solve this.",
+    "questions": [
+      { "num": 1, "options": ["causes", "gets", "drives"], "answer": "drives", "explanation": "Cụm cố định: drive someone crazy (làm ai phát điên)." },
+      { "num": 2, "options": ["make", "do", "have"], "answer": "make", "explanation": "Collocation: make an effort / make a lot of effort (nỗ lực)." }
+    ]
+  },
+  {
+    "title": "1B. Narrative Tenses (Inline Choice)",
+    "description": "Choose the correct words to complete the text.",
+    "type": "inline_choice",
+    "scoring_mode": "highest",
+    "passage": "My parents gave it to me the year after I [1] to walk.",
+    "questions": [
+      { "num": 1, "options": ["was learning", "had learnt"], "answer": "had learnt", "explanation": "Hành động xảy ra trước một mốc trong quá khứ -> dùng Quá khứ hoàn thành." }
     ]
   }
 ]`;
