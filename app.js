@@ -1133,6 +1133,7 @@ async function markCardStatus(newStatus) {
     });
     v.status = newStatus;
     broadcastRealtimeUpdate('STATUS_CHANGED');
+    if (typeof recordStudyActivity === 'function') recordStudyActivity();
     await loadStats();
     nextFlashcard();
   } catch (e) {
@@ -1154,6 +1155,7 @@ async function cycleVocabStatus(id, currentStatus) {
       body: JSON.stringify({ status: newStatus }),
     });
     broadcastRealtimeUpdate('STATUS_CHANGED');
+    if (typeof recordStudyActivity === 'function') recordStudyActivity();
     await selectSession(state.currentSessionId);
   } catch (e) {
     alert('Lỗi cập nhật: ' + e.message);
@@ -1161,6 +1163,7 @@ async function cycleVocabStatus(id, currentStatus) {
 }
 
 function updateHomeStatusPills() {
+  if (typeof renderStudyStreakUI === 'function') renderStudyStreakUI();
   if (el.homeGreetingTitle) {
     el.homeGreetingTitle.textContent = state.user && state.user.name
       ? `Xin chào, ${state.user.name}!`
@@ -3393,13 +3396,18 @@ el.btnOAuthSettings?.addEventListener('click', () => {
 });
 
 el.btnLogout?.addEventListener('click', () => {
-  if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Google?')) {
-    setUserSession(null);
-    if (window.google && window.google.accounts && window.google.accounts.id) {
-      google.accounts.id.disableAutoSelect();
+  showDangerConfirmModal({
+    title: 'Bạn có muốn đăng xuất?',
+    message: 'Bạn sẽ đăng xuất khỏi tài khoản Google trên thiết bị này. Dữ liệu đã đồng bộ lên đám mây vẫn được giữ nguyên an toàn.',
+    confirmLabel: 'Đăng xuất',
+    onConfirm: () => {
+      setUserSession(null);
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user: null });
     }
-    broadcastRealtimeUpdate('AUTH_STATE_CHANGED', { user: null });
-  }
+  });
 });
 
 // ==========================================================================
@@ -5386,6 +5394,62 @@ function renderExerciseList() {
   });
 }
 
+// ---- EXERCISE DRAFT AUTO-SAVE ENGINE ----
+function getExerciseDraftKey(exId) {
+  const email = (state.user && state.user.email ? state.user.email : 'guest').toLowerCase();
+  return `enotes_ex_draft_${exId}_${email}`;
+}
+
+function saveExerciseDraft(exId, answers) {
+  if (!exId) return;
+  try {
+    const clean = {};
+    let count = 0;
+    Object.entries(answers || {}).forEach(([k, v]) => {
+      if (String(v || '').trim() !== '') {
+        clean[k] = v;
+        count++;
+      }
+    });
+    const key = getExerciseDraftKey(exId);
+    if (count > 0) {
+      localStorage.setItem(key, JSON.stringify({ answers: clean, updatedAt: Date.now() }));
+    } else {
+      localStorage.removeItem(key);
+    }
+  } catch (e) {}
+}
+
+function loadExerciseDraft(exId) {
+  if (!exId) return null;
+  try {
+    const raw = localStorage.getItem(getExerciseDraftKey(exId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.answers && Object.keys(parsed.answers).length > 0) {
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function clearExerciseDraft(exId) {
+  if (!exId) return;
+  try {
+    localStorage.removeItem(getExerciseDraftKey(exId));
+  } catch (e) {}
+}
+
+function discardCurrentExerciseDraft(exId) {
+  clearExerciseDraft(exId);
+  activeRunnerState.answers = {};
+  activeRunnerState.restoredFromDraft = false;
+  const all = localDb.get('exercises') || [];
+  const ex = all.find(e => String(e.id) === String(exId));
+  if (ex) renderExerciseRunnerView(ex);
+}
+window.discardCurrentExerciseDraft = discardCurrentExerciseDraft;
+
 function openExerciseRunner(exId, reviewAttemptId = null) {
   clearExerciseTimer();
   const all = localDb.get('exercises') || [];
@@ -5417,9 +5481,14 @@ function openExerciseRunner(exId, reviewAttemptId = null) {
     ? Number(ex.time_limit_minutes) * 60
     : 0;
 
+  const savedDraft = !reviewAttempt ? loadExerciseDraft(ex.id) : null;
+
   activeRunnerState = {
     exerciseId: ex.id,
-    answers: reviewAttempt ? { ...(reviewAttempt.answers || {}) } : {},
+    answers: reviewAttempt
+      ? { ...(reviewAttempt.answers || {}) }
+      : (savedDraft ? { ...savedDraft.answers } : {}),
+    restoredFromDraft: !reviewAttempt && !!savedDraft,
     startedAt: Date.now(),
     reviewAttempt: reviewAttempt || null,
     shuffledQuestions: preparedQuestions,
@@ -5454,6 +5523,7 @@ window.openExerciseRunner = openExerciseRunner;
 function selectRunnerAnswer(qNum, value) {
   if (activeRunnerState.reviewAttempt) return; // locked in review mode
   activeRunnerState.answers[String(qNum)] = value;
+  saveExerciseDraft(activeRunnerState.exerciseId, activeRunnerState.answers);
   const all = localDb.get('exercises') || [];
   const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
   if (ex) renderExerciseRunnerView(ex);
@@ -5463,6 +5533,12 @@ window.selectRunnerAnswer = selectRunnerAnswer;
 function updateRunnerTextAnswer(qNum, value) {
   if (activeRunnerState.reviewAttempt) return;
   activeRunnerState.answers[String(qNum)] = value;
+  saveExerciseDraft(activeRunnerState.exerciseId, activeRunnerState.answers);
+  const draftCountEl = document.getElementById('exDraftCountText');
+  if (draftCountEl) {
+    const answered = Object.values(activeRunnerState.answers).filter(v => String(v || '').trim() !== '').length;
+    draftCountEl.textContent = String(answered);
+  }
 }
 window.updateRunnerTextAnswer = updateRunnerTextAnswer;
 
@@ -5693,6 +5769,19 @@ function renderExerciseRunnerView(ex) {
     </div>
   `;
 
+  const answeredCount = Object.values(activeRunnerState.answers || {}).filter(v => String(v || '').trim() !== '').length;
+  const draftBannerHtml = (!isReview && (activeRunnerState.restoredFromDraft || answeredCount > 0))
+    ? `
+      <div class="ex-draft-banner">
+        <span class="ex-draft-banner-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          <span>${activeRunnerState.restoredFromDraft ? 'Đã khôi phục bài làm dở tự động' : 'Đã tự động lưu nháp'} (<strong id="exDraftCountText">${answeredCount}</strong>/${questions.length} câu)</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11.5px;" onclick="discardCurrentExerciseDraft(${ex.id})">Xóa nháp</button>
+      </div>
+    `
+    : '';
+
   el.exerciseRunnerView.innerHTML = `
     <div class="ex-runner-header">
       <div>
@@ -5707,6 +5796,7 @@ function renderExerciseRunnerView(ex) {
       </div>
     </div>
 
+    ${draftBannerHtml}
     ${resultBannerHtml}
     ${bodyHtml}
 
@@ -5790,6 +5880,8 @@ async function submitExerciseAttempt(exId) {
   const myAvatar = state.user ? (state.user.picture || '') : '';
 
   const allAttempts = localDb.get('exercise_attempts') || [];
+  clearExerciseDraft(ex.id);
+  if (typeof recordStudyActivity === 'function') recordStudyActivity();
   const prevCount = allAttempts.filter(
     a => String(a.exercise_id) === String(ex.id) && (a.user_email || '').toLowerCase() === myEmail.toLowerCase()
   ).length;
@@ -6772,6 +6864,89 @@ document.getElementById('btnToggleTheme')?.addEventListener('click', toggleTheme
 document.getElementById('btnToggleThemeMobile')?.addEventListener('click', toggleTheme);
 applyTheme(localStorage.getItem('enotes_theme') === 'dark' ? 'dark' : 'light');
 
+// Daily Study Streak Engine (Local per-user streak tracking)
+// ==========================================================================
+function getLocalYmd(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getStudyStreakKey() {
+  const email = (state.user && state.user.email ? state.user.email : 'guest').toLowerCase();
+  return `enotes_study_streak_${email}`;
+}
+
+function getStudyStreakData() {
+  const today = getLocalYmd(new Date());
+  const yestDate = new Date();
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yesterday = getLocalYmd(yestDate);
+
+  let data = { count: 0, best: 0, lastDate: '' };
+  try {
+    const raw = localStorage.getItem(getStudyStreakKey());
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        data = {
+          count: Number(parsed.count) || 0,
+          best: Number(parsed.best) || 0,
+          lastDate: String(parsed.lastDate || '')
+        };
+      }
+    }
+  } catch (e) {}
+
+  const activeToday = data.lastDate === today;
+  const stillAlive = activeToday || data.lastDate === yesterday;
+  return {
+    count: stillAlive ? data.count : 0,
+    best: data.best,
+    lastDate: data.lastDate,
+    activeToday
+  };
+}
+
+function recordStudyActivity() {
+  const today = getLocalYmd(new Date());
+  const yestDate = new Date();
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yesterday = getLocalYmd(yestDate);
+
+  const cur = getStudyStreakData();
+  if (cur.activeToday) {
+    renderStudyStreakUI();
+    return;
+  }
+
+  const nextCount = cur.lastDate === yesterday ? cur.count + 1 : 1;
+  const nextBest = Math.max(cur.best, nextCount);
+  try {
+    localStorage.setItem(getStudyStreakKey(), JSON.stringify({
+      count: nextCount,
+      best: nextBest,
+      lastDate: today
+    }));
+  } catch (e) {}
+  renderStudyStreakUI();
+}
+
+function renderStudyStreakUI() {
+  const card = document.getElementById('streakBarSidebar');
+  const countEl = document.getElementById('streakCountSidebar');
+  const bestEl = document.getElementById('streakBestSidebar');
+  if (!card || !countEl) return;
+
+  const s = getStudyStreakData();
+  card.classList.toggle('is-active-today', s.activeToday);
+  countEl.textContent = `${s.count} ngày`;
+  if (bestEl) {
+    bestEl.textContent = s.best > s.count ? `(Kỷ lục ${s.best})` : (s.activeToday ? '· Đã học hôm nay' : '');
+  }
+}
+
 // Load Stored User Session
 try {
   const savedUser = localStorage.getItem('enotes_user');
@@ -6782,6 +6957,7 @@ try {
   state.user = null;
 }
 renderAuthState();
+renderStudyStreakUI();
 
 // Try initializing Google SDK & Supabase when ready
 window.addEventListener('load', () => {
