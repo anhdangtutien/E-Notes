@@ -2285,16 +2285,24 @@ function getOrCreateFriendCode(user) {
   return code;
 }
 
-function getFriends() {
-  const raw = localStorage.getItem('enotes_friends');
-  if (!raw) {
-    const defaultFriends = [
-      { id: 'friend_1', name: 'Minh Anh (IELTS 7.5)', email: 'minhanh.ielts@gmail.com', friend_code: 'EN-88F2A1', avatar: '', added_at: '2026-11-20' },
-      { id: 'friend_2', name: 'Quỳnh Trang (TOEIC 850)', email: 'quynhtrang.study@gmail.com', friend_code: 'EN-34C9E0', avatar: '', added_at: '2026-11-22' }
-    ];
-    localStorage.setItem('enotes_friends', JSON.stringify(defaultFriends));
-    return defaultFriends;
+state.incomingRequests = [];
+state.outgoingRequests = [];
+state.acceptedFriends = [];
+
+function renderAvatarHtml(avatar, name) {
+  const initial = (name || 'U').trim().charAt(0).toUpperCase();
+  if (avatar && avatar.startsWith('http')) {
+    return `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(initial)}" class="friend-avatar-img" referrerpolicy="no-referrer" onerror="this.remove();">`;
   }
+  return escapeHtml(initial);
+}
+
+function getFriends() {
+  if (Array.isArray(state.acceptedFriends) && state.acceptedFriends.length > 0) {
+    return state.acceptedFriends;
+  }
+  const raw = localStorage.getItem('enotes_friends_v2');
+  if (!raw) return [];
   try {
     return JSON.parse(raw);
   } catch (e) {
@@ -2303,69 +2311,207 @@ function getFriends() {
 }
 
 function saveFriends(friends) {
-  localStorage.setItem('enotes_friends', JSON.stringify(friends));
+  state.acceptedFriends = friends;
+  localStorage.setItem('enotes_friends_v2', JSON.stringify(friends));
   renderFriendsUI();
-  if (supabaseClient && state.user && state.user.email) {
-    try {
-      const records = friends.map(f => ({
-        id: f.id,
-        user_email: state.user.email,
-        friend_name: f.name,
-        friend_email: f.email,
-        friend_code: f.friend_code,
-        avatar: f.avatar || '',
-        created_at: f.added_at || new Date().toISOString()
-      }));
-      supabaseClient.from('friends').upsert(records).then();
-    } catch (e) {
-      console.warn('Lỗi lưu bạn bè lên Supabase:', e);
-    }
+}
+
+async function upsertMyProfileToSupabase() {
+  if (!supabaseClient || !state.user || !state.user.email) return;
+  try {
+    await supabaseClient.from('users').upsert({
+      email: state.user.email.trim().toLowerCase(),
+      id: state.user.sub || '',
+      name: state.user.name || state.user.email.split('@')[0],
+      avatar: state.user.picture || '',
+      friend_code: getOrCreateFriendCode(state.user),
+      updated_at: new Date().toISOString()
+    });
+  } catch (err) {
+    console.warn('Lỗi lưu hồ sơ users lên Supabase:', err);
   }
 }
 
-function addFriend(query) {
-  const q = (query || '').trim();
-  if (!q) return { success: false, message: 'Vui lòng nhập Mã kết bạn hoặc Email.' };
-
-  const friends = getFriends();
+async function lookupUserProfileOnSupabase(query) {
+  if (!supabaseClient || !query) return null;
+  const q = query.trim();
   const qLower = q.toLowerCase();
+  const qUpper = q.toUpperCase();
+  try {
+    let res = null;
+    if (q.includes('@')) {
+      const { data } = await supabaseClient.from('users').select('*').eq('email', qLower).limit(1);
+      if (data && data.length > 0) res = data[0];
+    } else {
+      const { data } = await supabaseClient.from('users').select('*').eq('friend_code', qUpper).limit(1);
+      if (data && data.length > 0) res = data[0];
+    }
+    return res;
+  } catch (err) {
+    return null;
+  }
+}
 
+async function pullFriendRequestsFromSupabase() {
+  if (!supabaseClient || !state.user || !state.user.email) return;
+  const myEmail = state.user.email.trim().toLowerCase();
+  try {
+    const { data, error } = await supabaseClient
+      .from('friend_requests')
+      .select('*')
+      .or(`from_email.eq.${myEmail},to_email.eq.${myEmail}`);
+    if (error || !Array.isArray(data)) return;
+
+    const incoming = [];
+    const outgoing = [];
+    const accepted = [];
+
+    data.forEach(req => {
+      const fromE = (req.from_email || '').toLowerCase();
+      const toE = (req.to_email || '').toLowerCase();
+      if (req.status === 'pending') {
+        if (toE === myEmail) incoming.push(req);
+        else if (fromE === myEmail) outgoing.push(req);
+      } else if (req.status === 'accepted') {
+        const isSender = fromE === myEmail;
+        accepted.push({
+          id: req.id,
+          name: isSender ? (req.to_name || req.to_email.split('@')[0]) : (req.from_name || req.from_email.split('@')[0]),
+          email: isSender ? req.to_email : req.from_email,
+          friend_code: isSender ? (req.to_code || '') : (req.from_code || ''),
+          avatar: isSender ? (req.to_avatar || '') : (req.from_avatar || ''),
+          added_at: (req.updated_at || req.created_at || '').split('T')[0]
+        });
+      }
+    });
+
+    state.incomingRequests = incoming;
+    state.outgoingRequests = outgoing;
+    state.acceptedFriends = accepted;
+    localStorage.setItem('enotes_friends_v2', JSON.stringify(accepted));
+    renderFriendsUI();
+  } catch (err) {
+    console.warn('Lỗi tải friend_requests:', err);
+  }
+}
+
+async function sendFriendRequest(query) {
+  const q = (query || '').trim();
+  if (!q) return { success: false, message: 'Vui lòng nhập Mã kết bạn hoặc Email Google.' };
+  if (!state.user || !state.user.email) {
+    return { success: false, message: 'Vui lòng đăng nhập Google trước khi gửi lời mời kết bạn.' };
+  }
+  if (!supabaseClient) {
+    return { success: false, message: 'Chưa kết nối Supabase Cloud để gửi lời mời kết bạn.' };
+  }
+
+  const myEmail = state.user.email.trim().toLowerCase();
   const myCode = getOrCreateFriendCode(state.user);
-  const myEmail = state.user ? (state.user.email || '').toLowerCase() : '';
-  if (q.toUpperCase() === myCode || (myEmail && qLower === myEmail)) {
+  if (q.toUpperCase() === myCode || q.toLowerCase() === myEmail) {
     return { success: false, message: 'Bạn không thể tự kết bạn với chính mình.' };
   }
 
-  const existing = friends.find(f =>
-    (f.friend_code && f.friend_code.toUpperCase() === q.toUpperCase()) ||
-    (f.email && f.email.toLowerCase() === qLower)
-  );
-  if (existing) {
-    return { success: false, message: `Người dùng "${existing.name}" đã có trong danh sách bạn bè.` };
+  // Ensure my own profile (with Google avatar!) is synced first
+  await upsertMyProfileToSupabase();
+
+  // Look up target user's real Google profile (Avatar, Name, Email, Code)
+  const targetProfile = await lookupUserProfileOnSupabase(q);
+  let targetEmail = '';
+  let targetName = '';
+  let targetAvatar = '';
+  let targetCode = '';
+
+  if (targetProfile) {
+    targetEmail = (targetProfile.email || '').trim().toLowerCase();
+    targetName = targetProfile.name || targetEmail.split('@')[0];
+    targetAvatar = targetProfile.avatar || '';
+    targetCode = targetProfile.friend_code || '';
+  } else if (q.includes('@')) {
+    targetEmail = q.toLowerCase();
+    targetName = targetEmail.split('@')[0];
+  } else {
+    return {
+      success: false,
+      message: `Không tìm thấy người dùng có mã "${q.toUpperCase()}". Hãy bảo họ đăng nhập Google trên E-Notes trước, hoặc nhập trực tiếp Email Google của họ.`
+    };
   }
 
-  const isCode = q.toUpperCase().startsWith('EN-') || /^[A-Z0-9]{6,8}$/i.test(q);
-  const friendCode = isCode ? q.toUpperCase() : ('EN-' + Math.random().toString(36).substring(2, 8).toUpperCase());
-  const name = isCode ? `Bạn học (${friendCode})` : q.split('@')[0];
-  const email = isCode ? `${friendCode.toLowerCase()}@study.enotes.app` : q;
+  if (targetEmail === myEmail) {
+    return { success: false, message: 'Bạn không thể tự kết bạn với chính mình.' };
+  }
 
-  const newFriend = {
-    id: 'friend_' + Date.now(),
-    name: name,
-    email: email,
-    friend_code: friendCode,
-    avatar: '',
-    added_at: new Date().toISOString().split('T')[0]
+  // Check if already friends or pending
+  if (state.acceptedFriends.some(f => (f.email || '').toLowerCase() === targetEmail)) {
+    return { success: false, message: `Bạn và "${targetName}" đã là bạn bè rồi.` };
+  }
+  if (state.outgoingRequests.some(r => (r.to_email || '').toLowerCase() === targetEmail)) {
+    return { success: false, message: `Bạn đã gửi lời mời kết bạn cho "${targetName}" rồi, đang chờ họ chấp nhận.` };
+  }
+  if (state.incomingRequests.some(r => (r.from_email || '').toLowerCase() === targetEmail)) {
+    return { success: false, message: `"${targetName}" đã gửi lời mời cho bạn rồi — hãy bấm nút ✓ Chấp nhận ngay bên dưới!` };
+  }
+
+  const pairKey = [myEmail, targetEmail].sort().join('__');
+  const reqRecord = {
+    id: 'fr_' + pairKey,
+    from_email: myEmail,
+    from_name: state.user.name || myEmail.split('@')[0],
+    from_avatar: state.user.picture || '',
+    from_code: myCode,
+    to_email: targetEmail,
+    to_name: targetName,
+    to_avatar: targetAvatar,
+    to_code: targetCode,
+    status: 'pending',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
   };
 
-  friends.unshift(newFriend);
-  saveFriends(friends);
-  return { success: true, friend: newFriend };
+  const { error } = await supabaseClient.from('friend_requests').upsert(reqRecord);
+  if (error) {
+    return { success: false, message: 'Lỗi gửi lời mời (hãy đảm bảo đã chạy file supabase_update.sql mới nhất): ' + error.message };
+  }
+
+  await pullFriendRequestsFromSupabase();
+  return { success: true, message: `⏳ Đã gửi lời mời kết bạn tới "${targetName}" (${targetEmail}) — chờ họ bấm Chấp nhận!` };
 }
 
-function removeFriend(friendId) {
-  const friends = getFriends().filter(f => f.id !== friendId);
-  saveFriends(friends);
+async function acceptFriendRequest(reqId) {
+  if (!supabaseClient || !state.user) return;
+  await upsertMyProfileToSupabase();
+  const { error } = await supabaseClient
+    .from('friend_requests')
+    .update({
+      status: 'accepted',
+      to_name: state.user.name || state.user.email.split('@')[0],
+      to_avatar: state.user.picture || '',
+      to_code: getOrCreateFriendCode(state.user),
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', reqId);
+  if (error) {
+    alert('Lỗi chấp nhận lời mời: ' + error.message);
+    return;
+  }
+  await pullFriendRequestsFromSupabase();
+}
+window.acceptFriendRequest = acceptFriendRequest;
+
+async function rejectOrCancelFriendRequest(reqId) {
+  if (!supabaseClient) return;
+  await supabaseClient.from('friend_requests').delete().eq('id', reqId);
+  await pullFriendRequestsFromSupabase();
+}
+window.rejectOrCancelFriendRequest = rejectOrCancelFriendRequest;
+
+async function removeFriend(friendId) {
+  if (supabaseClient) {
+    await supabaseClient.from('friend_requests').delete().eq('id', friendId);
+    await pullFriendRequestsFromSupabase();
+  } else {
+    const friends = getFriends().filter(f => f.id !== friendId);
+    saveFriends(friends);
+  }
 }
 
 function renderFriendsUI() {
@@ -2374,35 +2520,101 @@ function renderFriendsUI() {
   if (el.modalMyCodeVal) el.modalMyCodeVal.textContent = myCode;
 
   const friends = getFriends();
-  if (el.friendsBadgeCount) el.friendsBadgeCount.textContent = friends.length;
+  const incoming = state.incomingRequests || [];
+  const outgoing = state.outgoingRequests || [];
+
+  if (el.friendsBadgeCount) {
+    if (incoming.length > 0) {
+      el.friendsBadgeCount.textContent = `+${incoming.length}`;
+      el.friendsBadgeCount.classList.add('has-pending');
+    } else {
+      el.friendsBadgeCount.textContent = friends.length;
+      el.friendsBadgeCount.classList.remove('has-pending');
+    }
+  }
   if (el.friendsCountModal) el.friendsCountModal.textContent = friends.length;
 
+  // Render Incoming Requests (Must Accept)
+  const incSec = document.getElementById('incomingRequestsSection');
+  const incList = document.getElementById('incomingRequestsList');
+  const incCount = document.getElementById('incomingRequestsCount');
+  if (incSec && incList) {
+    if (incoming.length > 0) {
+      incSec.style.display = 'block';
+      if (incCount) incCount.textContent = incoming.length;
+      incList.innerHTML = incoming.map(r => `
+        <li class="friend-item">
+          <div class="friend-info">
+            <div class="friend-avatar">${renderAvatarHtml(r.from_avatar, r.from_name || r.from_email)}</div>
+            <div class="friend-details">
+              <span class="friend-name">${escapeHtml(r.from_name || r.from_email)}</span>
+              <span class="friend-meta">${escapeHtml(r.from_code ? r.from_code + ' • ' : '')}${escapeHtml(r.from_email)}</span>
+            </div>
+          </div>
+          <div class="friend-actions">
+            <button type="button" class="btn-accept-req" onclick="acceptFriendRequest('${escapeJsString(r.id)}')">✓ Chấp nhận</button>
+            <button type="button" class="btn-reject-req" onclick="rejectOrCancelFriendRequest('${escapeJsString(r.id)}')">Từ chối</button>
+          </div>
+        </li>
+      `).join('');
+    } else {
+      incSec.style.display = 'none';
+    }
+  }
+
+  // Render Outgoing Pending Requests
+  const outSec = document.getElementById('outgoingRequestsSection');
+  const outList = document.getElementById('outgoingRequestsList');
+  const outCount = document.getElementById('outgoingRequestsCount');
+  if (outSec && outList) {
+    if (outgoing.length > 0) {
+      outSec.style.display = 'block';
+      if (outCount) outCount.textContent = outgoing.length;
+      outList.innerHTML = outgoing.map(r => `
+        <li class="friend-item">
+          <div class="friend-info">
+            <div class="friend-avatar">${renderAvatarHtml(r.to_avatar, r.to_name || r.to_email)}</div>
+            <div class="friend-details">
+              <span class="friend-name">${escapeHtml(r.to_name || r.to_email)}</span>
+              <span class="friend-meta">⏳ Đang chờ chấp nhận • ${escapeHtml(r.to_email)}</span>
+            </div>
+          </div>
+          <div class="friend-actions">
+            <button type="button" class="btn-reject-req" onclick="rejectOrCancelFriendRequest('${escapeJsString(r.id)}')">Hủy</button>
+          </div>
+        </li>
+      `).join('');
+    } else {
+      outSec.style.display = 'none';
+    }
+  }
+
+  // Render Accepted Friends
   if (el.friendsUlList) {
     el.friendsUlList.innerHTML = '';
     if (friends.length === 0) {
       el.friendsUlList.innerHTML = `
-        <li style="text-align: center; padding: 24px 0; color: var(--text-muted); font-size: 12px;">
-          Chưa có bạn bè nào. Nhập Mã kết bạn hoặc Email phía trên để thêm bạn cùng học!
+        <li style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 12px;">
+          Chưa có bạn bè nào. Nhập Email Google hoặc Mã kết bạn ở trên để gửi lời mời!
         </li>
       `;
     } else {
       friends.forEach(f => {
         const li = document.createElement('li');
         li.className = 'friend-item';
-        const initial = (f.name || 'U').charAt(0).toUpperCase();
         li.innerHTML = `
           <div class="friend-info">
-            <div class="friend-avatar">${escapeHtml(initial)}</div>
+            <div class="friend-avatar">${renderAvatarHtml(f.avatar, f.name || f.email)}</div>
             <div class="friend-details">
               <span class="friend-name">${escapeHtml(f.name)}</span>
-              <span class="friend-meta">${escapeHtml(f.friend_code || '')} • ${escapeHtml(f.email || '')}</span>
+              <span class="friend-meta">${escapeHtml(f.friend_code ? f.friend_code + ' • ' : '')}${escapeHtml(f.email || '')}</span>
             </div>
           </div>
           <div class="friend-actions">
-            <button type="button" class="btn btn-secondary btn-sm btn-invite-sp" data-friend-id="${f.id}" title="Mời vào buổi học đang mở">
-              + Mời học
+            <button type="button" class="btn btn-secondary btn-sm btn-invite-sp" data-friend-id="${escapeHtml(f.id)}" title="Mời vào lớp học hiện tại">
+              + Mời vào lớp
             </button>
-            <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost btn-remove-friend" data-friend-id="${f.id}" title="Hủy kết bạn">
+            <button type="button" class="btn btn-secondary btn-sm btn-danger-ghost btn-remove-friend" data-friend-id="${escapeHtml(f.id)}" title="Hủy kết bạn">
               &times;
             </button>
           </div>
@@ -2413,21 +2625,24 @@ function renderFriendsUI() {
       el.friendsUlList.querySelectorAll('.btn-remove-friend').forEach(btn => {
         btn.onclick = () => {
           const fid = btn.getAttribute('data-friend-id');
-          if (confirm('Bạn có chắc muốn xóa người bạn này khỏi danh sách?')) {
+          if (confirm('Bạn có chắc muốn hủy kết bạn với người này?')) {
             removeFriend(fid);
           }
         };
       });
 
       el.friendsUlList.querySelectorAll('.btn-invite-sp').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const fid = btn.getAttribute('data-friend-id');
           const friend = getFriends().find(f => f.id === fid);
-          if (friend && state.currentDetail && state.currentDetail.session) {
-            addParticipantToSession(state.currentDetail.session.id, friend);
+          const activeCls = getActiveClassroom();
+          if (friend && activeCls) {
             closeModal(el.modalFriends);
+            openClassMembersModal();
+            if (el.inputClassMemberEmail) el.inputClassMemberEmail.value = friend.email || '';
+            if (el.inputClassMemberName) el.inputClassMemberName.value = friend.name || '';
           } else {
-            alert('Vui lòng mở một buổi học trước khi mời bạn bè.');
+            alert('Vui lòng tạo hoặc chọn một lớp học trước khi mời bạn bè.');
           }
         };
       });
@@ -2737,12 +2952,21 @@ el.btnModalCopyCode?.addEventListener('click', () => {
 el.btnOpenFriends?.addEventListener('click', () => {
   renderFriendsUI();
   openModal(el.modalFriends);
+  pullFriendRequestsFromSupabase();
 });
 
-el.btnAddFriendSubmit?.addEventListener('click', () => {
+el.btnAddFriendSubmit?.addEventListener('click', async () => {
   const q = el.inputAddFriend ? el.inputAddFriend.value.trim() : '';
   const notice = el.addFriendNotice;
-  const res = addFriend(q);
+  if (el.btnAddFriendSubmit) {
+    el.btnAddFriendSubmit.disabled = true;
+    el.btnAddFriendSubmit.textContent = 'Đang gửi...';
+  }
+  const res = await sendFriendRequest(q);
+  if (el.btnAddFriendSubmit) {
+    el.btnAddFriendSubmit.disabled = false;
+    el.btnAddFriendSubmit.textContent = '+ Gửi lời mời';
+  }
   if (!res.success) {
     if (notice) {
       notice.style.display = 'block';
@@ -2753,12 +2977,12 @@ el.btnAddFriendSubmit?.addEventListener('click', () => {
     if (notice) {
       notice.style.display = 'block';
       notice.style.color = '#065F46';
-      notice.textContent = `✓ Đã kết bạn thành công với "${res.friend.name}"!`;
+      notice.textContent = res.message;
     }
     if (el.inputAddFriend) el.inputAddFriend.value = '';
     setTimeout(() => {
       if (notice) notice.style.display = 'none';
-    }, 4000);
+    }, 5000);
   }
 });
 
@@ -3098,8 +3322,10 @@ async function initSupabase() {
     }
     updateSupabaseUI('connected', url);
 
-    // Pull latest cloud classrooms/sessions/vocab/grammar immediately for logged-in user
+    // Upsert my Google profile (avatar, name, friend_code) & pull latest cloud data
+    await upsertMyProfileToSupabase();
     await pullCloudDataForCurrentUser(true);
+    await pullFriendRequestsFromSupabase();
 
     // Subscribe to realtime database changes across all tables
     try {
@@ -3108,6 +3334,7 @@ async function initSupabase() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'vocabularies' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'grammars' }, scheduleRealtimePull)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, () => pullFriendRequestsFromSupabase())
         .subscribe();
     } catch (subErr) {
       console.warn('Realtime subscription not active:', subErr);
@@ -3118,6 +3345,7 @@ async function initSupabase() {
       cloudSyncInterval = setInterval(() => {
         if (document.visibilityState === 'visible' && state.user && state.user.email) {
           pullCloudDataForCurrentUser(true);
+          pullFriendRequestsFromSupabase();
         }
       }, 8000);
     }
@@ -3702,7 +3930,7 @@ function renderClassMembersList(cls) {
     const meta = getRoleBadgeMeta(m.role);
     const initial = (m.name || m.email || 'U').trim().charAt(0).toUpperCase();
     const avatarHtml = m.avatar
-      ? `<img src="${escapeHtml(m.avatar)}" alt="${escapeHtml(m.name)}">`
+      ? `<img src="${escapeHtml(m.avatar)}" alt="${escapeHtml(m.name)}" referrerpolicy="no-referrer">`
       : initial;
 
     let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.label}</span>`;
@@ -3789,10 +4017,16 @@ async function addClassMember() {
     return;
   }
 
+  // Auto-fetch real Google avatar & name from Supabase users table or accepted friends
+  const matchedFriend = getFriends().find(f => (f.email || '').toLowerCase() === email);
+  const cloudProfile = await lookupUserProfileOnSupabase(email);
+  const resolvedName = customName || (cloudProfile && cloudProfile.name) || (matchedFriend && matchedFriend.name) || email.split('@')[0];
+  const resolvedAvatar = (cloudProfile && cloudProfile.avatar) || (matchedFriend && matchedFriend.avatar) || '';
+
   cls.members.push({
     email,
-    name: customName || email.split('@')[0],
-    avatar: '',
+    name: resolvedName,
+    avatar: resolvedAvatar,
     role: assignedRole,
     joined_at: new Date().toISOString().split('T')[0]
   });

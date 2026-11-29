@@ -2807,3 +2807,62 @@ body.role-teacher-only .principal-only {
   font-weight: 700;
   flex-shrink: 0;
 }
+
+/* Friend Requests (Accept / Reject) & Avatar Polish */
+.friend-req-section {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+}
+
+#outgoingRequestsSection {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.friend-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.btn-accept-req {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: none;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-accept-req:hover {
+  background: #059669;
+}
+
+.btn-reject-req {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-reject-req:hover {
+  background: #fee2e2;
+}
+
+.friends-count-badge.has-pending {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}

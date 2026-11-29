@@ -67,7 +67,33 @@ create table if not exists public.grammars (
   created_at text
 );
 
--- 4. BẢNG BẠN BÈ & KẾT BẠN (FRIENDS)
+-- 4. BẢNG HỒ SƠ NGƯỜI DÙNG GOOGLE (USERS — LƯU AVATAR, TÊN, MÃ KẾT BẠN)
+create table if not exists public.users (
+  email text primary key,
+  id text,
+  name text not null,
+  avatar text,
+  friend_code text,
+  updated_at text
+);
+
+-- 5. BẢNG LỜI MỜI KẾT BẠN & DUYỆT KẾT BẠN (FRIEND REQUESTS: pending / accepted / rejected)
+create table if not exists public.friend_requests (
+  id text primary key,
+  from_email text not null,
+  from_name text,
+  from_avatar text,
+  from_code text,
+  to_email text not null,
+  to_name text,
+  to_avatar text,
+  to_code text,
+  status text default 'pending',
+  created_at text,
+  updated_at text
+);
+
+-- 6. BẢNG BẠN BÈ CŨ (FRIENDS — GIỮ TƯƠNG THÍCH)
 create table if not exists public.friends (
   id text primary key,
   user_email text not null,
@@ -84,18 +110,24 @@ set structure = replace(structure, ' | ', E'\n')
 where structure like '%|%';
 
 -- 6. PHÂN QUYỀN TRUY CẬP (ROW LEVEL SECURITY & POLICIES)
+alter table public.users enable row level security;
+alter table public.friend_requests enable row level security;
 alter table public.classrooms enable row level security;
 alter table public.sessions enable row level security;
 alter table public.vocabularies enable row level security;
 alter table public.grammars enable row level security;
 alter table public.friends enable row level security;
 
+drop policy if exists "Anon all users" on public.users;
+drop policy if exists "Anon all friend_requests" on public.friend_requests;
 drop policy if exists "Anon all classrooms" on public.classrooms;
 drop policy if exists "Anon all sessions" on public.sessions;
 drop policy if exists "Anon all vocabularies" on public.vocabularies;
 drop policy if exists "Anon all grammars" on public.grammars;
 drop policy if exists "Anon all friends" on public.friends;
 
+create policy "Anon all users" on public.users for all using (true) with check (true);
+create policy "Anon all friend_requests" on public.friend_requests for all using (true) with check (true);
 create policy "Anon all classrooms" on public.classrooms for all using (true) with check (true);
 create policy "Anon all sessions" on public.sessions for all using (true) with check (true);
 create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
@@ -103,6 +135,8 @@ create policy "Anon all grammars" on public.grammars for all using (true) with c
 create policy "Anon all friends" on public.friends for all using (true) with check (true);
 
 -- 7. BẬT ĐỒNG BỘ REALTIME TỨC THÌ GIỮA CÁC THIẾT BỊ & TÀI KHOẢN
+do $$ begin alter publication supabase_realtime add table public.users; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.friend_requests; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.classrooms; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.sessions; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.vocabularies; exception when duplicate_object then null; end $$;

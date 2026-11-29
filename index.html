@@ -57,7 +57,7 @@
           <div class="auth-logged-in" id="authLoggedIn" style="display: none;">
             <div class="user-card">
               <div class="user-avatar-wrap">
-                <img id="userAvatarImg" class="user-avatar-img" src="" alt="Avatar" style="display: none;">
+                <img id="userAvatarImg" class="user-avatar-img" src="" alt="Avatar" referrerpolicy="no-referrer" style="display: none;">
                 <div id="userAvatarFallback" class="user-avatar-fallback">U</div>
               </div>
               <div class="user-info">
@@ -736,21 +736,37 @@
 
         <!-- Add Friend Form -->
         <div class="add-friend-section">
-          <label class="form-label" style="font-weight: 600;">Kết bạn mới</label>
+          <label class="form-label" style="font-weight: 600;">Gửi lời mời kết bạn</label>
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="inputAddFriend" class="form-input" placeholder="Nhập Mã kết bạn (VD: EN-7B92A4) hoặc Email..." style="flex: 1; font-size: 13px;">
+            <input type="text" id="inputAddFriend" class="form-input" placeholder="Nhập Mã kết bạn (VD: EN-7B92A4) hoặc Email Google..." style="flex: 1; font-size: 13px;">
             <button type="button" class="btn btn-primary" id="btnAddFriendSubmit" style="white-space: nowrap;">
-              + Kết bạn
+              + Gửi lời mời
             </button>
           </div>
-          <div id="addFriendNotice" style="font-size: 11px; margin-top: 6px; display: none;"></div>
+          <div id="addFriendNotice" style="font-size: 12px; margin-top: 6px; display: none;"></div>
         </div>
 
-        <!-- Friends List -->
+        <!-- Incoming Friend Requests (Must Accept!) -->
+        <div class="friend-req-section" id="incomingRequestsSection" style="display: none;">
+          <div class="friends-list-title" style="color: #b45309;">
+            <span>🔔 Lời mời chờ bạn chấp nhận (<strong id="incomingRequestsCount">0</strong>)</span>
+          </div>
+          <ul class="friends-list" id="incomingRequestsList"></ul>
+        </div>
+
+        <!-- Outgoing Pending Requests -->
+        <div class="friend-req-section" id="outgoingRequestsSection" style="display: none;">
+          <div class="friends-list-title" style="color: var(--text-secondary);">
+            <span>⏳ Lời mời đã gửi (<strong id="outgoingRequestsCount">0</strong>)</span>
+          </div>
+          <ul class="friends-list" id="outgoingRequestsList"></ul>
+        </div>
+
+        <!-- Accepted Friends List -->
         <div class="friends-list-container">
           <div class="friends-list-title">
             <span>Bạn bè cùng học (<strong id="friendsCountModal">0</strong>)</span>
-            <span style="font-size: 11px; color: var(--text-muted);">Tự động đồng bộ</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Chỉ hiển thị khi đã chấp nhận</span>
           </div>
           <ul class="friends-list" id="friendsUlList">
             <!-- Rendered by JS -->
