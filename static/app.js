@@ -832,7 +832,11 @@ function renderSessionDetail(detail) {
   renderVocabList(vocabularies);
   renderGrammarList(grammars);
   if (typeof renderExerciseList === 'function') {
-    closeExerciseRunner();
+    const activeExId = typeof activeRunnerState !== 'undefined' ? activeRunnerState.exerciseId : null;
+    const activeExStillInSession = activeExId && getSessionExercises(session.id).some(e => String(e.id) === String(activeExId));
+    if (!activeExStillInSession) {
+      closeExerciseRunner();
+    }
     renderExerciseList();
   }
   renderFlashcardView(vocabularies);
