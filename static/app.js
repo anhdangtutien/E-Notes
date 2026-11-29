@@ -193,6 +193,7 @@ function handleLocalApi(path, options = {}) {
       example_vi: body.example_vi || null,
       status: body.status || 'learning',
       notes: body.notes || null,
+      word_forms: Array.isArray(body.word_forms) ? body.word_forms : [],
       created_at: now,
     };
     list.push(newVocab);
@@ -785,10 +786,71 @@ function renderVocabList(vocabularies) {
           <span class="vocab-notes">Lưu ý: ${escapeHtml(v.notes)}</span>
         </div>
       ` : ''}
+      ${renderVocabWordFormsHtml(v)}
     `;
     el.vocabList.appendChild(card);
   });
 }
+
+function getWfPosClass(pos) {
+  const p = (pos || '').toLowerCase();
+  if (p.startsWith('n')) return 'wf-pos-noun';
+  if (p.startsWith('v')) return 'wf-pos-verb';
+  if (p.startsWith('adj')) return 'wf-pos-adj';
+  if (p.startsWith('adv')) return 'wf-pos-adv';
+  return 'wf-pos-other';
+}
+
+function renderVocabWordFormsHtml(v) {
+  const forms = Array.isArray(v.word_forms) ? v.word_forms : [];
+  if (forms.length === 0) {
+    return `
+      <div class="vocab-wf-section">
+        <button type="button" class="vocab-wf-enrich-btn" onclick="enrichExistingVocabWordForms(${v.id}, '${escapeJsString(v.word)}', this)">
+          ✨ Tự động tìm Word Forms
+        </button>
+      </div>
+    `;
+  }
+
+  const posSummary = [...new Set(forms.map(f => f.pos).filter(Boolean))].join(' · ');
+  const rowsHtml = forms.map(f => `
+    <div class="vocab-wf-row">
+      <span class="wf-pos-badge ${getWfPosClass(f.pos)}">${escapeHtml(f.pos || 'other')}</span>
+      <span class="wf-word-text">${escapeHtml(f.word)}</span>
+      <button type="button" class="audio-btn" title="Nghe phát âm" onclick="speakWord('${escapeJsString(f.word)}')" style="width: 24px; height: 24px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+      </button>
+      <span class="wf-meaning-text">${escapeHtml(f.meaning || '')}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="vocab-wf-section">
+      <button type="button" class="vocab-wf-tab-btn" id="wfTabBtn-${v.id}" onclick="toggleVocabWordForms(${v.id})">
+        <span>🧩 Word Forms (${forms.length})</span>
+        ${posSummary ? `<span style="opacity: 0.78; font-size: 11px; font-weight: 500;">${escapeHtml(posSummary)}</span>` : ''}
+        <span class="wf-chevron">▾</span>
+      </button>
+      <div class="vocab-wf-panel" id="wfPanel-${v.id}">
+        <div class="vocab-wf-grid">${rowsHtml}</div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleVocabWordForms(vocabId) {
+  const btn = document.getElementById(`wfTabBtn-${vocabId}`);
+  const panel = document.getElementById(`wfPanel-${vocabId}`);
+  if (!btn || !panel) return;
+  const open = !panel.classList.contains('is-open');
+  panel.classList.toggle('is-open', open);
+  btn.classList.toggle('is-open', open);
+}
+window.toggleVocabWordForms = toggleVocabWordForms;
 
 // Format grammar structure to break lines cleanly instead of using pipe "|"
 function formatGrammarText(text) {
@@ -1234,6 +1296,7 @@ function openVocabModal(id = null) {
     document.getElementById('vocabFormExampleVi').value = v.example_vi || '';
     document.getElementById('vocabFormStatus').value = v.status || 'learning';
     document.getElementById('vocabFormNotes').value = v.notes || '';
+    renderWordFormsEditor(Array.isArray(v.word_forms) ? v.word_forms : []);
   } else {
     document.getElementById('modalVocabTitle').textContent = 'Thêm từ vựng mới';
     document.getElementById('vocabFormId').value = '';
@@ -1245,6 +1308,7 @@ function openVocabModal(id = null) {
     document.getElementById('vocabFormExampleVi').value = '';
     document.getElementById('vocabFormStatus').value = 'learning';
     document.getElementById('vocabFormNotes').value = '';
+    renderWordFormsEditor([]);
   }
   openModal(el.modalVocab);
 }
@@ -1273,7 +1337,15 @@ async function lookupWordApi(word) {
       .then(res => res.ok ? res.json() : null)
       .catch(() => null);
 
-    const [dictData, transData] = await Promise.all([dictPromise, transPromise]);
+    const [dictData, transData, autoForms] = await Promise.all([
+      dictPromise,
+      transPromise,
+      fetchWordForms(cleanWord).catch(() => [])
+    ]);
+
+    if (autoForms && autoForms.length > 0) {
+      renderWordFormsEditor(autoForms);
+    }
 
     let found = false;
 
@@ -1378,6 +1450,248 @@ async function deleteVocab(id) {
   }
 }
 
+// ==========================================================================
+// Word Forms Lookup & Editor Engine (Noun / Verb / Adjective / Adverb)
+// ==========================================================================
+
+function extractWordStem(word) {
+  let w = (word || '').trim().toLowerCase().replace(/[^a-z]/g, '');
+  if (w.length <= 4) return w;
+
+  // Normalize common British/American spellings for broader match
+  if (w.endsWith('our')) w = w.slice(0, -3) + 'or';
+  if (w.endsWith('oural')) w = w.slice(0, -5) + 'oral';
+  if (w.endsWith('ise')) w = w.slice(0, -3) + 'ize';
+
+  const suffixes = [
+    'ational', 'tional', 'ization', 'isation', 'fulness', 'ousness', 'iveness',
+    'ability', 'ibility', 'ically', 'ously', 'ively', 'fully', 'lessly',
+    'ation', 'ition', 'sion', 'tion', 'ment', 'ness', 'ance', 'ence',
+    'able', 'ible', 'ical', 'ious', 'eous', 'less', 'ship', 'hood',
+    'ize', 'ise', 'ify', 'ate', 'ful', 'ous', 'ive', 'ist', 'ism',
+    'ity', 'ing', 'ary', 'ory', 'al', 'ly', 'ed', 'er', 'or', 'ic', 'y', 'e'
+  ];
+
+  for (const suf of suffixes) {
+    if (w.endsWith(suf) && w.length - suf.length >= 4) {
+      let stem = w.slice(0, -suf.length);
+      // Handle doubled final consonant (e.g. 'stopping' -> 'stop')
+      if (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        stem = stem.slice(0, -1);
+      }
+      return stem;
+    }
+  }
+  return w.slice(0, Math.max(4, w.length - 1));
+}
+
+async function fetchWordForms(rawWord) {
+  const clean = (rawWord || '').trim().toLowerCase();
+  if (!clean || clean.includes(' ') || !/^[a-z-]+$/.test(clean)) {
+    return [];
+  }
+
+  const stem = extractWordStem(clean);
+  if (stem.length < 3) return [];
+
+  try {
+    const res = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(stem)}*&md=dpf&max=45`);
+    if (!res.ok) return [];
+    const items = await res.json();
+    if (!Array.isArray(items) || items.length === 0) return [];
+
+    const posMap = { n: 'noun', v: 'verb', adj: 'adj', adv: 'adv' };
+    const candidatesByPos = { noun: [], verb: [], adj: [], adv: [] };
+
+    items.forEach(item => {
+      const w = (item.word || '').toLowerCase();
+      if (!w || w.includes(' ') || w.includes('-') || w.length < stem.length) return;
+      // Must share root stem closely
+      if (!w.startsWith(stem)) return;
+
+      const tags = item.tags || [];
+      const freqTag = tags.find(t => t.startsWith('f:'));
+      const freq = freqTag ? parseFloat(freqTag.slice(2)) : 0;
+
+      // Skip ultra-rare archaic words unless it's the input word itself
+      if (freq < 0.15 && w !== clean) return;
+
+      const rawDef = (item.defs && item.defs[0]) ? item.defs[0].split('\t').slice(1).join(' ').trim() : '';
+      const shortDef = rawDef.replace(/^\([^)]+\)\s*/, '').split(';')[0].trim();
+
+      tags.forEach(t => {
+        const mapped = posMap[t];
+        if (!mapped) return;
+        // Avoid duplicate word within the same POS
+        if (!candidatesByPos[mapped].some(c => c.word === w)) {
+          candidatesByPos[mapped].push({
+            word: w,
+            pos: mapped,
+            freq,
+            defEn: shortDef
+          });
+        }
+      });
+    });
+
+    // Pick top 1-2 most frequent forms per POS (max 6 total)
+    const selected = [];
+    const seenWordPos = new Set();
+    ['noun', 'verb', 'adj', 'adv'].forEach(pos => {
+      const list = candidatesByPos[pos].sort((a, b) => b.freq - a.freq);
+      let taken = 0;
+      for (const c of list) {
+        if (taken >= 2 || selected.length >= 6) break;
+        // Skip trivial plural / -ing if we already have a strong form in this POS
+        if (taken >= 1 && (c.word.endsWith('s') || c.word.endsWith('ing') || c.word.endsWith('ed'))) continue;
+        const key = `${c.word}|${c.pos}`;
+        if (!seenWordPos.has(key)) {
+          seenWordPos.add(key);
+          selected.push(c);
+          taken++;
+        }
+      }
+    });
+
+    if (selected.length === 0) return [];
+
+    // Translate meanings to Vietnamese in parallel (best-effort)
+    const translated = await Promise.all(selected.map(async (item) => {
+      let meaningVi = item.defEn || '';
+      try {
+        const q = item.word;
+        const tRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en|vi`);
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          if (tData?.responseData?.translatedText) {
+            meaningVi = tData.responseData.translatedText;
+          }
+        }
+      } catch (e) {}
+      return {
+        word: item.word,
+        pos: item.pos,
+        meaning: meaningVi
+      };
+    }));
+
+    return translated;
+  } catch (err) {
+    console.warn('Lỗi tra cứu Word Forms:', err);
+    return [];
+  }
+}
+
+function renderWordFormsEditor(forms = []) {
+  const container = document.getElementById('vocabWordFormsEditor');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!forms || forms.length === 0) {
+    container.innerHTML = `<div style="font-size: 11.5px; color: var(--text-muted); padding: 4px 2px;">Chưa có Word Forms. Bấm <strong>✨ Tự tìm Word Forms</strong> hoặc hệ thống sẽ tự lấy khi bạn bấm <strong>Tra cứu từ vựng / Lưu</strong>.</div>`;
+    return;
+  }
+
+  forms.forEach(f => appendWordFormEditorRow(f));
+}
+
+function appendWordFormEditorRow(f = { pos: 'noun', word: '', meaning: '' }) {
+  const container = document.getElementById('vocabWordFormsEditor');
+  if (!container) return;
+  // Remove empty placeholder message if present
+  if (container.querySelectorAll('.wf-editor-row').length === 0) {
+    container.innerHTML = '';
+  }
+
+  const row = document.createElement('div');
+  row.className = 'wf-editor-row';
+  row.innerHTML = `
+    <select class="form-select wf-input-pos">
+      <option value="noun" ${f.pos === 'noun' ? 'selected' : ''}>noun</option>
+      <option value="verb" ${f.pos === 'verb' ? 'selected' : ''}>verb</option>
+      <option value="adj" ${f.pos === 'adj' || f.pos === 'adjective' ? 'selected' : ''}>adj</option>
+      <option value="adv" ${f.pos === 'adv' || f.pos === 'adverb' ? 'selected' : ''}>adv</option>
+    </select>
+    <input type="text" class="form-input wf-input-word" placeholder="Từ..." value="${escapeHtml(f.word || '')}" style="flex: 1;">
+    <input type="text" class="form-input wf-input-meaning" placeholder="Nghĩa tiếng Việt..." value="${escapeHtml(f.meaning || '')}" style="flex: 1.4;">
+    <button type="button" class="wf-editor-del" title="Xóa dòng">&times;</button>
+  `;
+  row.querySelector('.wf-editor-del').onclick = () => {
+    row.remove();
+    if (container.querySelectorAll('.wf-editor-row').length === 0) {
+      renderWordFormsEditor([]);
+    }
+  };
+  container.appendChild(row);
+}
+
+function collectWordFormsFromEditor() {
+  const container = document.getElementById('vocabWordFormsEditor');
+  if (!container) return [];
+  const rows = container.querySelectorAll('.wf-editor-row');
+  const result = [];
+  rows.forEach(row => {
+    const pos = row.querySelector('.wf-input-pos')?.value || 'noun';
+    const word = (row.querySelector('.wf-input-word')?.value || '').trim();
+    const meaning = (row.querySelector('.wf-input-meaning')?.value || '').trim();
+    if (word) {
+      result.push({ pos, word, meaning });
+    }
+  });
+  return result;
+}
+
+async function enrichExistingVocabWordForms(vocabId, word, btnEl) {
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = '⏳ Đang tìm Word Forms...';
+  }
+  const forms = await fetchWordForms(word);
+  if (!forms || forms.length === 0) {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = 'Không tìm thấy Word Forms khác';
+    }
+    return;
+  }
+  try {
+    await api(`/api/vocabularies/${vocabId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ word_forms: forms })
+    });
+    broadcastRealtimeUpdate('VOCAB_SAVED');
+    await selectSession(state.currentSessionId);
+    setTimeout(() => toggleVocabWordForms(vocabId), 60);
+  } catch (err) {
+    alert('Lỗi lưu Word Forms: ' + err.message);
+  }
+}
+window.enrichExistingVocabWordForms = enrichExistingVocabWordForms;
+
+document.getElementById('btnAutoWordForms')?.addEventListener('click', async () => {
+  const word = (document.getElementById('vocabFormWord')?.value || '').trim();
+  const statusEl = document.getElementById('wfLookupStatus');
+  if (!word) {
+    alert('Vui lòng nhập từ tiếng Anh ở ô trên trước.');
+    return;
+  }
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.textContent = '⏳ Đang tìm tất cả Word Forms (n, v, adj, adv)...';
+  }
+  const forms = await fetchWordForms(word);
+  if (forms.length > 0) {
+    renderWordFormsEditor(forms);
+    if (statusEl) statusEl.textContent = `✓ Đã tìm thấy ${forms.length} Word Forms cho "${word}".`;
+  } else {
+    if (statusEl) statusEl.textContent = `Không tìm thấy Word Forms tự động cho "${word}". Bạn có thể bấm "+ Thêm" để nhập tay.`;
+  }
+});
+
+document.getElementById('btnAddManualWordForm')?.addEventListener('click', () => {
+  appendWordFormEditorRow({ pos: 'noun', word: '', meaning: '' });
+});
+
 el.btnSubmitVocab.onclick = async (e) => {
   e.preventDefault();
   const id = document.getElementById('vocabFormId').value;
@@ -1400,6 +1714,22 @@ el.btnSubmitVocab.onclick = async (e) => {
     return;
   }
 
+  let wordForms = collectWordFormsFromEditor();
+  // Auto-fetch Word Forms on new single-word creation if editor is empty
+  if (!id && wordForms.length === 0 && /^[a-zA-Z-]+$/.test(word)) {
+    const origLabel = el.btnSubmitVocab.textContent;
+    el.btnSubmitVocab.disabled = true;
+    el.btnSubmitVocab.textContent = '⏳ Đang lấy Word Forms...';
+    try {
+      wordForms = await fetchWordForms(word);
+    } catch (wfErr) {
+      wordForms = [];
+    } finally {
+      el.btnSubmitVocab.disabled = false;
+      el.btnSubmitVocab.textContent = origLabel;
+    }
+  }
+
   const payload = {
     session_id: state.currentSessionId,
     word,
@@ -1410,6 +1740,7 @@ el.btnSubmitVocab.onclick = async (e) => {
     example_vi: document.getElementById('vocabFormExampleVi').value.trim() || null,
     status: document.getElementById('vocabFormStatus').value,
     notes: document.getElementById('vocabFormNotes').value.trim() || null,
+    word_forms: wordForms,
   };
 
   try {

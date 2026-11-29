@@ -49,8 +49,11 @@ create table if not exists public.vocabularies (
   example_vi text,
   status text default 'learning',
   notes text,
+  word_forms jsonb default '[]'::jsonb,
   created_at text
 );
+
+alter table public.vocabularies add column if not exists word_forms jsonb default '[]'::jsonb;
 
 -- 3. BẢNG NGỮ PHÁP (GRAMMARS)
 create table if not exists public.grammars (

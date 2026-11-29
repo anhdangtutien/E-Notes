@@ -533,6 +533,19 @@
             <label class="form-label">Ghi chú / Collocations</label>
             <input type="text" id="vocabFormNotes" class="form-input" placeholder="Đi cùng giới từ gì, bẫy từ vựng...">
           </div>
+
+          <!-- Word Forms Editor Section -->
+          <div class="wf-editor-box">
+            <div class="wf-editor-header">
+              <label class="form-label" style="margin: 0;">🧩 Word Forms (Họ từ: n / v / adj / adv)</label>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAutoWordForms" style="font-size: 11px; height: 26px; padding: 0 8px;">✨ Tự tìm Word Forms</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAddManualWordForm" style="font-size: 11px; height: 26px; padding: 0 8px;">+ Thêm</button>
+              </div>
+            </div>
+            <div id="wfLookupStatus" style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px; display: none;"></div>
+            <div id="vocabWordFormsEditor" class="wf-editor-list"></div>
+          </div>
         </form>
       </div>
       <div class="modal-footer">
