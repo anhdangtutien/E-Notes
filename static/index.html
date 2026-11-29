@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
+  <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
   <link rel="stylesheet" href="/style.css">
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -17,15 +18,24 @@
     <aside class="sidebar" id="appSidebar">
       <div class="sidebar-header">
         <div class="app-branding">
-          <div class="brand-title">
+          <div class="brand-title" id="btnBrandHome" style="cursor: pointer; display: flex; align-items: center; gap: 9px;" title="Về Trang chủ">
+            <img src="/enotes-icon-120x120.png" alt="E-Notes" class="brand-logo-img">
             <span>E-Notes</span>
           </div>
-          <button class="sidebar-close-btn" id="btnSidebarClose" type="button" aria-label="Đóng thanh điều hướng">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <button class="btn-home-nav" id="btnGoHome" type="button" title="Trang chủ">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </button>
+            <button class="sidebar-close-btn" id="btnSidebarClose" type="button" aria-label="Đóng thanh điều hướng">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <!-- Google OAuth Profile / Login Section -->
@@ -276,11 +286,94 @@
         <div id="searchResultsList"></div>
       </div>
 
-      <!-- Empty / Welcome state -->
-      <div id="emptyWelcomeView" class="empty-state">
-        <h3>Chào mừng bạn đến với E-Notes</h3>
-        <p>Chọn một buổi học từ danh sách bên trái hoặc nhấn "Tạo buổi học" để bắt đầu ghi chú từ vựng và ngữ pháp mới.</p>
-        <button id="btnWelcomeNewSession" class="btn btn-primary">Tạo buổi học đầu tiên</button>
+      <!-- Redesigned Homepage / Dashboard -->
+      <div id="emptyWelcomeView" class="home-dashboard">
+        <div class="home-container">
+          <!-- Hero Banner -->
+          <section class="home-hero">
+            <div class="home-hero-top">
+              <img src="/enotes-icon-120x120.png" alt="E-Notes" class="home-hero-icon">
+              <div class="home-hero-copy">
+                <h1 class="home-hero-title" id="homeGreetingTitle">Chào mừng đến với E-Notes</h1>
+                <p class="home-hero-subtitle">
+                  Không gian sổ tay học tiếng Anh tinh gọn — Lưu trữ từ vựng, ngữ pháp, luyện Flashcard và đồng bộ tự động theo tài khoản Google.
+                </p>
+              </div>
+            </div>
+            <div class="home-hero-pills">
+              <span class="home-status-pill" id="homeAuthPill">
+                <span class="pill-dot"></span>
+                <span id="homeAuthPillText">Chưa đăng nhập Google</span>
+              </span>
+              <span class="home-status-pill" id="homeCloudPill">
+                <span class="pill-dot"></span>
+                <span id="homeCloudPillText">Supabase Cloud sẵn sàng</span>
+              </span>
+            </div>
+          </section>
+
+          <!-- Interactive JSON Upload Dropzone -->
+          <section class="home-dropzone" id="homeJsonDropzone">
+            <div class="dropzone-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <h2>Nhập các buổi học cũ từ file JSON</h2>
+              <p>Kéo thả file <code>.json</code> vào khung này hoặc bấm chọn file để tải lên toàn bộ buổi học, từ vựng và ngữ pháp của bạn.</p>
+            </div>
+            <button type="button" class="btn btn-primary home-dropzone-btn" id="btnHomeImportJson">
+              Chọn file JSON từ máy
+            </button>
+          </section>
+
+          <!-- Quick Actions -->
+          <section class="home-action-grid">
+            <button type="button" class="home-action-card" id="btnWelcomeNewSession">
+              <div class="action-card-icon action-icon-indigo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </div>
+              <div class="action-card-body">
+                <h3>Tạo buổi học mới</h3>
+                <p>Bắt đầu ghi chép từ vựng, cấu trúc ngữ pháp và mục tiêu cho buổi học mới.</p>
+              </div>
+            </button>
+
+            <button type="button" class="home-action-card" id="btnHomeSyncCloud">
+              <div class="action-card-icon action-icon-emerald">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                </svg>
+              </div>
+              <div class="action-card-body">
+                <h3>Tài khoản &amp; Đồng bộ Cloud</h3>
+                <p>Đăng nhập Google hoặc đồng bộ dữ liệu lên Supabase để học trên mọi thiết bị.</p>
+              </div>
+            </button>
+          </section>
+
+          <!-- Recent Sessions Grid (Rendered dynamically when sessions > 0) -->
+          <section class="home-recent-section" id="homeRecentSection" style="display: none;">
+            <div class="home-section-header">
+              <h2>Các buổi học của bạn</h2>
+              <span class="home-section-count" id="homeRecentCount">0 buổi học</span>
+            </div>
+            <div class="home-session-grid" id="homeSessionGrid">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+
+          <!-- Clean Empty Hint (Shown when 0 sessions) -->
+          <div class="home-empty-hint" id="homeEmptyHint">
+            Danh sách buổi học hiện đang trống — bạn có thể kéo thả file <strong>.json</strong> ở trên hoặc bấm <strong>Tạo buổi học mới</strong> để bắt đầu.
+          </div>
+        </div>
       </div>
     </main>
   </div>
