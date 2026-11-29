@@ -1,0 +1,82 @@
+-- ========================================================
+-- E-NOTES: FILE CẬP NHẬT DATABASE SUPABASE CLOUD
+-- Dự án: https://supabase.com/dashboard/project/ybllgljenhwfcbjwspol/sql/new
+-- ========================================================
+
+-- 1. BẢNG BUỔI HỌC (SESSIONS)
+create table if not exists public.sessions (
+  id bigint primary key,
+  session_number int not null,
+  title text not null,
+  date text not null,
+  teacher text,
+  goals text,
+  notes text,
+  owner_email text,
+  participants jsonb default '[]'::jsonb,
+  created_at text,
+  updated_at text
+);
+
+-- Cập nhật bổ sung cột nếu bảng sessions đã tạo trước đó
+alter table public.sessions add column if not exists owner_email text;
+alter table public.sessions add column if not exists participants jsonb default '[]'::jsonb;
+
+-- 2. BẢNG TỪ VỰNG (VOCABULARIES)
+create table if not exists public.vocabularies (
+  id bigint primary key,
+  session_id bigint references public.sessions(id) on delete cascade,
+  word text not null,
+  ipa text,
+  pos text,
+  meaning text not null,
+  example_en text,
+  example_vi text,
+  status text default 'learning',
+  notes text,
+  created_at text
+);
+
+-- 3. BẢNG NGỮ PHÁP (GRAMMARS)
+create table if not exists public.grammars (
+  id bigint primary key,
+  session_id bigint references public.sessions(id) on delete cascade,
+  title text not null,
+  structure text not null,
+  explanation text not null,
+  examples text not null,
+  tips text,
+  created_at text
+);
+
+-- 4. BẢNG BẠN BÈ & KẾT BẠN (FRIENDS)
+create table if not exists public.friends (
+  id text primary key,
+  user_email text not null,
+  friend_name text not null,
+  friend_email text,
+  friend_code text,
+  avatar text,
+  created_at text
+);
+
+-- 5. CẬP NHẬT DỮ LIỆU CŨ: XÓA DẤU "|" VÀ XUỐNG DÒNG TOÀN BỘ NGỮ PHÁP
+update public.grammars
+set structure = replace(structure, ' | ', E'\n')
+where structure like '%|%';
+
+-- 6. PHÂN QUYỀN TRUY CẬP (ROW LEVEL SECURITY & POLICIES)
+alter table public.sessions enable row level security;
+alter table public.vocabularies enable row level security;
+alter table public.grammars enable row level security;
+alter table public.friends enable row level security;
+
+drop policy if exists "Anon all sessions" on public.sessions;
+drop policy if exists "Anon all vocabularies" on public.vocabularies;
+drop policy if exists "Anon all grammars" on public.grammars;
+drop policy if exists "Anon all friends" on public.friends;
+
+create policy "Anon all sessions" on public.sessions for all using (true) with check (true);
+create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
+create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
+create policy "Anon all friends" on public.friends for all using (true) with check (true);
