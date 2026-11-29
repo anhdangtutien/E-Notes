@@ -2209,9 +2209,22 @@ el.btnSaveClientId?.addEventListener('click', () => {
 // Supabase Cloud Database & Synchronization Engine
 // ==========================================================================
 
-const SUPABASE_SCHEMA_SQL = `-- Chạy câu lệnh này trong SQL Editor của Supabase để tạo 3 bảng:
+const DEFAULT_SUPABASE_URL = 'https://ybllgljenhwfcbjwspol.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'sb_publishable_CvtUx3QeCmmnXkGXHR-Q7Q_b2jUb-e1';
 
-create table if not exists sessions (
+function sanitizeSupabaseUrl(url) {
+  if (!url) return '';
+  return url.trim()
+    .replace(/\/rest\/v1\/?$/, '')
+    .replace(/\/+$/, '');
+}
+
+const SUPABASE_SCHEMA_SQL = `-- ========================================================
+-- Chạy đoạn mã này trong SQL Editor của Supabase:
+-- https://supabase.com/dashboard/project/ybllgljenhwfcbjwspol/sql/new
+-- ========================================================
+
+create table if not exists public.sessions (
   id bigint primary key,
   session_number int not null,
   title text not null,
@@ -2223,9 +2236,9 @@ create table if not exists sessions (
   updated_at text
 );
 
-create table if not exists vocabularies (
+create table if not exists public.vocabularies (
   id bigint primary key,
-  session_id bigint references sessions(id) on delete cascade,
+  session_id bigint references public.sessions(id) on delete cascade,
   word text not null,
   ipa text,
   pos text,
@@ -2237,9 +2250,9 @@ create table if not exists vocabularies (
   created_at text
 );
 
-create table if not exists grammars (
+create table if not exists public.grammars (
   id bigint primary key,
-  session_id bigint references sessions(id) on delete cascade,
+  session_id bigint references public.sessions(id) on delete cascade,
   title text not null,
   structure text not null,
   explanation text not null,
@@ -2248,31 +2261,37 @@ create table if not exists grammars (
   created_at text
 );
 
--- Cấp quyền truy cập cho Anon (Public)
-alter table sessions enable row level security;
-alter table vocabularies enable row level security;
-alter table grammars enable row level security;
+-- Bật Row Level Security & cho phép đọc/ghi công khai với anon key
+alter table public.sessions enable row level security;
+alter table public.vocabularies enable row level security;
+alter table public.grammars enable row level security;
 
-create policy "Anon all sessions" on sessions for all using (true) with check (true);
-create policy "Anon all vocabularies" on vocabularies for all using (true) with check (true);
-create policy "Anon all grammars" on grammars for all using (true) with check (true);
+drop policy if exists "Anon all sessions" on public.sessions;
+drop policy if exists "Anon all vocabularies" on public.vocabularies;
+drop policy if exists "Anon all grammars" on public.grammars;
+
+create policy "Anon all sessions" on public.sessions for all using (true) with check (true);
+create policy "Anon all vocabularies" on public.vocabularies for all using (true) with check (true);
+create policy "Anon all grammars" on public.grammars for all using (true) with check (true);
 `;
 
 let supabaseClient = null;
 
 function getSupabaseConfig() {
+  const url = localStorage.getItem('enotes_supabase_url') || DEFAULT_SUPABASE_URL;
+  const key = localStorage.getItem('enotes_supabase_key') || DEFAULT_SUPABASE_KEY;
   return {
-    url: localStorage.getItem('enotes_supabase_url') || '',
-    key: localStorage.getItem('enotes_supabase_key') || '',
+    url: sanitizeSupabaseUrl(url),
+    key: key.trim(),
   };
 }
 
-function updateSupabaseUI(connected, url = '') {
+function updateSupabaseUI(status, url = '', extraMsg = '') {
   const dot = document.getElementById('supabaseIndicator');
   const statusText = document.getElementById('supabaseStatusText');
   const badgePill = document.getElementById('supabaseBadgePill');
 
-  if (connected) {
+  if (status === 'connected') {
     if (dot) dot.classList.add('connected');
     if (statusText) {
       const projName = url.replace(/^https?:\/\//, '').split('.')[0] || 'Cloud';
@@ -2284,10 +2303,21 @@ function updateSupabaseUI(connected, url = '') {
       badgePill.style.background = '#ECFDF5';
       badgePill.style.color = '#065F46';
     }
+  } else if (status === 'need_tables') {
+    if (dot) dot.classList.remove('connected');
+    if (statusText) {
+      statusText.textContent = 'Đã nhận API Key, nhưng chưa tạo bảng trong SQL Editor';
+      statusText.style.color = '#B45309';
+    }
+    if (badgePill) {
+      badgePill.textContent = 'CẦN TẠO BẢNG';
+      badgePill.style.background = '#FEF3C7';
+      badgePill.style.color = '#92400E';
+    }
   } else {
     if (dot) dot.classList.remove('connected');
     if (statusText) {
-      statusText.textContent = 'Chưa kết nối';
+      statusText.textContent = extraMsg || 'Chưa kết nối';
       statusText.style.color = 'var(--text-secondary)';
     }
     if (badgePill) {
@@ -2323,10 +2353,14 @@ async function initSupabase() {
     const { data, error } = await supabaseClient.from('sessions').select('id').limit(1);
     if (error) {
       console.warn('Supabase test select error:', error);
-      updateSupabaseUI(false);
+      if (error.code === 'PGRST205' || (error.message && error.message.includes('schema cache'))) {
+        updateSupabaseUI('need_tables', url);
+      } else {
+        updateSupabaseUI('error', url, error.message);
+      }
       return false;
     }
-    updateSupabaseUI(true, url);
+    updateSupabaseUI('connected', url);
 
     // Subscribe to realtime database changes if supported
     try {
@@ -2450,19 +2484,21 @@ el.btnSupabase?.addEventListener('click', () => {
 });
 
 el.btnTestSupabase?.addEventListener('click', async () => {
-  const url = el.inputSupabaseUrl ? el.inputSupabaseUrl.value.trim() : '';
+  const rawUrl = el.inputSupabaseUrl ? el.inputSupabaseUrl.value.trim() : '';
   const key = el.inputSupabaseKey ? el.inputSupabaseKey.value.trim() : '';
+  const url = sanitizeSupabaseUrl(rawUrl);
   if (!url || !key) {
     alert('Vui lòng nhập cả Supabase Project URL và Anon API Key.');
     return;
   }
   localStorage.setItem('enotes_supabase_url', url);
   localStorage.setItem('enotes_supabase_key', key);
+  if (el.inputSupabaseUrl) el.inputSupabaseUrl.value = url;
   const ok = await initSupabase();
   if (ok) {
     alert('✓ Kết nối Supabase Cloud thành công!');
   } else {
-    alert('❌ Không thể kết nối đến Supabase. Vui lòng kiểm tra lại URL, API Key hoặc đảm bảo bạn đã tạo bảng trong SQL Editor.');
+    alert('⚠️ Đã kết nối tới Supabase! Nếu đây là dự án mới, hãy copy đoạn mã SQL bên dưới dán vào Supabase SQL Editor và bấm Run để tạo bảng dữ liệu.');
   }
 });
 
