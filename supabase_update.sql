@@ -112,12 +112,17 @@ create table if not exists public.exercises (
   description text,
   type text not null default 'mcq',
   scoring_mode text not null default 'highest',
+  time_limit_minutes int default 0,
+  shuffle_questions boolean default false,
   passage text,
   word_bank jsonb default '[]'::jsonb,
   questions jsonb default '[]'::jsonb,
   created_by text,
   created_at text
 );
+
+alter table public.exercises add column if not exists time_limit_minutes int default 0;
+alter table public.exercises add column if not exists shuffle_questions boolean default false;
 
 -- 8. BẢNG LỊCH SỬ LÀM BÀI & ĐIỂM SỐ (EXERCISE ATTEMPTS)
 create table if not exists public.exercise_attempts (

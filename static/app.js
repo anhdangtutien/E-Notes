@@ -692,6 +692,7 @@ async function loadStats() {
       ? Math.round((stats.mastered_vocab / stats.total_vocab) * 100) 
       : 0;
     el.statMastered.textContent = `${pct}%`;
+    if (typeof updateSmartReviewBadge === 'function') updateSmartReviewBadge();
   } catch (e) {
     console.error('Không thể tải thống kê', e);
   }
@@ -4934,8 +4935,27 @@ let activeRunnerState = {
   exerciseId: null,
   answers: {},
   startedAt: null,
-  reviewAttempt: null
+  reviewAttempt: null,
+  shuffledQuestions: null,
+  countdownTimer: null,
+  remainingSeconds: 0
 };
+
+function clearExerciseTimer() {
+  if (activeRunnerState.countdownTimer) {
+    clearInterval(activeRunnerState.countdownTimer);
+    activeRunnerState.countdownTimer = null;
+  }
+}
+
+function shuffleArrayCopy(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 function getSessionExercises(sessionId) {
   const all = localDb.get('exercises') || [];
@@ -4990,7 +5010,16 @@ function isAnswerCorrect(userAns, correctAns) {
 }
 
 function closeExerciseRunner() {
-  activeRunnerState = { exerciseId: null, answers: {}, startedAt: null, reviewAttempt: null };
+  clearExerciseTimer();
+  activeRunnerState = {
+    exerciseId: null,
+    answers: {},
+    startedAt: null,
+    reviewAttempt: null,
+    shuffledQuestions: null,
+    countdownTimer: null,
+    remainingSeconds: 0
+  };
   if (el.exerciseRunnerView) el.exerciseRunnerView.style.display = 'none';
   if (el.exerciseListView) el.exerciseListView.style.display = 'block';
 }
@@ -5057,6 +5086,7 @@ function renderExerciseList() {
 }
 
 function openExerciseRunner(exId, reviewAttemptId = null) {
+  clearExerciseTimer();
   const all = localDb.get('exercises') || [];
   const ex = all.find(e => String(e.id) === String(exId));
   if (!ex || !el.exerciseRunnerView) return;
@@ -5066,16 +5096,57 @@ function openExerciseRunner(exId, reviewAttemptId = null) {
     ? attempts.find(a => String(a.id) === String(reviewAttemptId))
     : null;
 
+  // Prepare questions (shuffle options & standalone questions if shuffle_questions is enabled and not reviewing)
+  let preparedQuestions = (ex.questions || []).map(q => ({
+    ...q,
+    options: Array.isArray(q.options) ? [...q.options] : []
+  }));
+  if (!reviewAttempt && ex.shuffle_questions) {
+    preparedQuestions = preparedQuestions.map(q => ({
+      ...q,
+      options: q.options.length > 1 ? shuffleArrayCopy(q.options) : q.options
+    }));
+    // Only shuffle question order for standalone types (keep passage-indexed blanks [1], [2] aligned)
+    if (ex.type === 'mcq' || ex.type === 'fill_blank' || ex.type === 'word_bank') {
+      preparedQuestions = shuffleArrayCopy(preparedQuestions);
+    }
+  }
+
+  const timeLimitSec = (!reviewAttempt && Number(ex.time_limit_minutes) > 0)
+    ? Number(ex.time_limit_minutes) * 60
+    : 0;
+
   activeRunnerState = {
     exerciseId: ex.id,
     answers: reviewAttempt ? { ...(reviewAttempt.answers || {}) } : {},
     startedAt: Date.now(),
-    reviewAttempt: reviewAttempt || null
+    reviewAttempt: reviewAttempt || null,
+    shuffledQuestions: preparedQuestions,
+    countdownTimer: null,
+    remainingSeconds: timeLimitSec
   };
 
   if (el.exerciseListView) el.exerciseListView.style.display = 'none';
   el.exerciseRunnerView.style.display = 'block';
   renderExerciseRunnerView(ex);
+
+  if (timeLimitSec > 0) {
+    activeRunnerState.countdownTimer = setInterval(() => {
+      activeRunnerState.remainingSeconds--;
+      const pill = document.getElementById('examTimerPill');
+      if (pill) {
+        const m = Math.floor(Math.max(0, activeRunnerState.remainingSeconds) / 60);
+        const s = Math.max(0, activeRunnerState.remainingSeconds) % 60;
+        pill.textContent = `⏱ ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (activeRunnerState.remainingSeconds <= 60) pill.classList.add('is-urgent');
+      }
+      if (activeRunnerState.remainingSeconds <= 0) {
+        clearExerciseTimer();
+        alert('⏰ Hết giờ làm bài! Hệ thống tự động nộp bài của bạn.');
+        submitExerciseAttempt(ex.id);
+      }
+    }, 1000);
+  }
 }
 window.openExerciseRunner = openExerciseRunner;
 
@@ -5098,8 +5169,13 @@ function renderExerciseRunnerView(ex) {
   if (!el.exerciseRunnerView) return;
   const isReview = !!activeRunnerState.reviewAttempt;
   const review = activeRunnerState.reviewAttempt;
-  const questions = Array.isArray(ex.questions) ? ex.questions : [];
+  const questions = Array.isArray(activeRunnerState.shuffledQuestions)
+    ? activeRunnerState.shuffledQuestions
+    : (Array.isArray(ex.questions) ? ex.questions : []);
   const modeLabel = ex.scoring_mode === 'first' ? '1️⃣ Lấy điểm lần đầu tiên' : '🏆 Lấy điểm lần cao nhất';
+  const timerHtml = (!isReview && activeRunnerState.remainingSeconds > 0)
+    ? `<span class="exam-timer-pill ${activeRunnerState.remainingSeconds <= 60 ? 'is-urgent' : ''}" id="examTimerPill">⏱ ${String(Math.floor(activeRunnerState.remainingSeconds / 60)).padStart(2, '0')}:${String(activeRunnerState.remainingSeconds % 60).padStart(2, '0')}</span>`
+    : '';
 
   let resultBannerHtml = '';
   if (isReview && review) {
@@ -5323,7 +5399,11 @@ function renderExerciseRunnerView(ex) {
         <h2 style="margin: 10px 0 4px; font-size: 18px; font-weight: 800; color: #0f172a;">${escapeHtml(ex.title)}</h2>
         ${ex.description ? `<p style="margin: 0; font-size: 13px; color: #64748b;">${escapeHtml(ex.description)}</p>` : ''}
       </div>
-      <span class="ex-mode-badge">${modeLabel}</span>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        ${timerHtml}
+        ${ex.shuffle_questions ? '<span class="ex-type-badge">🔀 Đã xáo trộn</span>' : ''}
+        <span class="ex-mode-badge">${modeLabel}</span>
+      </div>
     </div>
 
     ${resultBannerHtml}
@@ -5383,6 +5463,7 @@ function renderMcqQuestionsHtml(questions, isReview) {
 }
 
 async function submitExerciseAttempt(exId) {
+  clearExerciseTimer();
   const all = localDb.get('exercises') || [];
   const ex = all.find(e => String(e.id) === String(exId));
   if (!ex) return;
@@ -5504,6 +5585,8 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormTitle').value = ex.title || '';
     document.getElementById('exFormType').value = ex.type || 'mcq';
     document.getElementById('exFormScoringMode').value = ex.scoring_mode || 'highest';
+    document.getElementById('exFormTimeLimit').value = ex.time_limit_minutes || 0;
+    document.getElementById('exFormShuffle').checked = !!ex.shuffle_questions;
     document.getElementById('exFormDesc').value = ex.description || '';
     document.getElementById('exFormPassage').value = ex.passage || '';
     document.getElementById('exFormWordBank').value = Array.isArray(ex.word_bank) ? ex.word_bank.join(', ') : '';
@@ -5514,6 +5597,8 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormTitle').value = '';
     document.getElementById('exFormType').value = 'inline_choice';
     document.getElementById('exFormScoringMode').value = 'highest';
+    document.getElementById('exFormTimeLimit').value = 0;
+    document.getElementById('exFormShuffle').checked = false;
     document.getElementById('exFormDesc').value = '';
     document.getElementById('exFormPassage').value = '';
     document.getElementById('exFormWordBank').value = '';
@@ -5530,6 +5615,8 @@ async function saveExerciseFromModal() {
   const title = document.getElementById('exFormTitle').value.trim();
   const type = document.getElementById('exFormType').value;
   const scoring_mode = document.getElementById('exFormScoringMode').value;
+  const time_limit_minutes = Math.max(0, parseInt(document.getElementById('exFormTimeLimit')?.value || '0', 10) || 0);
+  const shuffle_questions = !!document.getElementById('exFormShuffle')?.checked;
   const description = document.getElementById('exFormDesc').value.trim();
   const passage = document.getElementById('exFormPassage').value.trim();
   const wordBankRaw = document.getElementById('exFormWordBank').value.trim();
@@ -5563,7 +5650,7 @@ async function saveExerciseFromModal() {
   if (editId) {
     const idx = all.findIndex(e => String(e.id) === String(editId));
     if (idx === -1) return;
-    record = { ...all[idx], title, description, type, scoring_mode, passage, word_bank, questions };
+    record = { ...all[idx], title, description, type, scoring_mode, time_limit_minutes, shuffle_questions, passage, word_bank, questions };
     all[idx] = record;
   } else {
     record = {
@@ -5573,6 +5660,8 @@ async function saveExerciseFromModal() {
       description,
       type,
       scoring_mode,
+      time_limit_minutes,
+      shuffle_questions,
       passage,
       word_bank,
       questions,
@@ -5748,6 +5837,464 @@ document.getElementById('btnSubmitExJson')?.addEventListener('click', async () =
 });
 
 // ==========================================================================
+// ==========================================================================
+// 1. Practice Studio (Dictation + Speaking Mic)
+// 2. Smart Review (Whole-Class Unmastered Words)
+// 3. Teacher Class Progress & Homework Attendance Dashboard
+// ==========================================================================
+
+const studioState = {
+  mode: 'flashcard', // 'flashcard' | 'dictation' | 'speaking'
+  smartReviewActive: false,
+  smartReviewVocabs: [],
+  dictIdx: 0,
+  dictTargetType: 'word', // 'word' | 'example'
+  dictRate: 0.92,
+  dictLastResult: null,
+  speakIdx: 0,
+  speakTargetType: 'word', // 'word' | 'example'
+  speakListening: false,
+  speakResult: null
+};
+
+function getPracticeVocabList() {
+  if (studioState.smartReviewActive) {
+    return studioState.smartReviewVocabs || [];
+  }
+  return (state.currentDetail && Array.isArray(state.currentDetail.vocabularies))
+    ? state.currentDetail.vocabularies
+    : [];
+}
+
+function getSmartReviewVocabs() {
+  const allSessions = localDb.get('sessions') || [];
+  const classSessionIds = state.currentClassId
+    ? new Set(allSessions.filter(s => String(s.class_id) === String(state.currentClassId)).map(s => String(s.id)))
+    : new Set(allSessions.map(s => String(s.id)));
+
+  const allVocabs = localDb.get('vocabularies') || [];
+  return allVocabs.filter(
+    v => classSessionIds.has(String(v.session_id)) && v.status !== 'mastered'
+  );
+}
+
+function updateSmartReviewBadge() {
+  const due = getSmartReviewVocabs();
+  const badge = document.getElementById('smartReviewCount');
+  if (badge) badge.textContent = due.length;
+}
+
+function startSmartReview() {
+  const due = getSmartReviewVocabs();
+  if (due.length === 0) {
+    alert('🎉 Tuyệt vời! Bạn đã thuộc tất cả từ vựng trong lớp học này rồi!');
+    return;
+  }
+  studioState.smartReviewActive = true;
+  studioState.smartReviewVocabs = due;
+  studioState.dictIdx = 0;
+  studioState.speakIdx = 0;
+  state.flashcardIdx = 0;
+  state.flashcardFlipped = false;
+
+  const banner = document.getElementById('smartReviewBanner');
+  const bCount = document.getElementById('smartReviewBannerCount');
+  if (banner) banner.style.display = 'flex';
+  if (bCount) bCount.textContent = due.length;
+
+  // Show sessionView & switch straight to Practice Studio tab
+  if (el.emptyWelcomeView) el.emptyWelcomeView.style.display = 'none';
+  if (el.searchView) el.searchView.style.display = 'none';
+  if (el.sessionView) el.sessionView.style.display = 'block';
+  document.querySelector('.tab-btn[data-tab="practice"]')?.click();
+  renderActivePracticeMode();
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
+}
+
+function exitSmartReview() {
+  studioState.smartReviewActive = false;
+  const banner = document.getElementById('smartReviewBanner');
+  if (banner) banner.style.display = 'none';
+  if (state.currentSessionId) {
+    selectSession(state.currentSessionId);
+  } else {
+    showEmptyState();
+  }
+}
+
+document.getElementById('btnSmartReview')?.addEventListener('click', startSmartReview);
+document.getElementById('btnExitSmartReview')?.addEventListener('click', exitSmartReview);
+
+function switchPracticeMode(mode) {
+  studioState.mode = mode;
+  document.querySelectorAll('#practiceModePills .pm-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.pm === mode);
+  });
+  if (el.flashcardWrapper) el.flashcardWrapper.style.display = mode === 'flashcard' ? 'block' : 'none';
+  const dWrap = document.getElementById('dictationWrapper');
+  const sWrap = document.getElementById('speakingWrapper');
+  if (dWrap) dWrap.style.display = mode === 'dictation' ? 'block' : 'none';
+  if (sWrap) sWrap.style.display = mode === 'speaking' ? 'block' : 'none';
+  renderActivePracticeMode();
+}
+
+function renderActivePracticeMode() {
+  const vocabs = getPracticeVocabList();
+  if (studioState.mode === 'flashcard') {
+    renderFlashcardView(vocabs);
+  } else if (studioState.mode === 'dictation') {
+    renderDictationView(vocabs);
+  } else if (studioState.mode === 'speaking') {
+    renderSpeakingView(vocabs);
+  }
+}
+
+document.querySelectorAll('#practiceModePills .pm-pill').forEach(btn => {
+  btn.addEventListener('click', () => switchPracticeMode(btn.dataset.pm));
+});
+
+// ---- DICTATION (Nghe - Chép chính tả) ----
+function speakWithRate(text, rate = 0.92) {
+  if (!('speechSynthesis' in window)) return;
+  const prefs = getVoicePrefs();
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = prefs.accent;
+  utter.rate = rate;
+  const chosen = pickBestVoice(prefs.accent, prefs.gender);
+  if (chosen) utter.voice = chosen;
+  window.speechSynthesis.speak(utter);
+}
+window.speakWithRate = speakWithRate;
+
+function computeWordDiff(targetText, userText) {
+  const cleanTokens = s => String(s || '').toLowerCase().replace(/[.,!?;:"'()]/g, '').trim().split(/\s+/).filter(Boolean);
+  const tWords = cleanTokens(targetText);
+  const uWords = cleanTokens(userText);
+  if (tWords.length === 0) return { pct: 0, html: '' };
+
+  let matched = 0;
+  const html = tWords.map((tw, idx) => {
+    const uw = uWords[idx] || '';
+    if (uw === tw) {
+      matched++;
+      return `<span class="diff-ok">${escapeHtml(tw)}</span>`;
+    }
+    return `<span class="diff-bad" title="Bạn gõ: ${escapeHtml(uw || '(thiếu)')}">${escapeHtml(tw)}</span>`;
+  }).join(' ');
+
+  return { pct: Math.round((matched / tWords.length) * 100), html };
+}
+
+function renderDictationView(vocabs) {
+  const wrap = document.getElementById('dictationWrapper');
+  if (!wrap) return;
+  if (!vocabs || vocabs.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><p>Thêm từ vựng vào buổi học để bắt đầu luyện Nghe – Chép chính tả.</p></div>`;
+    return;
+  }
+  if (studioState.dictIdx >= vocabs.length) studioState.dictIdx = 0;
+  const v = vocabs[studioState.dictIdx];
+  const hasExample = !!(v.example_en && v.example_en.trim());
+  const useExample = studioState.dictTargetType === 'example' && hasExample;
+  const targetText = useExample ? v.example_en.trim() : v.word.trim();
+
+  wrap.innerHTML = `
+    <div class="studio-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12.5px; font-weight: 700; color: var(--text-secondary);">
+          🎧 Câu ${studioState.dictIdx + 1} / ${vocabs.length}
+        </span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="audio-accent-btn" onclick="setDictTargetType('word')" style="${!useExample ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">Từ vựng</button>
+          ${hasExample ? `<button type="button" class="audio-accent-btn" onclick="setDictTargetType('example')" style="${useExample ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">Câu ví dụ</button>` : ''}
+          <button type="button" class="audio-accent-btn" onclick="setDictRate(0.72)" style="${studioState.dictRate < 0.8 ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">🐢 0.7x</button>
+          <button type="button" class="audio-accent-btn" onclick="setDictRate(0.95)" style="${studioState.dictRate >= 0.8 ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">⚡ 1.0x</button>
+        </div>
+      </div>
+
+      <div style="text-align: center; padding: 10px 0;">
+        <button type="button" class="btn btn-primary" style="height: 44px; padding: 0 24px; font-size: 14px;" onclick="speakWithRate('${escapeJsString(targetText)}', ${studioState.dictRate})">
+          🔊 Bấm để nghe (${useExample ? 'Câu ví dụ' : 'Từ vựng'})
+        </button>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+          Gợi ý nghĩa: <strong>${escapeHtml(useExample ? (v.example_vi || v.meaning) : v.meaning)}</strong>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <input type="text" id="dictInput" class="form-input" placeholder="Gõ chính xác những gì bạn nghe được..." autocomplete="off" style="flex: 1; height: 42px; font-size: 14px;">
+        <button type="button" class="btn btn-primary" onclick="checkDictationAnswer()">Kiểm tra</button>
+      </div>
+
+      ${studioState.dictLastResult ? `
+        <div class="dict-diff-box">
+          <div style="font-size: 12px; margin-bottom: 6px; color: ${studioState.dictLastResult.pct === 100 ? '#059669' : '#b45309'};">
+            ${studioState.dictLastResult.pct === 100 ? '🎉 Chính xác 100%!' : `Độ chính xác: ${studioState.dictLastResult.pct}% — Đáp án đúng:`}
+          </div>
+          <div>${studioState.dictLastResult.html}</div>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+            Bạn đã gõ: <em>${escapeHtml(studioState.dictLastResult.typed)}</em>
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navDictation(-1)">← Câu trước</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navDictation(1)">Câu tiếp →</button>
+      </div>
+    </div>
+  `;
+
+  const inp = document.getElementById('dictInput');
+  inp?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      checkDictationAnswer();
+    }
+  });
+  setTimeout(() => inp?.focus(), 40);
+}
+
+window.setDictTargetType = (t) => { studioState.dictTargetType = t; studioState.dictLastResult = null; renderDictationView(getPracticeVocabList()); };
+window.setDictRate = (r) => { studioState.dictRate = r; renderDictationView(getPracticeVocabList()); };
+window.navDictation = (delta) => {
+  const vocabs = getPracticeVocabList();
+  if (!vocabs.length) return;
+  studioState.dictIdx = (studioState.dictIdx + delta + vocabs.length) % vocabs.length;
+  studioState.dictLastResult = null;
+  renderDictationView(vocabs);
+};
+window.checkDictationAnswer = () => {
+  const vocabs = getPracticeVocabList();
+  const v = vocabs[studioState.dictIdx];
+  if (!v) return;
+  const typed = (document.getElementById('dictInput')?.value || '').trim();
+  if (!typed) return;
+  const useExample = studioState.dictTargetType === 'example' && v.example_en;
+  const target = useExample ? v.example_en.trim() : v.word.trim();
+  const diff = computeWordDiff(target, typed);
+  studioState.dictLastResult = { ...diff, typed };
+  renderDictationView(vocabs);
+};
+
+// ---- SPEAKING CHECK (Chấm phát âm trực tiếp bằng Micro) ----
+function renderSpeakingView(vocabs) {
+  const wrap = document.getElementById('speakingWrapper');
+  if (!wrap) return;
+  if (!vocabs || vocabs.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><p>Thêm từ vựng vào buổi học để luyện phát âm với Micro.</p></div>`;
+    return;
+  }
+  if (studioState.speakIdx >= vocabs.length) studioState.speakIdx = 0;
+  const v = vocabs[studioState.speakIdx];
+  const hasExample = !!(v.example_en && v.example_en.trim());
+  const useExample = studioState.speakTargetType === 'example' && hasExample;
+  const targetText = useExample ? v.example_en.trim() : v.word.trim();
+
+  wrap.innerHTML = `
+    <div class="studio-card" style="text-align: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12.5px; font-weight: 700; color: var(--text-secondary);">
+          🎙️ Thẻ ${studioState.speakIdx + 1} / ${vocabs.length}
+        </span>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="audio-accent-btn" onclick="setSpeakTargetType('word')" style="${!useExample ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">Đọc Từ</button>
+          ${hasExample ? `<button type="button" class="audio-accent-btn" onclick="setSpeakTargetType('example')" style="${useExample ? 'border-color:#4f46e5;color:#4f46e5;' : ''}">Đọc Câu ví dụ</button>` : ''}
+        </div>
+      </div>
+
+      <div style="padding: 8px 0;">
+        <div style="font-size: ${useExample ? '18px' : '26px'}; font-weight: 800; color: var(--text-primary); line-height: 1.4;">
+          ${escapeHtml(targetText)}
+        </div>
+        ${!useExample && v.ipa ? `<div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">${escapeHtml(v.ipa)}</div>` : ''}
+        <div style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">${escapeHtml(useExample ? (v.example_vi || v.meaning) : v.meaning)}</div>
+        <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
+          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-US')">🔊 Nghe mẫu US</button>
+          <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(targetText)}', 'en-GB')">🔊 Nghe mẫu UK</button>
+        </div>
+      </div>
+
+      <div style="padding: 10px 0;">
+        <button type="button" class="mic-btn-big ${studioState.speakListening ? 'is-listening' : ''}" onclick="startSpeakingCheck()">
+          🎙️
+        </button>
+        <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 8px;">
+          ${studioState.speakListening ? '🔴 Đang nghe giọng bạn... Hãy đọc to rõ ràng!' : 'Bấm biểu tượng Micro và đọc to câu/từ ở trên'}
+        </div>
+      </div>
+
+      ${studioState.speakResult ? `
+        <div class="dict-diff-box" style="text-align: left;">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px; color: ${studioState.speakResult.pct >= 80 ? '#059669' : '#dc2626'};">
+            ${studioState.speakResult.pct >= 80 ? '🌟 Phát âm rất chuẩn!' : '⚠️ Cần luyện thêm!'} — Độ chính xác: ${studioState.speakResult.pct}%
+          </div>
+          <div>${studioState.speakResult.html}</div>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+            Micro nghe được: "<strong>${escapeHtml(studioState.speakResult.heard)}</strong>"
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navSpeaking(-1)">← Trước</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navSpeaking(1)">Tiếp →</button>
+      </div>
+    </div>
+  `;
+}
+
+window.setSpeakTargetType = (t) => { studioState.speakTargetType = t; studioState.speakResult = null; renderSpeakingView(getPracticeVocabList()); };
+window.navSpeaking = (delta) => {
+  const vocabs = getPracticeVocabList();
+  if (!vocabs.length) return;
+  studioState.speakIdx = (studioState.speakIdx + delta + vocabs.length) % vocabs.length;
+  studioState.speakResult = null;
+  renderSpeakingView(vocabs);
+};
+
+window.startSpeakingCheck = () => {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    alert('Trình duyệt của bạn chưa hỗ trợ nhận diện giọng nói (Web Speech API). Hãy dùng Chrome hoặc Microsoft Edge để dùng tính năng Micro nhé!');
+    return;
+  }
+  const vocabs = getPracticeVocabList();
+  const v = vocabs[studioState.speakIdx];
+  if (!v) return;
+  const useExample = studioState.speakTargetType === 'example' && v.example_en;
+  const targetText = useExample ? v.example_en.trim() : v.word.trim();
+
+  const rec = new SpeechRec();
+  rec.lang = getVoicePrefs().accent || 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  studioState.speakListening = true;
+  studioState.speakResult = null;
+  renderSpeakingView(vocabs);
+
+  rec.onresult = (event) => {
+    const heard = event.results[0][0].transcript || '';
+    const diff = computeWordDiff(targetText, heard);
+    studioState.speakListening = false;
+    studioState.speakResult = { ...diff, heard };
+    renderSpeakingView(vocabs);
+  };
+  rec.onerror = (err) => {
+    studioState.speakListening = false;
+    renderSpeakingView(vocabs);
+    if (err.error === 'not-allowed') {
+      alert('Vui lòng cho phép trình duyệt truy cập Micro để chấm phát âm.');
+    }
+  };
+  rec.onend = () => {
+    if (studioState.speakListening) {
+      studioState.speakListening = false;
+      renderSpeakingView(vocabs);
+    }
+  };
+  rec.start();
+};
+
+// ---- TEACHER CLASS PROGRESS & HOMEWORK ATTENDANCE DASHBOARD ----
+function openClassProgressModal() {
+  if (!canManageActiveClass()) {
+    alert('Chỉ Hiệu trưởng hoặc Giáo viên mới xem được Bảng tiến độ cả lớp.');
+    return;
+  }
+  const cls = getActiveClassroom();
+  if (!cls) {
+    alert('Vui lòng chọn một lớp học trước.');
+    return;
+  }
+
+  const allSessions = (localDb.get('sessions') || []).filter(s => String(s.class_id) === String(cls.id));
+  const sIds = new Set(allSessions.map(s => String(s.id)));
+  const classExercises = (localDb.get('exercises') || []).filter(ex => sIds.has(String(ex.session_id)));
+  const allAttempts = localDb.get('exercise_attempts') || [];
+  const members = cls.members || [];
+
+  document.getElementById('cpModalTitle').textContent = `📊 Tiến độ & Điểm danh bài tập`;
+  document.getElementById('cpModalSubtitle').textContent = `Lớp: ${cls.name} (${members.length} thành viên · ${classExercises.length} bài tập)`;
+
+  let totalPossible = members.length * classExercises.length;
+  let totalDone = 0;
+  let sumPct = 0;
+
+  const rowsHtml = members.map(m => {
+    const email = (m.email || '').toLowerCase();
+    const roleMeta = getRoleBadgeMeta(m.role);
+    let memberDone = 0;
+    let memberPctSum = 0;
+
+    const exCells = classExercises.map(ex => {
+      const mAtts = allAttempts.filter(
+        a => String(a.exercise_id) === String(ex.id) && (a.user_email || '').toLowerCase() === email
+      );
+      const off = getOfficialAttempt(mAtts, ex.scoring_mode);
+      if (off) {
+        memberDone++;
+        totalDone++;
+        memberPctSum += off.percentage;
+        sumPct += off.percentage;
+        return `<td><span class="cp-status-done">✓ ${off.score}/${off.total} (${off.percentage}%)</span></td>`;
+      }
+      return `<td><span class="cp-status-missing">Chưa làm</span></td>`;
+    }).join('');
+
+    const avg = memberDone > 0 ? Math.round(memberPctSum / memberDone) : 0;
+    return `
+      <tr>
+        <td>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="class-member-avatar" style="width: 28px; height: 28px; font-size: 11px;">${renderAvatarHtml(m.avatar, m.name || m.email)}</div>
+            <div>
+              <div style="font-weight: 700; font-size: 12.5px;">${escapeHtml(m.name || m.email)}</div>
+              <span class="class-role-badge ${roleMeta.cls}" style="font-size: 9.5px; padding: 1px 5px;">${roleMeta.label}</span>
+            </div>
+          </div>
+        </td>
+        <td><strong>${memberDone}/${classExercises.length}</strong></td>
+        <td><strong>${memberDone > 0 ? avg + '%' : '-'}</strong></td>
+        ${exCells}
+      </tr>
+    `;
+  }).join('');
+
+  const completionRate = totalPossible > 0 ? Math.round((totalDone / totalPossible) * 100) : 0;
+  const classAvg = totalDone > 0 ? Math.round(sumPct / totalDone) : 0;
+
+  document.getElementById('cpKpiGrid').innerHTML = `
+    <div class="cp-kpi-card"><div class="cp-kpi-val">${members.length}</div><div class="cp-kpi-lbl">Thành viên</div></div>
+    <div class="cp-kpi-card"><div class="cp-kpi-val">${classExercises.length}</div><div class="cp-kpi-lbl">Tổng bài tập</div></div>
+    <div class="cp-kpi-card"><div class="cp-kpi-val" style="color:#4f46e5;">${completionRate}%</div><div class="cp-kpi-lbl">Tỉ lệ hoàn thành</div></div>
+    <div class="cp-kpi-card"><div class="cp-kpi-val" style="color:#059669;">${classAvg}%</div><div class="cp-kpi-lbl">Điểm TB cả lớp</div></div>
+  `;
+
+  document.getElementById('cpMatrixContainer').innerHTML = classExercises.length === 0
+    ? `<p style="text-align: center; color: var(--text-muted); padding: 20px 0;">Lớp này chưa có bài tập nào. Hãy thêm bài tập trong tab 📝 Bài tập để theo dõi tiến độ học viên!</p>`
+    : `
+      <table class="ex-history-table">
+        <thead>
+          <tr>
+            <th>Thành viên</th>
+            <th>Đã nộp</th>
+            <th>Điểm TB</th>
+            ${classExercises.map(ex => `<th style="min-width: 110px;">${escapeHtml(ex.title.slice(0, 22))}${ex.title.length > 22 ? '…' : ''}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+
+  openModal(document.getElementById('modalClassProgress'));
+}
+
+document.getElementById('btnClassProgress')?.addEventListener('click', openClassProgressModal);
+
 // Dark Mode / Light Mode Theme Toggle Engine
 // ==========================================================================
 function applyTheme(theme) {

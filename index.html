@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_voice1">
+  <link rel="stylesheet" href="/style.css?v=20261129_pro5">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -114,9 +114,12 @@
               </svg>
             </button>
           </div>
-          <div class="classroom-quick-actions" id="classroomQuickActions">
+          <div class="classroom-quick-actions" id="classroomQuickActions" style="flex-wrap: wrap;">
             <button type="button" class="btn-class-mini" id="btnClassMembers" title="Quản lý thành viên & phân quyền Giáo viên / Học sinh">
-              👥 Thành viên &amp; Phân quyền
+              👥 Thành viên
+            </button>
+            <button type="button" class="btn-class-mini teacher-only" id="btnClassProgress" title="Xem bảng tiến độ & điểm bài tập của cả lớp">
+              📊 Tiến độ lớp
             </button>
             <button type="button" class="btn-class-mini principal-only" id="btnEditClassroom" title="Chỉnh sửa thông tin lớp học">
               ⚙ Sửa lớp
@@ -172,6 +175,11 @@
             <span class="stat-lbl">Đã thuộc</span>
           </div>
         </div>
+
+        <button type="button" class="btn-smart-review" id="btnSmartReview" title="Gom toàn bộ từ chưa thuộc của cả lớp để ôn tập trung ngay">
+          <span>🔁 Ôn từ chưa thuộc hôm nay</span>
+          <span class="smart-review-count" id="smartReviewCount">0</span>
+        </button>
       </div>
 
       <div class="session-list-header">
@@ -361,12 +369,27 @@
             </div>
           </div>
 
-          <!-- Practice Flashcard Tab -->
+          <!-- Practice Studio Tab (Flashcard + Dictation + Speaking Mic) -->
           <div class="tab-content" id="tabContentPractice" style="display: none;">
-            <div class="section-toolbar">
-              <h2 class="section-heading">Luyện tập từ vựng (Flashcard)</h2>
+            <div id="smartReviewBanner" class="smart-review-banner" style="display: none;">
+              <span>🔁 <strong>Chế độ Ôn tập toàn lớp:</strong> Đang ôn <strong id="smartReviewBannerCount">0</strong> từ chưa thuộc từ tất cả các buổi học.</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExitSmartReview">Quay lại buổi hiện tại</button>
+            </div>
+            <div class="section-toolbar" style="flex-wrap: wrap; gap: 10px;">
+              <h2 class="section-heading">🎯 Phòng Luyện Tập</h2>
+              <div class="practice-mode-pills" id="practiceModePills">
+                <button type="button" class="pm-pill active" data-pm="flashcard">🃏 Flashcard</button>
+                <button type="button" class="pm-pill" data-pm="dictation">🎧 Nghe – Chép chính tả</button>
+                <button type="button" class="pm-pill" data-pm="speaking">🎙️ Chấm phát âm (Mic)</button>
+              </div>
             </div>
             <div class="flashcard-wrapper" id="flashcardWrapper">
+              <!-- Rendered by JS -->
+            </div>
+            <div id="dictationWrapper" style="display: none;">
+              <!-- Rendered by JS -->
+            </div>
+            <div id="speakingWrapper" style="display: none;">
               <!-- Rendered by JS -->
             </div>
           </div>
@@ -1091,6 +1114,18 @@
               </select>
             </div>
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">⏱️ Giới hạn thời gian (phút — 0 = không giới hạn)</label>
+              <input type="number" id="exFormTimeLimit" class="form-input" min="0" max="180" value="0" placeholder="VD: 15">
+            </div>
+            <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 6px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                <input type="checkbox" id="exFormShuffle" style="width: 16px; height: 16px;">
+                <span>🔀 Xáo trộn thứ tự câu hỏi / đáp án</span>
+              </label>
+            </div>
+          </div>
           <div class="form-group">
             <label class="form-label">Hướng dẫn làm bài</label>
             <input type="text" id="exFormDesc" class="form-input" placeholder="VD: Choose the correct words to complete the text.">
@@ -1158,6 +1193,26 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_exaudio"></script>
+  <!-- Modal Bảng theo dõi tiến độ & Điểm danh bài tập cả lớp (Teacher Dashboard) -->
+  <div class="modal-overlay" id="modalClassProgress" style="display: none;">
+    <div class="modal-dialog" style="max-width: 780px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="cpModalTitle">📊 Tiến độ &amp; Điểm danh bài tập lớp</h3>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="cpModalSubtitle">Tổng hợp kết quả làm bài của toàn bộ học viên</div>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="cp-kpi-grid" id="cpKpiGrid"></div>
+        <div style="overflow-x: auto; margin-top: 14px;" id="cpMatrixContainer"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261129_pro5"></script>
 </body>
 </html>
