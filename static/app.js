@@ -6465,6 +6465,29 @@ function refreshDesktopRightPanelIfOpen() {
 document.getElementById('drpTabMembers')?.addEventListener('click', () => openClassMembersModal(true));
 document.getElementById('drpTabProgress')?.addEventListener('click', () => openClassProgressModal(true));
 document.getElementById('btnCloseRightPanel')?.addEventListener('click', closeDesktopRightPanel);
+
+// Isolate mouse-wheel scrolling inside Desktop Right Panel & convert wheel to horizontal scroll on Progress table
+document.getElementById('desktopRightPanel')?.addEventListener('wheel', (e) => {
+  if (!isDesktopInspectorMode()) return;
+  const drpBody = document.getElementById('desktopRightPanelBody');
+  const cpMatrix = document.getElementById('cpMatrixContainer');
+
+  // If hovering inside the Class Progress matrix and it overflows horizontally, scroll it left/right with mouse wheel
+  if (cpMatrix && cpMatrix.contains(e.target) && cpMatrix.scrollWidth > cpMatrix.clientWidth) {
+    if (e.deltaY !== 0 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+      e.preventDefault();
+      cpMatrix.scrollLeft += e.deltaY;
+      return;
+    }
+  }
+
+  // Otherwise lock outer page and scroll only the right panel's own body
+  if (drpBody && e.deltaY !== 0) {
+    e.preventDefault();
+    drpBody.scrollTop += e.deltaY;
+  }
+}, { passive: false });
+
 window.addEventListener('resize', () => {
   if (activeRightPanelTab && !isDesktopInspectorMode()) {
     closeDesktopRightPanel();

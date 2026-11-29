@@ -4304,10 +4304,16 @@ button, a, select, input {
 .drp-body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.desktop-right-panel,
+#cpMatrixContainer {
+  overscroll-behavior: contain;
 }
 
 .drp-body .drp-section-subtitle {
