@@ -3858,3 +3858,237 @@ body.role-teacher-only .principal-only {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ==========================================================================
+   iPhone & iOS Safari Polish + Dark Mode Tab Contrast Fix
+   ========================================================================== */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, select, input {
+  touch-action: manipulation;
+}
+
+/* Fix Dark Mode Active Tab & Lesson Goals Contrast */
+[data-theme="dark"] .tab-btn {
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .tab-btn:hover {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .tab-btn.active {
+  color: #C7D2FE !important;
+  border-bottom-color: #6366F1 !important;
+}
+
+[data-theme="dark"] .lesson-goals-box {
+  background: rgba(79, 70, 229, 0.1);
+  border-color: rgba(129, 140, 248, 0.25);
+  border-left: 3px solid #6366F1;
+  color: #CBD5E1;
+}
+
+@media (max-width: 768px) {
+  /* Native iPhone Viewport & Safe Area */
+  body, .app-container {
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .mobile-top-bar {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .sidebar {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: 86vw;
+  }
+
+  .sidebar-footer {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .content-body {
+    padding: 14px 14px max(32px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .view-header {
+    padding: 14px 14px 0 !important;
+  }
+
+  .lesson-title {
+    font-size: 19px !important;
+    line-height: 1.3 !important;
+  }
+
+  .lesson-meta-row {
+    gap: 6px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Clean horizontal scrollable action bar on iPhone */
+  .view-header-top > div:last-child {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .view-header-top > div:last-child::-webkit-scrollbar {
+    display: none;
+  }
+
+  .view-header-top > div:last-child .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  /* Compact Lesson Goals box on iPhone */
+  .lesson-goals-box {
+    padding: 10px 12px !important;
+    margin: 10px 0 12px !important;
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Smooth scrollable tabs on iPhone */
+  .view-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 16px !important;
+    margin-top: 4px;
+  }
+
+  .view-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 10px 2px !important;
+    font-size: 13px !important;
+  }
+
+  /* Fix Vocab Card Action Row alignment (Status left, Edit+Delete grouped right) */
+  .vocab-card {
+    padding: 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .vocab-header {
+    gap: 10px !important;
+  }
+
+  .vocab-word-group {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .vocab-word {
+    font-size: 17px !important;
+  }
+
+  .vocab-header > div:last-child {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  .vocab-header > div:last-child .status-pill {
+    margin-right: auto;
+  }
+
+  /* Clean 2-row Vocab Toolbar on iPhone */
+  .section-toolbar {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .section-toolbar > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .voice-control-bar {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .voice-mini-select {
+    flex: 1;
+    font-size: 12.5px;
+    height: 32px;
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing inputs */
+  .form-input,
+  .form-textarea,
+  .search-input,
+  #dictInput {
+    font-size: 16px !important;
+  }
+
+  /* Bottom-sheet feel & safe area for modals on iPhone */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-left-radius: 18px !important;
+    border-top-right-radius: 18px !important;
+    max-height: 92dvh !important;
+  }
+
+  .modal-footer {
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Practice Mode Pills scrollable cleanly on iPhone */
+  .practice-mode-pills {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  .practice-mode-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pm-pill {
+    flex: 1;
+    white-space: nowrap;
+    text-align: center;
+    padding: 8px 10px;
+  }
+
+  .studio-card {
+    padding: 16px !important;
+  }
+}
