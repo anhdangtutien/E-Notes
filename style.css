@@ -4656,3 +4656,13 @@ body.role-student .mobile-role-pill svg {
   color: #10B981;
   flex-shrink: 0;
 }
+
+[data-theme="dark"] .grammar-tips-box {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-left-color: #F59E0B !important;
+  color: #FDE68A !important;
+}
+
+[data-theme="dark"] .grammar-tips-box strong {
+  color: #FBBF24 !important;
+}
