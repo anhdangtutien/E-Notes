@@ -2866,3 +2866,13 @@ body.role-teacher-only .principal-only {
   background: #ef4444 !important;
   color: #ffffff !important;
 }
+
+.btn-danger {
+  background: #ef4444;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+}
+
+.btn-danger:hover {
+  background: #dc2626;
+}

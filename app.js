@@ -3569,7 +3569,7 @@ function getRoleBadgeMeta(role) {
 
 function getActiveClassroom() {
   if (!state.currentClassId) return null;
-  return state.classrooms.find(c => c.id === state.currentClassId) || null;
+  return state.classrooms.find(c => String(c.id) === String(state.currentClassId)) || null;
 }
 
 function getUserRoleInClass(cls) {
@@ -3834,35 +3834,53 @@ async function saveClassroom() {
 }
 
 async function deleteClassroom() {
-  const editId = el.classFormId && el.classFormId.value ? Number(el.classFormId.value) : null;
+  const rawId = el.classFormId ? el.classFormId.value : '';
+  const editId = rawId ? String(rawId) : null;
   if (!editId) return;
-  const cls = state.classrooms.find(c => c.id === editId);
+  const cls = state.classrooms.find(c => String(c.id) === editId);
   if (!cls || getUserRoleInClass(cls) !== 'principal') {
     alert('Chỉ 👑 Hiệu trưởng mới có quyền xóa lớp học.');
     return;
   }
   if (!confirm(`Bạn có chắc chắn muốn xóa lớp "${cls.name}" cùng toàn bộ buổi học bên trong?`)) return;
 
-  state.classrooms = state.classrooms.filter(c => c.id !== editId);
+  // Remove classroom locally
+  state.classrooms = state.classrooms.filter(c => String(c.id) !== editId);
   saveClassroomsLocal();
 
-  // Remove child sessions of this classroom
-  const allSessions = localDb.get('sessions');
-  const removedSessionIds = allSessions.filter(s => s.class_id === editId).map(s => s.id);
-  localDb.set('sessions', allSessions.filter(s => s.class_id !== editId));
-  localDb.set('vocabularies', localDb.get('vocabularies').filter(v => !removedSessionIds.includes(v.session_id)));
-  localDb.set('grammars', localDb.get('grammars').filter(g => !removedSessionIds.includes(g.session_id)));
+  // Remove child sessions, vocabularies, grammars of this classroom locally
+  const allSessions = localDb.get('sessions') || [];
+  const removedSessionIds = allSessions
+    .filter(s => String(s.class_id) === editId)
+    .map(s => String(s.id));
+  localDb.set('sessions', allSessions.filter(s => String(s.class_id) !== editId));
+  localDb.set('vocabularies', (localDb.get('vocabularies') || []).filter(v => !removedSessionIds.includes(String(v.session_id))));
+  localDb.set('grammars', (localDb.get('grammars') || []).filter(g => !removedSessionIds.includes(String(g.session_id))));
 
+  // Clear saved active class ID & reset cloud signature
+  const nextClassId = state.classrooms.length > 0 ? state.classrooms[0].id : null;
+  state.currentClassId = nextClassId;
+  state.currentSessionId = null;
+  if (nextClassId) {
+    localStorage.setItem('enotes_current_class_id', String(nextClassId));
+  } else {
+    localStorage.removeItem('enotes_current_class_id');
+  }
+  lastCloudSignature = '';
+
+  // Delete classroom & its child sessions on Supabase Cloud
   if (typeof supabaseClient !== 'undefined' && supabaseClient) {
     try {
-      await supabaseClient.from('classrooms').delete().eq('id', editId);
+      await supabaseClient.from('sessions').delete().eq('class_id', cls.id);
+      await supabaseClient.from('classrooms').delete().eq('id', cls.id);
     } catch (err) {
       console.warn('Lỗi xóa lớp học trên Supabase:', err);
     }
   }
 
   closeModal(el.modalClassroom);
-  state.currentClassId = state.classrooms.length > 0 ? state.classrooms[0].id : null;
+  renderClassroomSwitcher();
+  applyClassroomPermissions();
   await loadSessions();
 }
 
