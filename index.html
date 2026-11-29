@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -107,11 +107,11 @@
         <div class="classroom-switcher-box" id="classroomSwitcherBox">
           <div class="classroom-switcher-top">
             <span class="classroom-label">🏫 LỚP HỌC</span>
-            <span class="class-role-badge role-principal" id="activeClassRoleBadge" title="Vai trò của bạn trong lớp học này">👑 Hiệu trưởng</span>
+            <span class="class-role-badge role-principal" id="activeClassRoleBadge" title="Vai trò của bạn trong lớp học này">👑 Giáo viên</span>
           </div>
           <div class="classroom-select-row">
             <select id="classroomSelect" class="form-select classroom-select" title="Chọn lớp học"></select>
-            <button type="button" class="btn-icon-sq" id="btnNewClassroom" title="Tạo lớp học mới (Hiệu trưởng)">
+            <button type="button" class="btn-icon-sq" id="btnNewClassroom" title="Tạo lớp học mới (Giáo viên)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -464,7 +464,7 @@
               </div>
               <div class="action-card-body">
                 <h3>Tạo lớp học mới</h3>
-                <p>Nhận quyền 👑 Hiệu trưởng &amp; bổ nhiệm Giáo viên dạy chung.</p>
+                <p>Nhận quyền 👑 Giáo viên &amp; bổ nhiệm Trợ giảng dạy chung.</p>
               </div>
             </button>
 
@@ -942,7 +942,7 @@
             <textarea id="classFormDesc" class="form-textarea" rows="3" placeholder="Ghi chú về trình độ, lịch học hoặc mục tiêu chung của lớp..."></textarea>
           </div>
           <div class="class-principal-note">
-            👑 <strong>Quyền Hiệu trưởng:</strong> Người tạo lớp học tự động nhận quyền <strong>Hiệu trưởng</strong>, có toàn quyền quản lý lớp và cấp quyền <strong>Giáo viên</strong> cho người khác vào dạy chung.
+            👑 <strong>Quyền Giáo viên:</strong> Người tạo lớp học tự động nhận quyền <strong>Giáo viên</strong>, có toàn quyền quản lý lớp và cấp quyền <strong>Trợ giảng</strong> cho người khác vào dạy chung.
           </div>
         </form>
       </div>
@@ -978,9 +978,9 @@
 
         <!-- Role Permissions Summary -->
         <div class="rbac-legend">
-          <span class="class-role-badge role-principal">👑 Hiệu trưởng</span> Quản lý lớp &amp; Cấp quyền Giáo viên
+          <span class="class-role-badge role-principal">👑 Giáo viên</span> Quản lý lớp &amp; Cấp quyền Trợ giảng
           &nbsp;&bull;&nbsp;
-          <span class="class-role-badge role-teacher">👨‍🏫 Giáo viên</span> Dạy chung &amp; Soạn bài
+          <span class="class-role-badge role-teacher">🧑‍🏫 Trợ giảng</span> Dạy chung &amp; Soạn bài
           &nbsp;&bull;&nbsp;
           <span class="class-role-badge role-student">🎓 Học sinh</span> Xem bài &amp; Ôn tập
         </div>
@@ -1001,7 +1001,7 @@
               </select>
               <select id="selectClassMemberRole" class="form-select" style="width: 175px;">
                 <option value="student">🎓 Học sinh</option>
-                <option value="teacher" id="optRoleTeacher">👨‍🏫 Giáo viên (Dạy chung)</option>
+                <option value="teacher" id="optRoleTeacher">🧑‍🏫 Trợ giảng (Dạy chung)</option>
               </select>
               <button type="button" class="btn btn-primary" id="btnAddClassMember" style="white-space: nowrap;">Thêm vào lớp</button>
             </div>
@@ -1217,6 +1217,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_pro5"></script>
+  <script src="/app.js?v=20261129_role3"></script>
 </body>
 </html>

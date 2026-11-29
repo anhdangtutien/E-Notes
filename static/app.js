@@ -2176,7 +2176,7 @@ async function processImportJsonFile(file) {
         }
 
         const myEmail = state.user ? state.user.email : (srcCls.owner_email || 'local@enotes.app');
-        const myName = state.user ? state.user.name : (srcCls.owner_name || 'Hiệu trưởng');
+        const myName = state.user ? state.user.name : (srcCls.owner_name || 'Giáo viên');
         const newClassId = Date.now();
         const newClass = {
           id: newClassId,
@@ -2462,7 +2462,7 @@ function setRole(role) {
     if (btnStudent) btnStudent.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
     const realRole = typeof getUserRoleInClass === 'function' ? getUserRoleInClass(getActiveClassroom()) : 'principal';
-    if (el.mobileRolePill) el.mobileRolePill.textContent = realRole === 'principal' ? '👑 Hiệu trưởng' : '👨‍🏫 Giáo viên';
+    if (el.mobileRolePill) el.mobileRolePill.textContent = realRole === 'principal' ? '👑 Giáo viên' : '🧑‍🏫 Trợ giảng';
   }
 }
 
@@ -3907,8 +3907,8 @@ function generateClassCode() {
 }
 
 function getRoleBadgeMeta(role) {
-  if (role === 'principal') return { label: '👑 Hiệu trưởng', cls: 'role-principal' };
-  if (role === 'teacher') return { label: '👨‍🏫 Giáo viên', cls: 'role-teacher' };
+  if (role === 'principal') return { label: '👑 Giáo viên', cls: 'role-principal' };
+  if (role === 'teacher') return { label: '🧑‍🏫 Trợ giảng', cls: 'role-teacher' };
   return { label: '🎓 Học sinh', cls: 'role-student' };
 }
 
@@ -3982,7 +3982,7 @@ function ensureClassroomsLoaded(allSessions = []) {
     let defaultCls = classes[0];
     if (!defaultCls) {
       const ownerEmail = state.user ? state.user.email : 'local@enotes.app';
-      const ownerName = state.user ? state.user.name : 'Hiệu trưởng';
+      const ownerName = state.user ? state.user.name : 'Giáo viên';
       defaultCls = {
         id: Date.now(),
         name: 'Lớp học mặc định',
@@ -4084,10 +4084,10 @@ function applyClassroomPermissions() {
       if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
       if (realRole === 'teacher') {
         document.body.classList.add('role-teacher-only');
-        if (el.mobileRolePill) el.mobileRolePill.textContent = '👨‍🏫 Giáo viên';
+        if (el.mobileRolePill) el.mobileRolePill.textContent = '🧑‍🏫 Trợ giảng';
       } else {
         document.body.classList.remove('role-teacher-only');
-        if (el.mobileRolePill) el.mobileRolePill.textContent = '👑 Hiệu trưởng';
+        if (el.mobileRolePill) el.mobileRolePill.textContent = '👑 Giáo viên';
       }
     }
   }
@@ -4111,7 +4111,7 @@ function openClassroomModal(editClass = null) {
   if (!el.modalClassroom) return;
   if (editClass) {
     if (getUserRoleInClass(editClass) !== 'principal') {
-      alert('Chỉ 👑 Hiệu trưởng (người tạo lớp) mới có quyền chỉnh sửa hoặc xóa lớp học.');
+      alert('Chỉ 👑 Giáo viên (người tạo lớp) mới có quyền chỉnh sửa hoặc xóa lớp học.');
       return;
     }
     el.modalClassroomTitle.textContent = '⚙ Chỉnh sửa lớp học';
@@ -4144,7 +4144,7 @@ async function saveClassroom() {
     const cls = state.classrooms.find(c => c.id === editId);
     if (!cls) return;
     if (getUserRoleInClass(cls) !== 'principal') {
-      alert('Chỉ Hiệu trưởng mới có quyền sửa lớp học.');
+      alert('Chỉ Giáo viên mới có quyền sửa lớp học.');
       return;
     }
     cls.name = name;
@@ -4157,9 +4157,9 @@ async function saveClassroom() {
     return;
   }
 
-  // Create new classroom — creator automatically becomes 👑 Hiệu trưởng (principal)
+  // Create new classroom — creator automatically becomes 👑 Giáo viên (principal)
   const ownerEmail = state.user ? state.user.email : 'local@enotes.app';
-  const ownerName = state.user ? state.user.name : 'Hiệu trưởng';
+  const ownerName = state.user ? state.user.name : 'Giáo viên';
   const newClass = {
     id: Date.now(),
     name,
@@ -4192,7 +4192,7 @@ async function deleteClassroom() {
   if (!editId) return;
   const cls = state.classrooms.find(c => String(c.id) === editId);
   if (!cls || getUserRoleInClass(cls) !== 'principal') {
-    alert('Chỉ 👑 Hiệu trưởng mới có quyền xóa lớp học.');
+    alert('Chỉ 👑 Giáo viên mới có quyền xóa lớp học.');
     return;
   }
   if (!confirm(`Bạn có chắc chắn muốn xóa lớp "${cls.name}" cùng toàn bộ buổi học bên trong?`)) return;
@@ -4277,7 +4277,7 @@ function openClassMembersModal() {
   }
   if (el.cmRoleHint) {
     el.cmRoleHint.textContent = myRole === 'principal'
-      ? '👑 Bạn có quyền bổ nhiệm Giáo viên dạy chung'
+      ? '👑 Bạn có quyền bổ nhiệm Trợ giảng dạy chung'
       : (myRole === 'teacher' ? '👨‍🏫 Bạn có thể mời thêm Học sinh' : '🎓 Chế độ xem Học sinh');
   }
 
@@ -4310,7 +4310,7 @@ function renderClassMembersList(cls) {
     if (myRole === 'principal' && m.role !== 'principal') {
       controlsHtml = `
         <select class="member-role-select" data-member-email="${escapeHtml(m.email)}" title="Đổi vai trò">
-          <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>👨‍🏫 Giáo viên</option>
+          <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>🧑‍🏫 Trợ giảng</option>
           <option value="student" ${m.role === 'student' ? 'selected' : ''}>🎓 Học sinh</option>
         </select>
         <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
@@ -4420,7 +4420,7 @@ async function addClassMember() {
 async function changeClassMemberRole(classId, targetEmail, newRole) {
   const cls = state.classrooms.find(c => c.id === classId);
   if (!cls || getUserRoleInClass(cls) !== 'principal') {
-    alert('Chỉ 👑 Hiệu trưởng mới được quyền thay đổi vai trò thành viên.');
+    alert('Chỉ 👑 Giáo viên mới được quyền thay đổi vai trò thành viên.');
     return;
   }
   const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === targetEmail.toLowerCase());
@@ -4474,7 +4474,7 @@ async function joinClassroomByCode() {
   }
 
   if (!targetClass) {
-    alert(`Không tìm thấy lớp học với mã "${cleanCode}". Vui lòng kiểm tra lại mã lớp từ Hiệu trưởng hoặc Giáo viên.`);
+    alert(`Không tìm thấy lớp học với mã "${cleanCode}". Vui lòng kiểm tra lại mã lớp từ Giáo viên hoặc Trợ giảng.`);
     return;
   }
 
@@ -5571,7 +5571,7 @@ function updateExQCountLabel() {
 
 function openExerciseModal(editId = null) {
   if (!canManageActiveClass()) {
-    alert('Chỉ Hiệu trưởng hoặc Giáo viên mới có quyền tạo/sửa bài tập.');
+    alert('Chỉ Giáo viên hoặc Trợ giảng mới có quyền tạo/sửa bài tập.');
     return;
   }
   const container = document.getElementById('exQuestionsBuilder');
@@ -6202,7 +6202,7 @@ window.startSpeakingCheck = () => {
 // ---- TEACHER CLASS PROGRESS & HOMEWORK ATTENDANCE DASHBOARD ----
 function openClassProgressModal() {
   if (!canManageActiveClass()) {
-    alert('Chỉ Hiệu trưởng hoặc Giáo viên mới xem được Bảng tiến độ cả lớp.');
+    alert('Chỉ Giáo viên hoặc Trợ giảng mới xem được Bảng tiến độ cả lớp.');
     return;
   }
   const cls = getActiveClassroom();
