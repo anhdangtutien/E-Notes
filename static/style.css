@@ -3911,9 +3911,25 @@ button, a, select, input {
     padding-top: env(safe-area-inset-top);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     max-width: 86vw;
+    height: 100dvh;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .sidebar-header {
+    flex-shrink: 0;
+  }
+
+  .session-list {
+    overflow-y: visible !important;
+    flex: 0 0 auto !important;
   }
 
   .sidebar-footer {
+    flex-shrink: 0;
+    margin-top: auto;
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
 
