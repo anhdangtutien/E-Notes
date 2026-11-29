@@ -5305,6 +5305,33 @@ document.getElementById('btnSubmitExJson')?.addEventListener('click', async () =
   alert(`✓ Đã nhập thành công ${added} bài tập vào buổi học!`);
 });
 
+// ==========================================================================
+// Dark Mode / Light Mode Theme Toggle Engine
+// ==========================================================================
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  localStorage.setItem('enotes_theme', isDark ? 'dark' : 'light');
+  const icon = isDark ? '☀️' : '🌙';
+  const deskIcon = document.getElementById('themeIconDesktop');
+  const mobIcon = document.getElementById('themeIconMobile');
+  if (deskIcon) deskIcon.textContent = icon;
+  if (mobIcon) mobIcon.textContent = icon;
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+document.getElementById('btnToggleTheme')?.addEventListener('click', toggleTheme);
+document.getElementById('btnToggleThemeMobile')?.addEventListener('click', toggleTheme);
+applyTheme(localStorage.getItem('enotes_theme') === 'dark' ? 'dark' : 'light');
+
 // Load Stored User Session
 try {
   const savedUser = localStorage.getItem('enotes_user');

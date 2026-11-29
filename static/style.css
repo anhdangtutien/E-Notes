@@ -3235,3 +3235,312 @@ body.role-teacher-only .principal-only {
   flex-direction: column;
   gap: 6px;
 }
+
+/* ==========================================================================
+   DARK MODE DESIGN SYSTEM ([data-theme="dark"])
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #0B1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1E293B;
+  --bg-muted: #334155;
+
+  --border-subtle: #1F2937;
+  --border-strong: #334155;
+  --border-focus: #818CF8;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-on-dark: #FFFFFF;
+
+  --accent-primary: #4F46E5;
+  --accent-primary-hover: #6366F1;
+  --accent-link: #60A5FA;
+  --accent-link-hover: #93C5FD;
+
+  --status-learning-bg: rgba(245, 158, 11, 0.16);
+  --status-learning-text: #FCD34D;
+  --status-learning-border: rgba(245, 158, 11, 0.35);
+
+  --status-review-bg: rgba(59, 130, 246, 0.16);
+  --status-review-text: #93C5FD;
+  --status-review-border: rgba(59, 130, 246, 0.35);
+
+  --status-mastered-bg: rgba(16, 185, 129, 0.16);
+  --status-mastered-text: #6EE7B7;
+  --status-mastered-border: rgba(16, 185, 129, 0.35);
+
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --danger-text: #FCA5A5;
+  --danger-border: rgba(239, 68, 68, 0.35);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Inputs, Selects & Textareas */
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] .search-input,
+[data-theme="dark"] .classroom-select,
+[data-theme="dark"] .member-role-select {
+  background-color: #0F172A;
+  border-color: #334155;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"] .form-input::placeholder,
+[data-theme="dark"] .form-textarea::placeholder,
+[data-theme="dark"] .search-input::placeholder {
+  color: #64748B;
+}
+
+/* Classroom Switcher & Sidebar */
+[data-theme="dark"] .classroom-switcher-box {
+  background: linear-gradient(180deg, #1E293B 0%, #111827 100%);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .classroom-label {
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .btn-class-mini {
+  background: #0F172A;
+  border-color: #334155;
+  color: #CBD5E1;
+}
+
+[data-theme="dark"] .btn-class-mini:hover {
+  background: rgba(79, 70, 229, 0.2);
+  border-color: #6366F1;
+  color: #C7D2FE;
+}
+
+[data-theme="dark"] .btn-home-nav:hover {
+  background: rgba(79, 70, 229, 0.2);
+  border-color: #6366F1;
+  color: #C7D2FE;
+}
+
+/* Homepage Dashboard */
+[data-theme="dark"] .home-hero {
+  background: linear-gradient(135deg, #111827 0%, #172033 60%, #1E1B4B 100%);
+  border-color: #312E81;
+}
+
+[data-theme="dark"] .home-hero-title,
+[data-theme="dark"] .dropzone-text h2,
+[data-theme="dark"] .action-card-body h3,
+[data-theme="dark"] .home-section-header h2,
+[data-theme="dark"] .home-session-card-title,
+[data-theme="dark"] .ex-card-title,
+[data-theme="dark"] .wf-word-text,
+[data-theme="dark"] .class-member-name,
+[data-theme="dark"] .ex-q-prompt {
+  color: #F8FAFC;
+}
+
+[data-theme="dark"] .home-hero-subtitle,
+[data-theme="dark"] .dropzone-text p,
+[data-theme="dark"] .action-card-body p,
+[data-theme="dark"] .home-session-card-meta,
+[data-theme="dark"] .ex-card-desc,
+[data-theme="dark"] .wf-meaning-text,
+[data-theme="dark"] .class-member-email {
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .home-status-pill {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: #334155;
+  color: #CBD5E1;
+}
+
+[data-theme="dark"] .home-status-pill.is-online {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6EE7B7;
+}
+
+[data-theme="dark"] .home-dropzone,
+[data-theme="dark"] .home-action-card,
+[data-theme="dark"] .home-session-card,
+[data-theme="dark"] .home-empty-hint,
+[data-theme="dark"] .exercise-card,
+[data-theme="dark"] .ex-q-card,
+[data-theme="dark"] .ex-history-box,
+[data-theme="dark"] .class-member-item,
+[data-theme="dark"] .vocab-wf-row,
+[data-theme="dark"] .ex-q-builder-row {
+  background: #111827;
+  border-color: #1F2937;
+}
+
+[data-theme="dark"] .home-dropzone {
+  border-color: #4338CA;
+}
+
+[data-theme="dark"] .home-dropzone:hover,
+[data-theme="dark"] .home-dropzone.drag-over {
+  background: rgba(79, 70, 229, 0.14);
+  border-color: #818CF8;
+}
+
+[data-theme="dark"] .dropzone-text code,
+[data-theme="dark"] .home-section-count {
+  background: rgba(79, 70, 229, 0.22);
+  color: #C7D2FE;
+}
+
+[data-theme="dark"] .action-icon-indigo { background: rgba(79, 70, 229, 0.2); color: #A5B4FC; }
+[data-theme="dark"] .action-icon-emerald { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+[data-theme="dark"] .action-icon-amber { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+
+/* Word Forms Tab & Editor */
+[data-theme="dark"] .vocab-wf-tab-btn {
+  background: rgba(79, 70, 229, 0.16);
+  border-color: rgba(129, 140, 248, 0.35);
+  color: #C7D2FE;
+}
+
+[data-theme="dark"] .vocab-wf-panel,
+[data-theme="dark"] .wf-editor-box,
+[data-theme="dark"] .class-add-member-box,
+[data-theme="dark"] .ex-q-builder-box,
+[data-theme="dark"] .ex-word-bank {
+  background: #0F172A;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .wf-pos-noun { background: rgba(59, 130, 246, 0.2); color: #93C5FD; }
+[data-theme="dark"] .wf-pos-verb { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+[data-theme="dark"] .wf-pos-adj  { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+[data-theme="dark"] .wf-pos-adv  { background: rgba(139, 92, 246, 0.22); color: #C4B5FD; }
+
+/* Class Code & RBAC Badges */
+[data-theme="dark"] .class-code-banner {
+  background: rgba(79, 70, 229, 0.16);
+  border-color: rgba(129, 140, 248, 0.35);
+}
+
+[data-theme="dark"] .class-principal-note,
+[data-theme="dark"] .friend-req-section {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #FDE68A;
+}
+
+[data-theme="dark"] #outgoingRequestsSection {
+  background: #0F172A;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .class-role-badge.role-principal { background: rgba(245, 158, 11, 0.2); color: #FCD34D; border-color: rgba(245, 158, 11, 0.4); }
+[data-theme="dark"] .class-role-badge.role-teacher   { background: rgba(79, 70, 229, 0.24); color: #C7D2FE; border-color: rgba(129, 140, 248, 0.4); }
+[data-theme="dark"] .class-role-badge.role-student   { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; border-color: rgba(16, 185, 129, 0.4); }
+
+/* Interactive Exercises Dark Surfaces */
+[data-theme="dark"] .ex-passage-box {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ex-passage-box.cloze-theme {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+[data-theme="dark"] .ex-inline-group {
+  background: #0F172A;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .ex-inline-opt {
+  background: #1E293B;
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ex-inline-opt:hover {
+  background: #312E81;
+  color: #E0E7FF;
+}
+
+[data-theme="dark"] .ex-cloze-blank {
+  background: #0F172A;
+  color: #A5B4FC;
+  border-color: #818CF8;
+}
+
+[data-theme="dark"] .ex-wb-chip,
+[data-theme="dark"] .ex-mcq-opt {
+  background: #0F172A;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ex-mcq-opt:hover {
+  border-color: #818CF8;
+  background: rgba(79, 70, 229, 0.16);
+}
+
+[data-theme="dark"] .ex-mcq-opt.selected {
+  border-color: #818CF8;
+  background: rgba(79, 70, 229, 0.26);
+  color: #E0E7FF;
+}
+
+[data-theme="dark"] .ex-q-card.is-correct {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+[data-theme="dark"] .ex-q-card.is-wrong {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+[data-theme="dark"] .ex-q-feedback {
+  background: rgba(15, 23, 42, 0.75);
+  color: #CBD5E1;
+}
+
+[data-theme="dark"] .ex-result-banner {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%);
+  border-color: rgba(129, 140, 248, 0.4);
+}
+
+[data-theme="dark"] .ex-type-badge {
+  background: rgba(79, 70, 229, 0.22);
+  color: #C7D2FE;
+}
+
+[data-theme="dark"] .ex-mode-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #FCD34D;
+}
+
+[data-theme="dark"] .ex-score-chip {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+[data-theme="dark"] .ex-history-table th,
+[data-theme="dark"] .ex-history-table td {
+  border-color: #1F2937;
+}
+
+[data-theme="dark"] .btn-remove-member,
+[data-theme="dark"] .btn-reject-req,
+[data-theme="dark"] .wf-editor-del {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #FCA5A5;
+}

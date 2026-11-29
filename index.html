@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_ex1">
+  <link rel="stylesheet" href="/style.css?v=20261129_dark1">
+  <script>
+    (function() {
+      var t = localStorage.getItem('enotes_theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Supabase Cloud JS Client -->
@@ -23,6 +29,9 @@
             <span>E-Notes</span>
           </div>
           <div style="display: flex; align-items: center; gap: 4px;">
+            <button class="btn-home-nav" id="btnToggleTheme" type="button" title="Chuyển chế độ Sáng / Tối (Dark Mode)">
+              <span id="themeIconDesktop">🌙</span>
+            </button>
             <button class="btn-home-nav" id="btnGoHome" type="button" title="Trang chủ">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -197,9 +206,14 @@
           </svg>
         </button>
         <div class="mobile-brand-title">E-Notes</div>
-        <button class="mobile-role-pill" id="mobileRolePill" type="button" title="Chuyển đổi vai trò">
-          Giáo viên
-        </button>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <button class="btn-home-nav" id="btnToggleThemeMobile" type="button" title="Chuyển chế độ Sáng / Tối">
+            <span id="themeIconMobile">🌙</span>
+          </button>
+          <button class="mobile-role-pill" id="mobileRolePill" type="button" title="Chuyển đổi vai trò">
+            Giáo viên
+          </button>
+        </div>
       </div>
 
       <div id="sessionView" style="display: none;">
@@ -1121,6 +1135,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_ex1"></script>
+  <script src="/app.js?v=20261129_dark1"></script>
 </body>
 </html>
