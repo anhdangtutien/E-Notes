@@ -219,7 +219,10 @@
               </div>
             </div>
 
-            <div style="display: flex; gap: 8px; align-items: flex-start;">
+            <div style="display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;">
+              <button id="btnImportSessionJson" class="btn btn-secondary btn-sm teacher-only" title="Nhập nhanh Từ vựng & Ngữ pháp từ JSON (hoặc dán từ AI) vào buổi học này">
+                📥 Nhập JSON
+              </button>
               <button id="btnInviteFriendToSession" class="btn btn-secondary btn-sm teacher-only" title="Mời bạn bè vào lớp học này">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
                 + Thêm vào lớp
@@ -925,6 +928,65 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nhập JSON vào Buổi học hiện tại (Paste từ AI hoặc chọn file .json) -->
+  <div class="modal-overlay" id="modalImportSessionJson" style="display: none;">
+    <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">📥 Nhập JSON vào buổi học này</h3>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="importSessionJsonSubtitle">
+            Thêm nhanh Từ vựng &amp; Ngữ pháp vào buổi học đang mở
+          </div>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPickSessionJsonFile">
+            📂 Chọn file .json từ máy
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyAiJsonPrompt" title="Sao chép mẫu câu lệnh để nhờ AI tạo JSON ngữ pháp & từ vựng">
+            📋 Copy Prompt mẫu cho AI
+          </button>
+          <input type="file" id="sessionJsonFileInput" accept=".json" style="display: none;">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sessionJsonTextarea">Dán nội dung JSON vào đây (hỗ trợ cả khối <code>vocabularies</code>, <code>grammars</code> hoặc mảng trực tiếp):</label>
+          <textarea id="sessionJsonTextarea" class="form-textarea" rows="11" style="font-family: var(--font-mono); font-size: 12px; line-height: 1.5;" placeholder='{
+  "vocabularies": [
+    {
+      "word": "assess",
+      "ipa": "/əˈsɛs/",
+      "pos": "verb",
+      "meaning": "đánh giá",
+      "example_en": "He assessed the situation.",
+      "example_vi": "Anh ấy đã đánh giá tình hình.",
+      "word_forms": [
+        { "pos": "noun", "word": "assessment", "meaning": "sự đánh giá" }
+      ]
+    }
+  ],
+  "grammars": [
+    {
+      "title": "Câu điều kiện loại 2",
+      "structure": "If + S + V2/ed, S + would + V0",
+      "explanation": "Diễn tả giả định không có thật ở hiện tại.",
+      "examples": "If I were you, I would take the job.",
+      "tips": "Dùng were cho mọi ngôi trong văn viết trang trọng."
+    }
+  ]
+}'></textarea>
+        </div>
+        <div id="sessionJsonNotice" style="font-size: 12px; margin-top: 8px; display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+        <button type="button" class="btn btn-primary" id="btnSubmitSessionJson">📥 Nhập vào buổi học</button>
       </div>
     </div>
   </div>

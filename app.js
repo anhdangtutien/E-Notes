@@ -742,7 +742,8 @@ function renderVocabList(vocabularies) {
     return;
   }
 
-  vocabularies.forEach(v => {
+  const sortedVocabs = [...vocabularies].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  sortedVocabs.forEach(v => {
     const card = document.createElement('div');
     card.className = 'vocab-card';
 
@@ -871,7 +872,8 @@ function renderGrammarList(grammars) {
     return;
   }
 
-  grammars.forEach(g => {
+  const sortedGrammars = [...grammars].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  sortedGrammars.forEach(g => {
     const card = document.createElement('div');
     card.className = 'grammar-card';
 
@@ -1901,7 +1903,8 @@ async function doSearch(q) {
     if (vocabularies.length > 0) {
       html += `<h3 style="font-size: 14px; margin: 16px 0 8px; color: var(--text-secondary);">Từ vựng (${vocabularies.length})</h3>`;
       html += '<div class="vocab-list">';
-      vocabularies.forEach(v => {
+      const sortedVocabs = [...vocabularies].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  sortedVocabs.forEach(v => {
         html += `
           <div class="vocab-card" onclick="selectSession(${v.session_id})" style="cursor: pointer;">
             <div class="vocab-word-group">
@@ -1919,7 +1922,8 @@ async function doSearch(q) {
     if (grammars.length > 0) {
       html += `<h3 style="font-size: 14px; margin: 20px 0 8px; color: var(--text-secondary);">Ngữ pháp (${grammars.length})</h3>`;
       html += '<div class="grammar-list">';
-      grammars.forEach(g => {
+      const sortedGrammars = [...grammars].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  sortedGrammars.forEach(g => {
         html += `
           <div class="grammar-card" onclick="selectSession(${g.session_id})" style="cursor: pointer;">
             <div class="grammar-title">${escapeHtml(g.title)}</div>
@@ -4185,6 +4189,207 @@ document.getElementById('roleBtnTeacher')?.addEventListener('click', () => {
 document.getElementById('roleBtnStudent')?.addEventListener('click', () => {
   state.previewAsStudent = true;
   applyClassroomPermissions();
+});
+
+// ==========================================================================
+// Per-Session JSON Import Engine (Paste from AI Prompt or Upload .json)
+// ==========================================================================
+
+const AI_LESSON_JSON_PROMPT = `Hãy soạn nội dung buổi học tiếng Anh tiếp theo (chủ đề: [ĐIỀN CHỦ ĐỀ]) và trả về DUY NHẤT 1 khối JSON chuẩn theo định dạng sau để tôi nhập trực tiếp vào E-Notes:
+
+{
+  "vocabularies": [
+    {
+      "word": "từ tiếng Anh",
+      "ipa": "/phiên âm/",
+      "pos": "noun / verb / adj / adv",
+      "meaning": "nghĩa tiếng Việt ngắn gọn",
+      "example_en": "Câu ví dụ tiếng Anh tự nhiên.",
+      "example_vi": "Dịch nghĩa tiếng Việt của câu ví dụ.",
+      "notes": "Lưu ý / Collocation (nếu có)",
+      "word_forms": [
+        { "pos": "noun", "word": "...", "meaning": "..." },
+        { "pos": "verb", "word": "...", "meaning": "..." },
+        { "pos": "adj", "word": "...", "meaning": "..." }
+      ]
+    }
+  ],
+  "grammars": [
+    {
+      "title": "Tên điểm ngữ pháp",
+      "structure": "Công thức (xuống dòng bằng \\n, không dùng dấu |)",
+      "explanation": "Giải thích cách dùng rõ ràng",
+      "examples": "+ Ví dụ 1\\n+ Ví dụ 2",
+      "tips": "Mẹo ghi nhớ / lưu ý tránh sai"
+    }
+  ]
+}`;
+
+document.getElementById('btnImportSessionJson')?.addEventListener('click', () => {
+  if (!state.currentSessionId || !state.currentDetail) {
+    alert('Vui lòng chọn một buổi học trước khi nhập JSON.');
+    return;
+  }
+  const subEl = document.getElementById('importSessionJsonSubtitle');
+  if (subEl) subEl.textContent = `Buổi học đang mở: ${state.currentDetail.session.title}`;
+  const ta = document.getElementById('sessionJsonTextarea');
+  const notice = document.getElementById('sessionJsonNotice');
+  if (ta) ta.value = '';
+  if (notice) notice.style.display = 'none';
+  openModal(document.getElementById('modalImportSessionJson'));
+  setTimeout(() => ta?.focus(), 80);
+});
+
+document.getElementById('btnPickSessionJsonFile')?.addEventListener('click', () => {
+  document.getElementById('sessionJsonFileInput')?.click();
+});
+
+document.getElementById('sessionJsonFileInput')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const ta = document.getElementById('sessionJsonTextarea');
+    if (ta) ta.value = ev.target.result || '';
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('btnCopyAiJsonPrompt')?.addEventListener('click', () => {
+  navigator.clipboard.writeText(AI_LESSON_JSON_PROMPT).then(() => {
+    const notice = document.getElementById('sessionJsonNotice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#059669';
+      notice.textContent = '✓ Đã sao chép Prompt mẫu cho AI! Hãy dán cho AI, thay [ĐIỀN CHỦ ĐỀ] rồi dán kết quả JSON vào ô trên.';
+    }
+  }).catch(() => {
+    prompt('Sao chép Prompt mẫu:', AI_LESSON_JSON_PROMPT);
+  });
+});
+
+document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async () => {
+  const ta = document.getElementById('sessionJsonTextarea');
+  const notice = document.getElementById('sessionJsonNotice');
+  if (!state.currentSessionId) return;
+
+  let rawText = (ta ? ta.value : '').trim();
+  if (!rawText) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#dc2626';
+      notice.textContent = 'Vui lòng dán nội dung JSON hoặc chọn file .json trước.';
+    }
+    return;
+  }
+
+  // Strip markdown code fences if copied directly from AI
+  rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (err) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#dc2626';
+      notice.textContent = 'JSON không hợp lệ: ' + err.message;
+    }
+    return;
+  }
+
+  let vocabsToAdd = [];
+  let grammarsToAdd = [];
+
+  if (Array.isArray(parsed)) {
+    parsed.forEach(item => {
+      if (item && item.word && item.meaning) vocabsToAdd.push(item);
+      else if (item && item.title && (item.structure || item.explanation)) grammarsToAdd.push(item);
+    });
+  } else if (parsed && typeof parsed === 'object') {
+    if (Array.isArray(parsed.vocabularies)) vocabsToAdd = parsed.vocabularies;
+    if (Array.isArray(parsed.grammars)) grammarsToAdd = parsed.grammars;
+  }
+
+  if (vocabsToAdd.length === 0 && grammarsToAdd.length === 0) {
+    if (notice) {
+      notice.style.display = 'block';
+      notice.style.color = '#dc2626';
+      notice.textContent = 'Không tìm thấy mục vocabularies hoặc grammars hợp lệ trong JSON.';
+    }
+    return;
+  }
+
+  let addedVocab = 0;
+  let skippedVocab = 0;
+  let addedGrammar = 0;
+
+  for (const v of vocabsToAdd) {
+    const word = (v.word || '').trim();
+    const meaning = (v.meaning || '').trim();
+    if (!word || !meaning) continue;
+    try {
+      await api('/api/vocabularies', {
+        method: 'POST',
+        body: JSON.stringify({
+          session_id: state.currentSessionId,
+          word,
+          ipa: v.ipa || null,
+          pos: v.pos || null,
+          meaning,
+          example_en: v.example_en || null,
+          example_vi: v.example_vi || null,
+          status: v.status || 'learning',
+          notes: v.notes || null,
+          word_forms: Array.isArray(v.word_forms) ? v.word_forms : []
+        })
+      });
+      addedVocab++;
+    } catch (e) {
+      skippedVocab++;
+    }
+  }
+
+  for (const g of grammarsToAdd) {
+    const title = (g.title || '').trim();
+    const structure = (g.structure || '').trim();
+    const explanation = (g.explanation || '').trim();
+    if (!title || (!structure && !explanation)) continue;
+    try {
+      await api('/api/grammars', {
+        method: 'POST',
+        body: JSON.stringify({
+          session_id: state.currentSessionId,
+          title,
+          structure: formatGrammarText(structure),
+          explanation,
+          examples: g.examples || '',
+          tips: g.tips || null
+        })
+      });
+      addedGrammar++;
+    } catch (e) {
+      console.warn('Lỗi nhập ngữ pháp JSON:', e);
+    }
+  }
+
+  closeModal(document.getElementById('modalImportSessionJson'));
+  broadcastRealtimeUpdate('BACKUP_IMPORTED');
+  await selectSession(state.currentSessionId);
+
+  // Automatically switch to Grammar tab if user only imported grammars
+  if (addedGrammar > 0 && addedVocab === 0) {
+    switchTab('grammar');
+  } else if (addedVocab > 0) {
+    switchTab('vocab');
+  }
+
+  const parts = [];
+  if (addedVocab > 0) parts.push(`${addedVocab} từ vựng`);
+  if (addedGrammar > 0) parts.push(`${addedGrammar} điểm ngữ pháp`);
+  const skipNote = skippedVocab > 0 ? ` (bỏ qua ${skippedVocab} từ đã tồn tại)` : '';
+  alert(`✓ Đã nhập thành công ${parts.join(' và ')} vào buổi học!${skipNote}`);
 });
 
 // Load Stored User Session
