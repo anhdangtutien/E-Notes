@@ -5559,19 +5559,27 @@ function renderExerciseRunnerView(ex) {
     resultBannerHtml = `
       <div class="ex-result-banner">
         <div>
-          <div style="font-size: 12px; font-weight: 700; color: #4338ca; text-transform: uppercase;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--accent-primary); text-transform: uppercase;">
             KẾT QUẢ LẦN LÀM #${review.attempt_number} · ${escapeHtml(review.user_name || review.user_email)}
           </div>
           <div style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 2px 0;">
-            ${review.score} / ${review.total} điểm <span style="font-size: 16px; color: #059669;">(${review.percentage}%)</span>
+            ${review.score} / ${review.total} điểm <span style="font-size: 16px; color: #10b981;">(${review.percentage}%)</span>
           </div>
-          <div style="font-size: 12px; color: #475569;">
-            🕒 Nộp lúc: <strong>${formatDateTimeVi(review.submitted_at)}</strong> &bull; Thời gian làm: <strong>${formatDurationVi(review.duration_seconds)}</strong>
+          <div style="font-size: 12px; color: var(--text-secondary);">
+            Nộp lúc: <strong>${formatDateTimeVi(review.submitted_at)}</strong> &bull; Thời gian làm: <strong>${formatDurationVi(review.duration_seconds)}</strong>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+            Hãy xem đáp án &amp; giải thích chi tiết bên dưới rồi bấm <strong>Xác nhận &amp; Quay về</strong> khi xong.
           </div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="openExerciseRunner(${ex.id})">
-          🔄 Làm lại bài này
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openExerciseRunner(${ex.id})">
+            Làm lại bài này
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="closeExerciseRunner()">
+            ✓ Xác nhận &amp; Quay về
+          </button>
+        </div>
       </div>
     `;
   }
@@ -5803,10 +5811,19 @@ function renderExerciseRunnerView(ex) {
     ${!isReview ? `
       <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;">
         <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="submitExerciseAttempt(${ex.id})">
-          ✓ Nộp bài &amp; Chấm điểm
+          ✓ Nộp bài &amp; Xem đáp án
         </button>
       </div>
-    ` : ''}
+    ` : `
+      <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" style="height: 40px; padding: 0 18px; font-size: 13.5px;" onclick="openExerciseRunner(${ex.id})">
+          Làm lại bài này
+        </button>
+        <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="closeExerciseRunner()">
+          ✓ Đã xem xong · Quay về danh sách bài tập
+        </button>
+      </div>
+    `}
 
     ${historyHtml}
   `;
