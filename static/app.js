@@ -770,6 +770,9 @@ async function selectSession(sessionId) {
     el.emptyWelcomeView.style.display = 'none';
     el.searchView.style.display = 'none';
     el.sessionView.style.display = 'block';
+    if (typeof positionDesktopRightPanel === 'function' && activeRightPanelTab) {
+      positionDesktopRightPanel();
+    }
   } catch (e) {
     alert('Không thể tải chi tiết buổi học: ' + e.message);
   }
@@ -1242,6 +1245,9 @@ function showEmptyState() {
   el.emptyWelcomeView.style.display = 'block';
   el.sessionView.style.display = 'none';
   el.searchView.style.display = 'none';
+  if (typeof positionDesktopRightPanel === 'function' && activeRightPanelTab) {
+    positionDesktopRightPanel();
+  }
 }
 
 // Home navigation & Dropzone wiring
@@ -6363,6 +6369,27 @@ function restoreDockedModalBody() {
   dockedModalState = null;
 }
 
+function positionDesktopRightPanel() {
+  const panel = document.getElementById('desktopRightPanel');
+  if (!panel) return;
+  const sessionView = document.getElementById('sessionView');
+  const sessionBodySplit = document.getElementById('sessionBodySplit');
+  const appContainer = document.querySelector('.app-container');
+  const isSessionVisible = sessionView && sessionView.style.display !== 'none';
+
+  if (isSessionVisible && sessionBodySplit) {
+    if (panel.parentNode !== sessionBodySplit) {
+      sessionBodySplit.appendChild(panel);
+    }
+    panel.classList.add('is-inline-panel');
+  } else if (appContainer) {
+    if (panel.parentNode !== appContainer) {
+      appContainer.appendChild(panel);
+    }
+    panel.classList.remove('is-inline-panel');
+  }
+}
+
 function dockModalBodyToRightPanel(tab, modalEl, subtitleText) {
   const panel = document.getElementById('desktopRightPanel');
   const body = document.getElementById('desktopRightPanelBody');
@@ -6370,6 +6397,7 @@ function dockModalBodyToRightPanel(tab, modalEl, subtitleText) {
   const tabProgress = document.getElementById('drpTabProgress');
   if (!panel || !body || !modalEl) return;
 
+  positionDesktopRightPanel();
   restoreDockedModalBody();
   body.innerHTML = '';
 
