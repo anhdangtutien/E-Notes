@@ -7,16 +7,25 @@
   <link rel="stylesheet" href="/style.css">
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Supabase Cloud JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
   <div class="app-container">
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="appSidebar">
       <div class="sidebar-header">
         <div class="app-branding">
           <div class="brand-title">
             <span>E-Notes</span>
           </div>
+          <button class="sidebar-close-btn" id="btnSidebarClose" type="button" aria-label="Đóng thanh điều hướng">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
 
         <!-- Google OAuth Profile / Login Section -->
@@ -122,12 +131,31 @@
       <div class="sidebar-footer">
         <button id="btnExport" class="btn btn-secondary btn-sm" title="Sao lưu dữ liệu ra file JSON">Xuất JSON</button>
         <button id="btnImport" class="btn btn-secondary btn-sm" title="Khôi phục dữ liệu từ file JSON">Nhập JSON</button>
+        <button id="btnSupabase" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px;" title="Cấu hình đồng bộ Supabase Cloud">
+          <span id="supabaseIndicator" class="supabase-dot"></span>
+          Supabase
+        </button>
         <input type="file" id="importFileInput" accept=".json" style="display: none;">
       </div>
     </aside>
 
     <!-- Main View -->
     <main class="main-view" id="mainView">
+      <!-- Mobile Top Bar (Responsive for phones <= 768px) -->
+      <div class="mobile-top-bar" id="mobileTopBar">
+        <button class="mobile-menu-btn" id="btnMobileMenu" type="button" aria-label="Mở danh sách buổi học">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="mobile-brand-title">E-Notes</div>
+        <button class="mobile-role-pill" id="mobileRolePill" type="button" title="Chuyển đổi vai trò">
+          Giáo viên
+        </button>
+      </div>
+
       <div id="sessionView" style="display: none;">
         <!-- Header -->
         <header class="main-header">
@@ -303,6 +331,7 @@
               </button>
             </div>
             <div id="lookupStatus" style="font-size: 11px; margin-top: 4px; display: none;"></div>
+            <div id="vocabDuplicateWarning" style="font-size: 12px; margin-top: 6px; padding: 6px 10px; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; border-radius: var(--radius-sm); display: none; font-weight: 600;"></div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -456,6 +485,75 @@
             4. Copy Client ID dán vào ô trên và bấm <strong>Lưu ID</strong>.
           </div>
         </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Supabase Cloud Connection & Sync -->
+  <div class="modal-overlay" id="modalSupabase" style="display: none;">
+    <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12.923 23.633a1.453 1.453 0 0 1-2.484.773L.548 14.516a1.455 1.455 0 0 1 .949-2.516h8.77V1.819a1.453 1.453 0 0 1 2.484-.773l9.891 9.89a1.455 1.455 0 0 1-.949 2.516h-8.77v10.181z" fill="#3ECF8E"/>
+          </svg>
+          Kết nối Supabase Cloud Database
+        </h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="supabaseConnectionStatus" style="font-size: 12px; padding: 10px 12px; border-radius: var(--radius-sm); margin-bottom: 14px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+          <span>Trạng thái: <strong id="supabaseStatusText" style="color: var(--text-secondary);">Chưa kết nối</strong></span>
+          <span id="supabaseBadgePill" style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--bg-muted); color: var(--text-muted);">OFFLINE</span>
+        </div>
+
+        <form id="formSupabase" onsubmit="return false;">
+          <div class="form-group">
+            <label class="form-label">Supabase Project URL *</label>
+            <input type="url" id="inputSupabaseUrl" class="form-input" placeholder="https://your-project-id.supabase.co" style="font-family: var(--font-mono); font-size: 12px;" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supabase Anon / Public API Key *</label>
+            <input type="password" id="inputSupabaseKey" class="form-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." style="font-family: var(--font-mono); font-size: 12px;" required>
+          </div>
+          <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+            <button type="button" class="btn btn-primary" id="btnTestSupabase" style="flex: 1;">
+              Kiểm tra & Kết nối
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnDisconnectSupabase">
+              Ngắt kết nối
+            </button>
+          </div>
+        </form>
+
+        <!-- Cloud Sync Operations -->
+        <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-bottom: 14px;">
+          <h4 style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">Đồng bộ dữ liệu Cloud:</h4>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSyncToCloud" style="flex: 1;" title="Tải toàn bộ bài học, từ vựng và ngữ pháp hiện tại lên Supabase Cloud">
+              ⬆️ Đẩy dữ liệu lên Cloud
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnPullFromCloud" style="flex: 1;" title="Kéo toàn bộ dữ liệu từ Supabase Cloud về thiết bị này">
+              ⬇️ Tải dữ liệu từ Cloud về
+            </button>
+          </div>
+          <div id="supabaseSyncMsg" style="font-size: 12px; margin-top: 8px; padding: 6px 10px; border-radius: var(--radius-sm); display: none;"></div>
+        </div>
+
+        <!-- 1-Click SQL Schema Guide -->
+        <details style="background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 11px;">
+          <summary style="cursor: pointer; font-weight: 600; color: var(--accent-link);">
+            📋 Xem câu lệnh SQL tạo bảng Supabase (1-click copy)
+          </summary>
+          <div style="margin-top: 8px;">
+            <p style="margin-bottom: 6px; color: var(--text-secondary);">Mở <strong>SQL Editor</strong> trong Supabase dashboard và chạy đoạn mã sau:</p>
+            <textarea id="supabaseSqlCode" class="form-textarea" rows="6" readonly style="font-family: var(--font-mono); font-size: 10px; background: var(--bg-surface);"></textarea>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopySql" style="margin-top: 6px;">Sao chép mã SQL</button>
+          </div>
+        </details>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-close-modal>Đóng</button>

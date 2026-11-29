@@ -619,6 +619,9 @@ function handleLocalApi(path, options = {}) {
       };
       list.push(newSession);
       localDb.set('sessions', list);
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient.from('sessions').insert(newSession).then();
+      }
       return newSession;
     }
   }
@@ -644,6 +647,9 @@ function handleLocalApi(path, options = {}) {
       if (idx === -1) throw new Error('Session not found');
       list[idx] = { ...list[idx], ...body, updated_at: now };
       localDb.set('sessions', list);
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient.from('sessions').update(body).eq('id', id).then();
+      }
       return list[idx];
     }
     if (method === 'DELETE') {
@@ -655,14 +661,23 @@ function handleLocalApi(path, options = {}) {
         localDb.set('vocabularies', vocab);
         const grammar = localDb.get('grammars').filter(g => g.session_id !== id);
         localDb.set('grammars', grammar);
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          supabaseClient.from('sessions').delete().eq('id', id).then();
+        }
       }
       return { deleted: true, id };
     }
   }
 
-  // Vocabularies Create
+  // Vocabularies Create with Duplicate Check
   if (path === '/api/vocabularies' && method === 'POST') {
     const list = localDb.get('vocabularies');
+    const cleanWord = (body.word || '').trim().toLowerCase();
+    const isDup = list.some(v => v.session_id === body.session_id && v.word.trim().toLowerCase() === cleanWord);
+    if (isDup) {
+      throw new Error(`Từ "${body.word}" đã tồn tại trong buổi học này.`);
+    }
+
     const nextId = list.length > 0 ? Math.max(...list.map(i => i.id)) + 1 : 1;
     const newVocab = {
       id: nextId,
@@ -679,10 +694,13 @@ function handleLocalApi(path, options = {}) {
     };
     list.push(newVocab);
     localDb.set('vocabularies', list);
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      supabaseClient.from('vocabularies').insert(newVocab).then();
+    }
     return newVocab;
   }
 
-  // Vocabularies Update / Delete
+  // Vocabularies Update / Delete with Duplicate Check
   const vocabMatch = path.match(/^\/api\/vocabularies\/(\d+)$/);
   if (vocabMatch) {
     const id = parseInt(vocabMatch[1]);
@@ -691,14 +709,27 @@ function handleLocalApi(path, options = {}) {
 
     if (method === 'PUT') {
       if (idx === -1) throw new Error('Vocabulary not found');
+      if (body.word) {
+        const cleanWord = body.word.trim().toLowerCase();
+        const isDup = list.some(v => v.session_id === list[idx].session_id && v.id !== id && v.word.trim().toLowerCase() === cleanWord);
+        if (isDup) {
+          throw new Error(`Từ "${body.word}" đã tồn tại trong buổi học này.`);
+        }
+      }
       list[idx] = { ...list[idx], ...body };
       localDb.set('vocabularies', list);
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient.from('vocabularies').update(body).eq('id', id).then();
+      }
       return list[idx];
     }
     if (method === 'DELETE') {
       if (idx !== -1) {
         list.splice(idx, 1);
         localDb.set('vocabularies', list);
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          supabaseClient.from('vocabularies').delete().eq('id', id).then();
+        }
       }
       return { deleted: true, id };
     }
@@ -720,6 +751,9 @@ function handleLocalApi(path, options = {}) {
     };
     list.push(newGrammar);
     localDb.set('grammars', list);
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      supabaseClient.from('grammars').insert(newGrammar).then();
+    }
     return newGrammar;
   }
 
@@ -734,12 +768,18 @@ function handleLocalApi(path, options = {}) {
       if (idx === -1) throw new Error('Grammar not found');
       list[idx] = { ...list[idx], ...body };
       localDb.set('grammars', list);
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient.from('grammars').update(body).eq('id', id).then();
+      }
       return list[idx];
     }
     if (method === 'DELETE') {
       if (idx !== -1) {
         list.splice(idx, 1);
         localDb.set('grammars', list);
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          supabaseClient.from('grammars').delete().eq('id', id).then();
+        }
       }
       return { deleted: true, id };
     }
@@ -860,6 +900,24 @@ const el = {
   googleSignInButtonSlot: document.getElementById('googleSignInButtonSlot'),
   gisHint: document.getElementById('gisHint'),
 
+  // Mobile Elements
+  sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+  appSidebar: document.getElementById('appSidebar'),
+  btnMobileMenu: document.getElementById('btnMobileMenu'),
+  btnSidebarClose: document.getElementById('btnSidebarClose'),
+  mobileRolePill: document.getElementById('mobileRolePill'),
+
+  // Supabase Elements
+  btnSupabase: document.getElementById('btnSupabase'),
+  modalSupabase: document.getElementById('modalSupabase'),
+  inputSupabaseUrl: document.getElementById('inputSupabaseUrl'),
+  inputSupabaseKey: document.getElementById('inputSupabaseKey'),
+  btnTestSupabase: document.getElementById('btnTestSupabase'),
+  btnDisconnectSupabase: document.getElementById('btnDisconnectSupabase'),
+  btnSyncToCloud: document.getElementById('btnSyncToCloud'),
+  btnPullFromCloud: document.getElementById('btnPullFromCloud'),
+  btnCopySql: document.getElementById('btnCopySql'),
+
   // Modals
   modalSession: document.getElementById('modalSession'),
   modalVocab: document.getElementById('modalVocab'),
@@ -869,6 +927,8 @@ const el = {
   formSession: document.getElementById('formSession'),
   btnSubmitSession: document.getElementById('btnSubmitSession'),
   formVocab: document.getElementById('formVocab'),
+  vocabFormWord: document.getElementById('vocabFormWord'),
+  vocabDuplicateWarning: document.getElementById('vocabDuplicateWarning'),
   btnSubmitVocab: document.getElementById('btnSubmitVocab'),
   formGrammar: document.getElementById('formGrammar'),
   btnSubmitGrammar: document.getElementById('btnSubmitGrammar'),
@@ -986,6 +1046,10 @@ function renderSessionList() {
 async function selectSession(sessionId) {
   state.currentSessionId = sessionId;
   renderSessionList();
+
+  // Close mobile drawer if open
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
 
   try {
     const detail = await api(`/api/sessions/${sessionId}`);
@@ -1360,10 +1424,27 @@ el.btnSubmitSession.onclick = async (e) => {
   }
 };
 
+// Check duplicate vocabulary word
+function checkVocabDuplicate(word, editId = null) {
+  if (!word || !word.trim()) return false;
+  const clean = word.trim().toLowerCase();
+
+  // Check against current session's vocabularies
+  if (state.currentDetail && Array.isArray(state.currentDetail.vocabularies)) {
+    return state.currentDetail.vocabularies.some(v =>
+      v.word.trim().toLowerCase() === clean && String(v.id) !== String(editId)
+    );
+  }
+  return false;
+}
+
 // Vocab Modals
 function openVocabModal(id = null) {
   const statusEl = document.getElementById('lookupStatus');
   if (statusEl) statusEl.style.display = 'none';
+
+  if (el.vocabDuplicateWarning) el.vocabDuplicateWarning.style.display = 'none';
+  if (el.vocabFormWord) el.vocabFormWord.style.borderColor = '';
 
   if (id && state.currentDetail) {
     const v = state.currentDetail.vocabularies.find(item => item.id === id);
@@ -1491,6 +1572,23 @@ document.getElementById('vocabFormWord')?.addEventListener('keydown', (e) => {
   }
 });
 
+// Realtime duplicate check on typing
+document.getElementById('vocabFormWord')?.addEventListener('input', (e) => {
+  const word = e.target.value.trim();
+  const editId = document.getElementById('vocabFormId').value;
+  const warnEl = document.getElementById('vocabDuplicateWarning');
+  if (!warnEl) return;
+
+  if (word && checkVocabDuplicate(word, editId)) {
+    warnEl.style.display = 'block';
+    warnEl.textContent = `⚠️ Từ "${word}" đã tồn tại trong buổi học này! Vui lòng không thêm trùng lặp.`;
+    e.target.style.borderColor = '#DC2626';
+  } else {
+    warnEl.style.display = 'none';
+    e.target.style.borderColor = '';
+  }
+});
+
 el.btnAddVocab.onclick = () => openVocabModal();
 
 async function deleteVocab(id) {
@@ -1513,6 +1611,17 @@ el.btnSubmitVocab.onclick = async (e) => {
 
   if (!word || !meaning) {
     alert('Vui lòng nhập từ và nghĩa tiếng Việt.');
+    return;
+  }
+
+  // Prevent saving duplicate word
+  if (checkVocabDuplicate(word, id)) {
+    if (el.vocabDuplicateWarning) {
+      el.vocabDuplicateWarning.style.display = 'block';
+      el.vocabDuplicateWarning.textContent = `⚠️ Từ "${word}" đã tồn tại trong bài học này! Vui lòng không thêm trùng lặp.`;
+    }
+    if (el.vocabFormWord) el.vocabFormWord.style.borderColor = '#DC2626';
+    alert(`Từ "${word}" đã tồn tại trong bài học này. Vui lòng chỉnh sửa từ đã có hoặc nhập từ khác.`);
     return;
   }
 
@@ -1866,17 +1975,38 @@ function setRole(role) {
     if (btnStudent) btnStudent.classList.add('active');
     if (btnTeacher) btnTeacher.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = true;
+    if (el.mobileRolePill) el.mobileRolePill.textContent = 'Học viên';
   } else {
     document.body.classList.add('role-teacher');
     document.body.classList.remove('role-student');
     if (btnTeacher) btnTeacher.classList.add('active');
     if (btnStudent) btnStudent.classList.remove('active');
     if (el.sessionNotesText) el.sessionNotesText.readOnly = false;
+    if (el.mobileRolePill) el.mobileRolePill.textContent = 'Giáo viên';
   }
 }
 
 document.getElementById('roleBtnTeacher')?.addEventListener('click', () => setRole('teacher'));
 document.getElementById('roleBtnStudent')?.addEventListener('click', () => setRole('student'));
+el.mobileRolePill?.addEventListener('click', () => {
+  setRole(currentRole === 'teacher' ? 'student' : 'teacher');
+});
+
+// Mobile Drawer Controls
+el.btnMobileMenu?.addEventListener('click', () => {
+  if (el.appSidebar) el.appSidebar.classList.add('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.add('active');
+});
+
+el.btnSidebarClose?.addEventListener('click', () => {
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
+});
+
+el.sidebarBackdrop?.addEventListener('click', () => {
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
+});
 
 // ==========================================================================
 // Google OAuth 2.0 & User Authentication Engine
@@ -2075,6 +2205,293 @@ el.btnSaveClientId?.addEventListener('click', () => {
   }
 });
 
+// ==========================================================================
+// Supabase Cloud Database & Synchronization Engine
+// ==========================================================================
+
+const SUPABASE_SCHEMA_SQL = `-- Chạy câu lệnh này trong SQL Editor của Supabase để tạo 3 bảng:
+
+create table if not exists sessions (
+  id bigint primary key,
+  session_number int not null,
+  title text not null,
+  date text not null,
+  teacher text,
+  goals text,
+  notes text,
+  created_at text,
+  updated_at text
+);
+
+create table if not exists vocabularies (
+  id bigint primary key,
+  session_id bigint references sessions(id) on delete cascade,
+  word text not null,
+  ipa text,
+  pos text,
+  meaning text not null,
+  example_en text,
+  example_vi text,
+  status text default 'learning',
+  notes text,
+  created_at text
+);
+
+create table if not exists grammars (
+  id bigint primary key,
+  session_id bigint references sessions(id) on delete cascade,
+  title text not null,
+  structure text not null,
+  explanation text not null,
+  examples text not null,
+  tips text,
+  created_at text
+);
+
+-- Cấp quyền truy cập cho Anon (Public)
+alter table sessions enable row level security;
+alter table vocabularies enable row level security;
+alter table grammars enable row level security;
+
+create policy "Anon all sessions" on sessions for all using (true) with check (true);
+create policy "Anon all vocabularies" on vocabularies for all using (true) with check (true);
+create policy "Anon all grammars" on grammars for all using (true) with check (true);
+`;
+
+let supabaseClient = null;
+
+function getSupabaseConfig() {
+  return {
+    url: localStorage.getItem('enotes_supabase_url') || '',
+    key: localStorage.getItem('enotes_supabase_key') || '',
+  };
+}
+
+function updateSupabaseUI(connected, url = '') {
+  const dot = document.getElementById('supabaseIndicator');
+  const statusText = document.getElementById('supabaseStatusText');
+  const badgePill = document.getElementById('supabaseBadgePill');
+
+  if (connected) {
+    if (dot) dot.classList.add('connected');
+    if (statusText) {
+      const projName = url.replace(/^https?:\/\//, '').split('.')[0] || 'Cloud';
+      statusText.textContent = `Đã kết nối (${projName})`;
+      statusText.style.color = '#065F46';
+    }
+    if (badgePill) {
+      badgePill.textContent = 'ONLINE';
+      badgePill.style.background = '#ECFDF5';
+      badgePill.style.color = '#065F46';
+    }
+  } else {
+    if (dot) dot.classList.remove('connected');
+    if (statusText) {
+      statusText.textContent = 'Chưa kết nối';
+      statusText.style.color = 'var(--text-secondary)';
+    }
+    if (badgePill) {
+      badgePill.textContent = 'OFFLINE';
+      badgePill.style.background = 'var(--bg-muted)';
+      badgePill.style.color = 'var(--text-muted)';
+    }
+  }
+}
+
+async function initSupabase() {
+  const { url, key } = getSupabaseConfig();
+  const inputUrl = document.getElementById('inputSupabaseUrl');
+  const inputKey = document.getElementById('inputSupabaseKey');
+  if (inputUrl) inputUrl.value = url;
+  if (inputKey) inputKey.value = key;
+
+  const sqlEl = document.getElementById('supabaseSqlCode');
+  if (sqlEl) sqlEl.value = SUPABASE_SCHEMA_SQL;
+
+  if (!url || !key) {
+    updateSupabaseUI(false);
+    return false;
+  }
+
+  if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+    console.warn('Supabase JS SDK chưa được tải');
+    return false;
+  }
+
+  try {
+    supabaseClient = window.supabase.createClient(url.trim(), key.trim());
+    const { data, error } = await supabaseClient.from('sessions').select('id').limit(1);
+    if (error) {
+      console.warn('Supabase test select error:', error);
+      updateSupabaseUI(false);
+      return false;
+    }
+    updateSupabaseUI(true, url);
+
+    // Subscribe to realtime database changes if supported
+    try {
+      supabaseClient.channel('db-changes')
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+          loadSessions(state.currentSessionId);
+        })
+        .subscribe();
+    } catch (subErr) {
+      console.warn('Realtime subscription not active:', subErr);
+    }
+
+    return true;
+  } catch (err) {
+    console.warn('Lỗi kết nối Supabase:', err);
+    updateSupabaseUI(false);
+    return false;
+  }
+}
+
+// Push local data up to Supabase
+async function syncLocalToSupabase() {
+  if (!supabaseClient) {
+    alert('Vui lòng kết nối Supabase trước khi đẩy dữ liệu.');
+    return;
+  }
+  const syncMsg = document.getElementById('supabaseSyncMsg');
+  if (syncMsg) {
+    syncMsg.style.display = 'block';
+    syncMsg.style.background = 'var(--bg-subtle)';
+    syncMsg.style.color = 'var(--text-secondary)';
+    syncMsg.textContent = '⏳ Đang đẩy dữ liệu lên Supabase Cloud...';
+  }
+
+  try {
+    const sessions = localDb.get('sessions');
+    const vocabularies = localDb.get('vocabularies');
+    const grammars = localDb.get('grammars');
+
+    if (sessions.length > 0) {
+      const { error: sErr } = await supabaseClient.from('sessions').upsert(sessions);
+      if (sErr) throw sErr;
+    }
+    if (vocabularies.length > 0) {
+      const { error: vErr } = await supabaseClient.from('vocabularies').upsert(vocabularies);
+      if (vErr) throw vErr;
+    }
+    if (grammars.length > 0) {
+      const { error: gErr } = await supabaseClient.from('grammars').upsert(grammars);
+      if (gErr) throw gErr;
+    }
+
+    if (syncMsg) {
+      syncMsg.style.background = '#ECFDF5';
+      syncMsg.style.color = '#065F46';
+      syncMsg.textContent = `✓ Đã đẩy thành công: ${sessions.length} buổi học, ${vocabularies.length} từ vựng, ${grammars.length} ngữ pháp lên Cloud!`;
+    }
+  } catch (e) {
+    if (syncMsg) {
+      syncMsg.style.background = '#FEF2F2';
+      syncMsg.style.color = '#DC2626';
+      syncMsg.textContent = 'Lỗi đồng bộ: ' + (e.message || JSON.stringify(e));
+    }
+  }
+}
+
+// Pull data from Supabase to Local
+async function pullSupabaseToLocal() {
+  if (!supabaseClient) {
+    alert('Vui lòng kết nối Supabase trước khi kéo dữ liệu.');
+    return;
+  }
+  const syncMsg = document.getElementById('supabaseSyncMsg');
+  if (syncMsg) {
+    syncMsg.style.display = 'block';
+    syncMsg.style.background = 'var(--bg-subtle)';
+    syncMsg.style.color = 'var(--text-secondary)';
+    syncMsg.textContent = '⏳ Đang kéo dữ liệu từ Supabase Cloud về...';
+  }
+
+  try {
+    const { data: sessions, error: sErr } = await supabaseClient.from('sessions').select('*').order('session_number', { ascending: false });
+    if (sErr) throw sErr;
+    const { data: vocabularies, error: vErr } = await supabaseClient.from('vocabularies').select('*');
+    if (vErr) throw vErr;
+    const { data: grammars, error: gErr } = await supabaseClient.from('grammars').select('*');
+    if (gErr) throw gErr;
+
+    if (sessions && sessions.length > 0) {
+      localDb.set('sessions', sessions);
+      localDb.set('vocabularies', vocabularies || []);
+      localDb.set('grammars', grammars || []);
+
+      if (syncMsg) {
+        syncMsg.style.background = '#ECFDF5';
+        syncMsg.style.color = '#065F46';
+        syncMsg.textContent = `✓ Đã kéo thành công ${sessions.length} buổi học từ Supabase Cloud!`;
+      }
+      broadcastRealtimeUpdate('SUPABASE_PULLED');
+      await loadSessions();
+    } else {
+      if (syncMsg) {
+        syncMsg.style.background = '#FFFBEB';
+        syncMsg.style.color = '#B45309';
+        syncMsg.textContent = 'Supabase chưa có dữ liệu nào. Hãy bấm "Đẩy dữ liệu lên Cloud" để đưa dữ liệu hiện tại lên Cloud.';
+      }
+    }
+  } catch (e) {
+    if (syncMsg) {
+      syncMsg.style.background = '#FEF2F2';
+      syncMsg.style.color = '#DC2626';
+      syncMsg.textContent = 'Lỗi kéo dữ liệu: ' + (e.message || JSON.stringify(e));
+    }
+  }
+}
+
+// Supabase UI Events
+el.btnSupabase?.addEventListener('click', () => {
+  initSupabase();
+  openModal(el.modalSupabase);
+});
+
+el.btnTestSupabase?.addEventListener('click', async () => {
+  const url = el.inputSupabaseUrl ? el.inputSupabaseUrl.value.trim() : '';
+  const key = el.inputSupabaseKey ? el.inputSupabaseKey.value.trim() : '';
+  if (!url || !key) {
+    alert('Vui lòng nhập cả Supabase Project URL và Anon API Key.');
+    return;
+  }
+  localStorage.setItem('enotes_supabase_url', url);
+  localStorage.setItem('enotes_supabase_key', key);
+  const ok = await initSupabase();
+  if (ok) {
+    alert('✓ Kết nối Supabase Cloud thành công!');
+  } else {
+    alert('❌ Không thể kết nối đến Supabase. Vui lòng kiểm tra lại URL, API Key hoặc đảm bảo bạn đã tạo bảng trong SQL Editor.');
+  }
+});
+
+el.btnDisconnectSupabase?.addEventListener('click', () => {
+  localStorage.removeItem('enotes_supabase_url');
+  localStorage.removeItem('enotes_supabase_key');
+  if (el.inputSupabaseUrl) el.inputSupabaseUrl.value = '';
+  if (el.inputSupabaseKey) el.inputSupabaseKey.value = '';
+  supabaseClient = null;
+  updateSupabaseUI(false);
+  alert('Đã ngắt kết nối Supabase.');
+});
+
+el.btnSyncToCloud?.addEventListener('click', () => syncLocalToSupabase());
+el.btnPullFromCloud?.addEventListener('click', () => pullSupabaseToLocal());
+
+el.btnCopySql?.addEventListener('click', () => {
+  const sqlEl = document.getElementById('supabaseSqlCode');
+  if (sqlEl) {
+    navigator.clipboard.writeText(sqlEl.value).then(() => {
+      alert('✓ Đã sao chép mã SQL tạo bảng vào clipboard!');
+    }).catch(() => {
+      sqlEl.select();
+      document.execCommand('copy');
+      alert('✓ Đã sao chép mã SQL!');
+    });
+  }
+});
+
 // Load Stored User Session
 try {
   const savedUser = localStorage.getItem('enotes_user');
@@ -2086,9 +2503,12 @@ try {
 }
 renderAuthState();
 
-// Try initializing Google SDK when ready
+// Try initializing Google SDK & Supabase when ready
 window.addEventListener('load', () => {
-  setTimeout(initGoogleIdentityServices, 400);
+  setTimeout(() => {
+    initGoogleIdentityServices();
+    initSupabase();
+  }, 400);
 });
 
 // Initialize Application & Role

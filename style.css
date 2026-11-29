@@ -452,6 +452,9 @@ body.role-student .role-info-banner {
   font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.6;
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Nav Tabs */
@@ -605,6 +608,9 @@ body.role-student .role-info-banner {
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: var(--sp-2);
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .vocab-example-box {
@@ -619,11 +625,17 @@ body.role-student .role-info-banner {
 .example-en {
   color: var(--text-primary);
   margin-bottom: 2px;
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .example-vi {
   color: var(--text-secondary);
   font-size: 12px;
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .vocab-footer {
@@ -638,6 +650,9 @@ body.role-student .role-info-banner {
 .vocab-notes {
   font-size: 12px;
   color: var(--text-muted);
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Status Pills */
@@ -704,6 +719,9 @@ body.role-student .role-info-banner {
   font-weight: 600;
   color: var(--accent-link);
   margin-bottom: var(--sp-3);
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .grammar-explanation {
@@ -711,6 +729,9 @@ body.role-student .role-info-banner {
   color: var(--text-secondary);
   line-height: 1.6;
   margin-bottom: var(--sp-3);
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .grammar-examples-box {
@@ -720,6 +741,8 @@ body.role-student .role-info-banner {
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   margin-bottom: var(--sp-3);
 }
 
@@ -730,6 +753,9 @@ body.role-student .role-info-banner {
   color: var(--text-secondary);
   background: #FFFBEB;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Flashcard Review */
@@ -1135,4 +1161,234 @@ body.role-student .role-info-banner {
   color: var(--danger-text);
   background: var(--danger-bg);
   border-color: var(--danger-border);
+}
+
+/* ==========================================================================
+   Supabase Status Dot
+   ========================================================================== */
+.supabase-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94A3B8;
+  display: inline-block;
+  transition: all 0.2s ease;
+}
+
+.supabase-dot.connected {
+  background: #10B981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+}
+
+/* ==========================================================================
+   Mobile Responsive Navigation & Layout (<= 768px)
+   ========================================================================== */
+.mobile-top-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.mobile-menu-btn {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: all 0.15s ease;
+}
+
+.mobile-menu-btn:active {
+  background: var(--bg-muted);
+}
+
+.mobile-brand-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.mobile-role-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.sidebar-close-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar-close-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 998;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.sidebar-backdrop.active {
+  display: block;
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .app-container {
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .mobile-top-bar {
+    display: flex;
+  }
+
+  .sidebar-close-btn {
+    display: inline-flex;
+  }
+
+  /* Off-canvas mobile drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 86vw;
+    max-width: 330px;
+    height: 100%;
+    z-index: 999;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 25px rgba(15, 23, 42, 0.25);
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .main-view {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-header {
+    padding: var(--sp-4);
+  }
+
+  .lesson-top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+
+  .lesson-top-bar > div:last-child {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .view-tabs {
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    gap: var(--sp-4);
+  }
+
+  .view-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .content-body {
+    padding: var(--sp-3);
+  }
+
+  .vocab-card, .grammar-card {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .vocab-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
+  }
+
+  .vocab-header > div:last-child {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .modal-dialog {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 90vh !important;
+    margin: 10px !important;
+    padding: 0 !important;
+  }
+
+  .modal-body {
+    padding: var(--sp-4) !important;
+    max-height: calc(90vh - 120px);
+    overflow-y: auto;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: var(--sp-2);
+  }
+
+  .stats-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-2);
+  }
+
+  .stat-item {
+    padding: 6px 8px;
+  }
+
+  .flashcard {
+    min-height: 240px;
+    padding: var(--sp-5);
+  }
 }

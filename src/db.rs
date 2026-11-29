@@ -739,6 +739,22 @@ impl Db {
         let now = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
         let status = req.status.unwrap_or_else(|| "learning".to_string());
 
+        let exists: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM vocabularies WHERE session_id = ?1 AND LOWER(TRIM(word)) = LOWER(TRIM(?2))",
+            params![req.session_id, req.word],
+            |r| r.get(0),
+        )?;
+        if exists > 0 {
+            return Err(rusqlite::Error::FromSqlConversionFailure(
+                0,
+                rusqlite::types::Type::Text,
+                Box::new(std::io::Error::new(
+                    std::io::ErrorKind::AlreadyExists,
+                    format!("Từ '{}' đã tồn tại trong buổi học này", req.word),
+                )),
+            ));
+        }
+
         conn.execute(
             "INSERT INTO vocabularies (session_id, word, ipa, pos, meaning, example_en, example_vi, status, notes, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
