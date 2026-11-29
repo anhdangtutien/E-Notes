@@ -4430,7 +4430,12 @@ function renderClassMembersList(cls) {
       ? `<img src="${escapeHtml(m.avatar)}" alt="${escapeHtml(m.name)}" referrerpolicy="no-referrer">`
       : initial;
 
-    let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.html}</span>`;
+    const canEditThisMember = myRole === 'principal' || (myRole === 'teacher' && m.role === 'student');
+    const editBtnHtml = canEditThisMember
+      ? `<button type="button" class="btn-edit-member" data-edit-email="${escapeHtml(m.email)}" title="Chỉnh sửa thông tin thành viên"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>`
+      : '';
+
+    let controlsHtml = `<span class="class-role-badge ${meta.cls}">${meta.html}</span>${editBtnHtml}`;
 
     // Principal can change any non-principal member between Teacher & Student, or remove them
     if (myRole === 'principal' && m.role !== 'principal') {
@@ -4439,11 +4444,13 @@ function renderClassMembersList(cls) {
           <option value="teacher" ${m.role === 'teacher' ? 'selected' : ''}>Trợ giảng</option>
           <option value="student" ${m.role === 'student' ? 'selected' : ''}>Học sinh</option>
         </select>
+        ${editBtnHtml}
         <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
       `;
     } else if (myRole === 'teacher' && m.role === 'student') {
       controlsHtml = `
         <span class="class-role-badge ${meta.cls}">${meta.html}</span>
+        ${editBtnHtml}
         <button type="button" class="btn-remove-member" data-remove-email="${escapeHtml(m.email)}">Xóa</button>
       `;
     }
@@ -4454,6 +4461,7 @@ function renderClassMembersList(cls) {
         <div style="min-width: 0;">
           <div class="class-member-name">${escapeHtml(m.name || m.email)}</div>
           <div class="class-member-email">${escapeHtml(m.email)}</div>
+          ${m.note ? `<div class="class-member-note">${escapeHtml(m.note)}</div>` : ''}
         </div>
       </div>
       <div class="class-member-controls">${controlsHtml}</div>
@@ -4470,14 +4478,83 @@ function renderClassMembersList(cls) {
     });
   });
 
+  // Bind edit member buttons
+  el.cmMembersList.querySelectorAll('.btn-edit-member').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const targetEmail = e.currentTarget.dataset.editEmail;
+      openEditClassMemberModal(cls.id, targetEmail);
+    });
+  });
+
   // Bind remove buttons
   el.cmMembersList.querySelectorAll('.btn-remove-member').forEach(btn => {
     btn.addEventListener('click', async (e) => {
-      const targetEmail = e.target.dataset.removeEmail;
+      const targetEmail = e.currentTarget.dataset.removeEmail;
       await removeClassMember(cls.id, targetEmail);
     });
   });
 }
+
+function openEditClassMemberModal(classId, targetEmail) {
+  const cls = state.classrooms.find(c => String(c.id) === String(classId));
+  if (!cls) return;
+  const myRole = getUserRoleInClass(cls);
+  const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === (targetEmail || '').toLowerCase());
+  if (!member) return;
+  if (myRole !== 'principal' && !(myRole === 'teacher' && member.role === 'student')) return;
+
+  const modal = document.getElementById('modalEditClassMember');
+  if (!modal) return;
+  document.getElementById('editMemberClassId').value = String(cls.id);
+  document.getElementById('editMemberOrigEmail').value = member.email || '';
+  document.getElementById('editMemberEmail').value = member.email || '';
+  document.getElementById('editMemberName').value = member.name || '';
+  document.getElementById('editMemberNote').value = member.note || '';
+
+  const roleGroup = document.getElementById('editMemberRoleGroup');
+  const roleSelect = document.getElementById('editMemberRole');
+  if (roleGroup && roleSelect) {
+    if (myRole === 'principal' && member.role !== 'principal') {
+      roleGroup.style.display = 'block';
+      roleSelect.value = member.role === 'teacher' ? 'teacher' : 'student';
+    } else {
+      roleGroup.style.display = 'none';
+    }
+  }
+  openModal(modal);
+}
+
+document.getElementById('formEditClassMember')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const classId = document.getElementById('editMemberClassId')?.value;
+  const origEmail = (document.getElementById('editMemberOrigEmail')?.value || '').toLowerCase();
+  const newName = (document.getElementById('editMemberName')?.value || '').trim();
+  const newNote = (document.getElementById('editMemberNote')?.value || '').trim();
+  const roleGroup = document.getElementById('editMemberRoleGroup');
+  const roleSelect = document.getElementById('editMemberRole');
+
+  const cls = state.classrooms.find(c => String(c.id) === String(classId));
+  if (!cls || !newName) return;
+  const myRole = getUserRoleInClass(cls);
+  const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === origEmail);
+  if (!member) return;
+
+  member.name = newName;
+  member.note = newNote;
+  if (myRole === 'principal' && member.role !== 'principal' && roleGroup && roleGroup.style.display !== 'none' && roleSelect) {
+    member.role = roleSelect.value === 'teacher' ? 'teacher' : 'student';
+  }
+
+  saveClassroomsLocal();
+  await syncClassroomToSupabase(cls);
+  renderClassMembersList(cls);
+  document.getElementById('modalEditClassMember')?.classList.remove('active');
+  if (el.cmAddNotice) {
+    el.cmAddNotice.style.display = 'block';
+    el.cmAddNotice.style.color = '#059669';
+    el.cmAddNotice.textContent = `✓ Đã cập nhật thông tin cho ${member.name}.`;
+  }
+});
 
 async function addClassMember() {
   const cls = getActiveClassroom();
@@ -4564,19 +4641,25 @@ async function changeClassMemberRole(classId, targetEmail, newRole) {
 }
 
 async function removeClassMember(classId, targetEmail) {
-  const cls = state.classrooms.find(c => c.id === classId);
+  const cls = state.classrooms.find(c => String(c.id) === String(classId));
   if (!cls) return;
   const myRole = getUserRoleInClass(cls);
   const member = (cls.members || []).find(m => (m.email || '').toLowerCase() === targetEmail.toLowerCase());
   if (!member || member.role === 'principal') return;
   if (myRole !== 'principal' && !(myRole === 'teacher' && member.role === 'student')) return;
 
-  if (!confirm(`Xóa "${member.name}" (${member.email}) khỏi lớp "${cls.name}"?`)) return;
-  cls.members = cls.members.filter(m => (m.email || '').toLowerCase() !== targetEmail.toLowerCase());
-  saveClassroomsLocal();
-  await syncClassroomToSupabase(cls);
-  renderClassMembersList(cls);
-  renderHomeDashboard();
+  showDangerConfirmModal({
+    title: 'Xóa thành viên khỏi lớp?',
+    message: `Bạn có chắc chắn muốn xóa "${member.name}" (${member.email}) khỏi lớp "${cls.name}" không?`,
+    confirmLabel: 'Xác nhận xóa',
+    onConfirm: async () => {
+      cls.members = cls.members.filter(m => (m.email || '').toLowerCase() !== targetEmail.toLowerCase());
+      saveClassroomsLocal();
+      await syncClassroomToSupabase(cls);
+      renderClassMembersList(cls);
+      renderHomeDashboard();
+    }
+  });
 }
 
 async function joinClassroomByCode() {

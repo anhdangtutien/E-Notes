@@ -9,7 +9,7 @@
   <title>E-Notes — Sổ tay học tiếng Anh</title>
   <link rel="icon" type="image/png" href="/enotes-icon-120x120.png">
   <link rel="apple-touch-icon" href="/enotes-icon-120x120.png">
-  <link rel="stylesheet" href="/style.css?v=20261129_desk6">
+  <link rel="stylesheet" href="/style.css?v=20261129_desk9">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -1281,6 +1281,45 @@
     </div>
   </div>
 
+  <!-- Modal Chỉnh sửa thông tin thành viên trong lớp -->
+  <div class="modal-overlay" id="modalEditClassMember" style="display: none; z-index: 10050;">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Chỉnh sửa thông tin thành viên</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formEditClassMember">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="editMemberClassId">
+          <input type="hidden" id="editMemberOrigEmail">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label">Email Google</label>
+            <input type="text" id="editMemberEmail" class="form-input" readonly style="opacity: 0.72; cursor: not-allowed;">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" for="editMemberName">Tên hiển thị trong lớp *</label>
+            <input type="text" id="editMemberName" class="form-input" required placeholder="Nhập tên hiển thị...">
+          </div>
+          <div class="form-group" id="editMemberRoleGroup" style="margin: 0;">
+            <label class="form-label" for="editMemberRole">Vai trò trong lớp</label>
+            <select id="editMemberRole" class="form-select">
+              <option value="student">Học sinh</option>
+              <option value="teacher">Trợ giảng</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" for="editMemberNote">Ghi chú (SĐT, mục tiêu, lưu ý...)</label>
+            <input type="text" id="editMemberNote" class="form-input" placeholder="Tùy chọn...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Cảnh báo / Xác nhận Xóa (Popup xác nhận an toàn cho Buổi học & Lớp học) -->
   <div class="modal-overlay" id="modalConfirmDanger" style="display: none; z-index: 99999;">
     <div class="modal-dialog" style="max-width: 420px;">
@@ -1298,6 +1337,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_desk8"></script>
+  <script src="/app.js?v=20261129_desk9"></script>
 </body>
 </html>
