@@ -5878,9 +5878,63 @@ function renderExerciseRunnerView(ex) {
   }
 }
 
+function inferTopicGrammarHints(ex) {
+  const hay = `${ex.title || ''} ${ex.description || ''} ${Array.isArray(ex.word_bank) ? ex.word_bank.join(' ') : ''}`.toLowerCase();
+
+  if (hay.includes('present perfect continuous')) {
+    return [
+      'Cấu trúc: S + have / has + been + V-ing (I/We/You/They + have; He/She/It + has).',
+      'Dùng cho hành động bắt đầu trong quá khứ và kéo dài liên tục đến hiện tại (hoặc vừa kết thúc, còn dấu hiệu ở hiện tại).',
+      'Lưu ý chính tả khi thêm -ing (VD: bỏ -e câm nếu có); hỗ trợ cả dạng đầy đủ (have/has been ...) lẫn viết tắt (\'ve/\'s been ...).'
+    ];
+  }
+  if (hay.includes('relative clause') || (hay.includes('whose') && hay.includes('which'))) {
+    return [
+      'Chọn đại từ quan hệ theo danh từ đứng trước: Người (who/that) · Vật (which/that) · Sở hữu + N (whose) · Nơi chốn (where) · Thời gian (when).',
+      'Sau số thứ tự (the first/last...) hoặc danh từ chỉ mục đích (places...): dùng to + V nguyên mẫu.',
+      'Dùng dấu "-" (lược bỏ) được khi đại từ quan hệ làm TÂN NGỮ (theo sau là S + V); KHÔNG bỏ được khi làm CHỦ NGỮ (theo sau là V).'
+    ];
+  }
+  if (hay.includes('vowel') || hay.includes('add vowels')) {
+    return [
+      'Điền các nguyên âm (a, e, i, o, u) vào các vị trí "_" để hoàn thiện collocation / cụm từ vựng.',
+      'Có thể nhập riêng từ còn thiếu (VD: achieve) hoặc gõ cả cụm hoàn chỉnh (VD: achieve goals).'
+    ];
+  }
+  if (hay.includes('apart') && hay.includes('except')) {
+    return [
+      'Cụm cố định diễn tả sự loại trừ ("ngoại trừ..."): apart from ... và except for ...',
+      '"even" (thậm chí cả) dùng để nhấn mạnh chi tiết bất ngờ đứng ngay sau nó; chú ý có 1 từ gây nhiễu không dùng.'
+    ];
+  }
+  if (hay.includes('narrative tense') || hay.includes('had learnt')) {
+    return [
+      'Quá khứ đơn (V2/-ed): sự việc hoàn tất, chuỗi hành động kể nối tiếp nhau hoặc hành động bất ngờ xen vào.',
+      'Quá khứ tiếp diễn (was/were + V-ing): hành động đang diễn ra tại một thời điểm / bối cảnh, bị hành động khác xen vào.',
+      'Quá khứ hoàn thành (had + V3/-ed): hành động xảy ra TRƯỚC một mốc hoặc hành động khác trong quá khứ (lưu ý state verbs như want, be able to không chia tiếp diễn).'
+    ];
+  }
+  if (hay.includes('material') || hay.includes('personal object')) {
+    return [
+      'Chú ý chất liệu đi với đồ vật (cotton, silver, leather, glass...) và tính từ mô tả trạng thái (worn, heavy, fragile...).',
+      'Phân biệt belong to + người (thuộc về ai) và own (sở hữu thứ gì).'
+    ];
+  }
+  if (hay.includes('cloze') || ex.type === 'cloze_mcq') {
+    return [
+      'Đọc cả câu chứa chỗ trống [1], [2]... để xác định từ loại cần điền (danh từ, động từ, trạng từ hay V-ing/to-V).',
+      'Kiểm tra cụm từ cố định (collocation) như make an effort, in a hurry, drive someone crazy, get upset about, react to... và rút gọn mệnh đề quan hệ.'
+    ];
+  }
+  return [];
+}
+
 function renderExerciseGrammarHint(ex) {
   const explicitHint = String(ex.grammar_hint || ex.grammar_tip || '').trim();
-  let hints = explicitHint ? [explicitHint] : [];
+  let hints = explicitHint ? explicitHint.split(/\n+/).map(s => s.trim()).filter(Boolean) : [];
+  if (!hints.length) {
+    hints = inferTopicGrammarHints(ex);
+  }
   if (!hints.length) {
     const grammars = state.currentDetail && Array.isArray(state.currentDetail.grammars)
       ? state.currentDetail.grammars
@@ -5900,7 +5954,7 @@ function renderExerciseGrammarHint(ex) {
     };
     hints = [typeHints[ex.type] || 'Đọc ngữ cảnh, xác định cấu trúc câu và kiểm tra từ loại trước khi trả lời.'];
   }
-  return `<aside class="ex-grammar-hint"><strong>📘 Gợi ý ngữ pháp</strong><ul>${hints.map(hint => `<li>${escapeHtml(hint)}</li>`).join('')}</ul></aside>`;
+  return `<aside class="ex-grammar-hint"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 5px;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Gợi ý ngữ pháp</strong><ul>${hints.map(hint => `<li>${escapeHtml(hint)}</li>`).join('')}</ul></aside>`;
 }
 
 function renderMcqQuestionsHtml(questions, isReview) {

@@ -1,0 +1,262 @@
+[
+  {
+    "title": "1A. Present Perfect Continuous",
+    "description": "Complete the sentences with the present perfect continuous form of the verbs in brackets.",
+    "grammar_hint": "Cấu trúc: S + have/has + been + V-ing (I/We/You/They + have; He/She/It + has). Diễn tả hành động kéo dài liên tục từ quá khứ đến hiện tại.",
+    "type": "fill_blank",
+    "scoring_mode": "highest",
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "I ___ (try) some new ideas for recipes.",
+        "answer": "have been trying|'ve been trying",
+        "explanation": "Chủ ngữ I + have been + V-ing (try -> trying) diễn tả hành động đang diễn ra liên tục gần đây."
+      },
+      {
+        "num": 2,
+        "prompt": "We ___ (practise) the violin. We have a concert next week.",
+        "answer": "have been practising|'ve been practising|have been practicing|'ve been practicing",
+        "explanation": "Chủ ngữ We + have been + V-ing (practise -> practising / practicing)."
+      },
+      {
+        "num": 3,
+        "prompt": "She ___ (research) a story about how the government lost the election. She has a deadline tomorrow.",
+        "answer": "has been researching|'s been researching",
+        "explanation": "Chủ ngữ ngôi thứ 3 số ít She + has been + V-ing (researching)."
+      },
+      {
+        "num": 4,
+        "prompt": "They ___ (talk) with some new clients. They're interested in buying our products.",
+        "answer": "have been talking|'ve been talking",
+        "explanation": "Chủ ngữ số nhiều They + have been + V-ing (talking)."
+      },
+      {
+        "num": 5,
+        "prompt": "I ___ (mark) exam papers, which I need to give back to my students this week.",
+        "answer": "have been marking|'ve been marking",
+        "explanation": "Chủ ngữ I + have been + V-ing (marking)."
+      }
+    ]
+  },
+  {
+    "title": "2A. Relative Clauses",
+    "description": "Complete the phrases with the words in the box. Put - if it's possible to leave the gap blank. More than one answer might be possible.",
+    "grammar_hint": "Người: who/that · Vật: which/that · Sở hữu: whose + N · Nơi chốn: where · Thời gian: when · Sau số thứ tự/mục đích: to + V.\nDùng \"-\" (lược bỏ) được khi đại từ làm TÂN NGỮ (theo sau là S + V); KHÔNG bỏ được khi làm CHỦ NGỮ (theo sau là V).",
+    "type": "word_bank",
+    "scoring_mode": "highest",
+    "word_bank": ["that", "to", "when", "where", "which", "who", "whose", "-"],
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "the last book ___ you read",
+        "answer": "that|which|-",
+        "explanation": "Đại từ quan hệ làm tân ngữ cho danh từ chỉ vật (book) -> dùng that, which hoặc lược bỏ (-)."
+      },
+      {
+        "num": 2,
+        "prompt": "a time of day ___ you feel the most relaxed",
+        "answer": "when|-",
+        "explanation": "Chỉ thời gian (a time of day) -> dùng when hoặc lược bỏ (-)."
+      },
+      {
+        "num": 3,
+        "prompt": "someone ___ you'd like to meet",
+        "answer": "who|that|-",
+        "explanation": "Đại từ quan hệ làm tân ngữ cho người (someone) -> dùng who, that hoặc lược bỏ (-)."
+      },
+      {
+        "num": 4,
+        "prompt": "the best places ___ eat lunch near you",
+        "answer": "to",
+        "explanation": "Cấu trúc danh từ + to-infinitive chỉ mục đích (places to eat lunch)."
+      },
+      {
+        "num": 5,
+        "prompt": "a person ___ songs you love",
+        "answer": "whose",
+        "explanation": "Chỉ sở hữu (bài hát của người đó) -> dùng whose + danh từ."
+      },
+      {
+        "num": 6,
+        "prompt": "a film ___ almost made you cry",
+        "answer": "that|which",
+        "explanation": "Đại từ quan hệ làm chủ ngữ cho vật (a film) -> dùng that hoặc which (không thể lược bỏ)."
+      },
+      {
+        "num": 7,
+        "prompt": "the first person ___ teach you English",
+        "answer": "to",
+        "explanation": "Sau số thứ tự (the first/second/last + danh từ) dùng to-infinitive để rút gọn mệnh đề quan hệ."
+      },
+      {
+        "num": 8,
+        "prompt": "an ability ___ you wish you had",
+        "answer": "that|which|-",
+        "explanation": "Đại từ quan hệ làm tân ngữ cho vật (an ability) -> dùng that, which hoặc lược bỏ (-)."
+      },
+      {
+        "num": 9,
+        "prompt": "a nearby café ___ they make great coffee",
+        "answer": "where",
+        "explanation": "Chỉ nơi chốn (ở quán cà phê đó họ pha cà phê ngon) -> dùng where."
+      },
+      {
+        "num": 10,
+        "prompt": "a person ___ makes you laugh",
+        "answer": "who|that",
+        "explanation": "Đại từ quan hệ làm chủ ngữ cho người (a person) -> dùng who hoặc that (không thể lược bỏ)."
+      }
+    ]
+  },
+  {
+    "title": "3A. Vocabulary Phrases (Add Vowels)",
+    "description": "Add vowels to complete the phrases (1–12). You can type just the missing word or the full phrase.",
+    "grammar_hint": "Điền các nguyên âm (a, e, i, o, u) vào chỗ \"_\" để hoàn thành collocation/cụm động từ cố định. Bạn có thể gõ riêng từ điền thiếu hoặc cả cụm từ.",
+    "type": "fill_blank",
+    "scoring_mode": "highest",
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "_ch__v_ goals",
+        "answer": "achieve|achieve goals",
+        "explanation": "achieve goals: đạt được mục tiêu."
+      },
+      {
+        "num": 2,
+        "prompt": "_rg__ with someone",
+        "answer": "argue|argue with someone",
+        "explanation": "argue with someone: tranh cãi với ai đó."
+      },
+      {
+        "num": 3,
+        "prompt": "_v__d arguments",
+        "answer": "avoid|avoid arguments",
+        "explanation": "avoid arguments: tránh tranh cãi."
+      },
+      {
+        "num": 4,
+        "prompt": "be someone's f__lt",
+        "answer": "fault|be someone's fault",
+        "explanation": "be someone's fault: là lỗi của ai đó."
+      },
+      {
+        "num": 5,
+        "prompt": "do someone a f_v__r",
+        "answer": "favour|favor|do someone a favour|do someone a favor",
+        "explanation": "do someone a favour/favor: giúp đỡ ai đó một việc."
+      },
+      {
+        "num": 6,
+        "prompt": "feel g__lty",
+        "answer": "guilty|feel guilty",
+        "explanation": "feel guilty: cảm thấy tội lỗi / áy náy."
+      },
+      {
+        "num": 7,
+        "prompt": "_gn_r_ someone",
+        "answer": "ignore|ignore someone",
+        "explanation": "ignore someone: phớt lờ ai đó."
+      },
+      {
+        "num": 8,
+        "prompt": "k__p on doing",
+        "answer": "keep|keep on doing",
+        "explanation": "keep on doing: tiếp tục làm việc gì đó."
+      },
+      {
+        "num": 9,
+        "prompt": "make a c_mm_nt",
+        "answer": "comment|make a comment",
+        "explanation": "make a comment: đưa ra nhận xét / bình luận."
+      },
+      {
+        "num": 10,
+        "prompt": "m_n_g_ to do",
+        "answer": "manage|manage to do",
+        "explanation": "manage to do: xoay xở / thành công làm được việc gì."
+      },
+      {
+        "num": 11,
+        "prompt": "set g__ls",
+        "answer": "goals|set goals",
+        "explanation": "set goals: đặt mục tiêu."
+      },
+      {
+        "num": 12,
+        "prompt": "t_k_ up something new",
+        "answer": "take|take up something new",
+        "explanation": "take up something new: bắt đầu một sở thích / hoạt động mới."
+      }
+    ]
+  },
+  {
+    "title": "4A. Taking the pain out of the wait",
+    "description": "Choose the correct options (A–C) to complete the text.",
+    "grammar_hint": "Xác định từ loại cần điền (V-ing rút gọn mệnh đề quan hệ, trạng từ bổ nghĩa cho động từ, to-infinitive sau the last + N) và các collocation cố định (drive someone crazy, make an effort, in a hurry, get upset about, react to).",
+    "type": "cloze_mcq",
+    "scoring_mode": "highest",
+    "passage": "Waiting in a queue [1] most people crazy, and that's bad for business. So businesses [2] a lot of effort to solve this. When high-rise buildings became common, waiting for the lift was frustrating for anyone who was in a [3], and there were lots of complaints. So mirrors were put next to the lifts and complaints dropped because it gave people something to look at while waiting. An airport was [4] getting complaints about the long wait for baggage. When they moved the arrival gates further away, complaints about waiting stopped, and no one got [5] about the longer walk. When a new electronic product comes out, there can be long queues, and people [6] outside a shop can be a real problem. Danish researchers found a solution: serve the last people [7] first. That way there's no reason to show up early. As far as we know, no other countries are [8] to try out the Danish solution – we can guess how people might [9] to it. Most people would probably stick to their belief that first-come, first-served is fair, and anyone [10] the queue is just behaving rudely.",
+    "questions": [
+      {
+        "num": 1,
+        "options": ["causes", "gets", "drives"],
+        "answer": "drives",
+        "explanation": "Cụm cố định: drive someone crazy (làm ai đó phát điên / khó chịu)."
+      },
+      {
+        "num": 2,
+        "options": ["make", "do", "have"],
+        "answer": "make",
+        "explanation": "Collocation: make an effort / make a lot of effort (nỗ lực rất nhiều)."
+      },
+      {
+        "num": 3,
+        "options": ["way", "hurry", "speed"],
+        "answer": "hurry",
+        "explanation": "Cụm cố định: in a hurry (đang vội)."
+      },
+      {
+        "num": 4,
+        "options": ["constantly", "ever", "continual"],
+        "answer": "constantly",
+        "explanation": "Cần trạng từ bổ nghĩa cho động từ 'getting' -> constantly (liên tục)."
+      },
+      {
+        "num": 5,
+        "options": ["far", "tired", "upset"],
+        "answer": "upset",
+        "explanation": "get upset about something (khó chịu/bực bội về việc gì); 'tired' đi với 'of', không đi với 'about'."
+      },
+      {
+        "num": 6,
+        "options": ["camping", "camp", "who"],
+        "answer": "camping",
+        "explanation": "Rút gọn mệnh đề quan hệ chủ động: people who are camping -> people camping."
+      },
+      {
+        "num": 7,
+        "options": ["arrived", "who", "to arrive"],
+        "answer": "to arrive",
+        "explanation": "Sau 'the last + danh từ' dùng to-infinitive: the last people to arrive (những người đến cuối cùng)."
+      },
+      {
+        "num": 8,
+        "options": ["thinking", "intends", "planning"],
+        "answer": "planning",
+        "explanation": "be planning to + V (đang có kế hoạch làm gì); 'thinking' đi với 'of/about'."
+      },
+      {
+        "num": 9,
+        "options": ["answer", "react", "argue"],
+        "answer": "react",
+        "explanation": "react to something (phản ứng với điều gì)."
+      },
+      {
+        "num": 10,
+        "options": ["jump", "jumping", "jumps"],
+        "answer": "jumping",
+        "explanation": "Rút gọn mệnh đề quan hệ chủ động: anyone who jumps -> anyone jumping the queue (bất kỳ ai chen hàng)."
+      }
+    ]
+  }
+]

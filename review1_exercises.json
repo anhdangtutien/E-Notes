@@ -1,0 +1,240 @@
+[
+  {
+    "title": "1A. The Story of Me... on Wheels! (Narrative Tenses)",
+    "description": "Choose the correct words to complete the text.",
+    "grammar_hint": "Quá khứ đơn (V2/-ed): sự việc hoàn tất hoặc chen vào · Quá khứ tiếp diễn (was/were + V-ing): bối cảnh đang diễn ra · Quá khứ hoàn thành (had + V3/-ed): xảy ra trước một mốc/hành động quá khứ khác.",
+    "type": "inline_choice",
+    "scoring_mode": "highest",
+    "passage": "The first mode of transport that I remember was my tricycle. My parents gave it to me the year after I [1] to walk, and I loved it. Then came my famous red bike. My dad [2] me how to ride it. I was ten years old and I [3] down the main road when something [4] that I'll never forget. It [5] heavily so I could barely see, and I skidded in a puddle and lost control. Luckily, the road was empty and I [6] hurt. Later, I bought a motorbike. I [7] one for years, but I [8] able to afford it until my twenties. I rode it everywhere. In my thirties, I got married and started a family, so I [9] to sell my motorbike and buy a car. Yesterday I [10] my three-year-old learning to ride his tricycle. You could say the wheel has come full circle!",
+    "questions": [
+      {
+        "num": 1,
+        "options": ["was learning", "had learnt"],
+        "answer": "had learnt",
+        "explanation": "Hành động học đi xảy ra trước thời điểm bố mẹ tặng xe (gave) -> dùng Quá khứ hoàn thành (had learnt)."
+      },
+      {
+        "num": 2,
+        "options": ["was teaching", "taught"],
+        "answer": "taught",
+        "explanation": "Sự việc đã hoàn tất trong quá khứ -> dùng Quá khứ đơn (taught)."
+      },
+      {
+        "num": 3,
+        "options": ["was riding", "rode"],
+        "answer": "was riding",
+        "explanation": "Hành động đang diễn ra trong quá khứ thì có sự việc khác xen vào -> dùng Quá khứ tiếp diễn (was riding)."
+      },
+      {
+        "num": 4,
+        "options": ["had happened", "happened"],
+        "answer": "happened",
+        "explanation": "Sự việc bất ngờ xen vào hành động đang diễn ra -> dùng Quá khứ đơn (happened)."
+      },
+      {
+        "num": 5,
+        "options": ["had rained", "was raining"],
+        "answer": "was raining",
+        "explanation": "Mô tả bối cảnh mưa đang rơi nặng hạt tại thời điểm xảy ra sự việc -> dùng Quá khứ tiếp diễn (was raining)."
+      },
+      {
+        "num": 6,
+        "options": ["wasn't getting", "didn't get"],
+        "answer": "didn't get",
+        "explanation": "Kết quả xảy ra ngay trong quá khứ (không bị thương) -> dùng Quá khứ đơn (didn't get)."
+      },
+      {
+        "num": 7,
+        "options": ["was wanting", "had wanted"],
+        "answer": "had wanted",
+        "explanation": "'want' là động từ trạng thái (không chia tiếp diễn) và mong muốn đã kéo dài nhiều năm trước khi mua -> Quá khứ hoàn thành (had wanted)."
+      },
+      {
+        "num": 8,
+        "options": ["hadn't been", "wasn't being"],
+        "answer": "hadn't been",
+        "explanation": "'be able to' không dùng ở thể tiếp diễn; diễn tả trạng thái kéo dài cho tới năm 20 tuổi -> Quá khứ hoàn thành (hadn't been)."
+      },
+      {
+        "num": 9,
+        "options": ["was having", "had"],
+        "answer": "had",
+        "explanation": "'have to' (phải làm gì) là động từ tình thái/bắt buộc -> chia Quá khứ đơn (had)."
+      },
+      {
+        "num": 10,
+        "options": ["watched", "had watched"],
+        "answer": "watched",
+        "explanation": "Có dấu hiệu thời gian quá khứ rõ ràng 'Yesterday' -> dùng Quá khứ đơn (watched)."
+      }
+    ]
+  },
+  {
+    "title": "3A. Complete the Sentences (Word Bank)",
+    "description": "Add the words in the box to complete the sentences. One word isn't used.",
+    "grammar_hint": "Cụm từ loại trừ cố định: apart from ... (ngoại trừ) và except for ... (ngoại trừ). Dùng even (thậm chí cả) để nhấn mạnh; hộp từ có 1 từ gây nhiễu không sử dụng.",
+    "type": "word_bank",
+    "scoring_mode": "highest",
+    "word_bank": ["apart", "even", "except", "from", "not"],
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "I'm the quietest person in my family, apart ___ my father.",
+        "answer": "from",
+        "explanation": "Cấu trúc cố định: apart from (ngoại trừ)."
+      },
+      {
+        "num": 2,
+        "prompt": "Everyone in my family dances, ___ my grandparents, who love it.",
+        "answer": "even",
+        "explanation": "Dùng 'even' (thậm chí cả) để nhấn mạnh điều đáng ngạc nhiên."
+      },
+      {
+        "num": 3,
+        "prompt": "No one in my family knows how to cook ___ from my mother.",
+        "answer": "apart",
+        "explanation": "Cấu trúc cố định: apart from (ngoại trừ mẹ tôi)."
+      },
+      {
+        "num": 4,
+        "prompt": "Everyone I know plays video games, ___ for me.",
+        "answer": "except",
+        "explanation": "Cấu trúc cố định: except for (ngoại trừ tôi). Từ 'not' không được sử dụng."
+      }
+    ]
+  },
+  {
+    "title": "4A. Vocabulary — Materials & Personal Objects",
+    "description": "Choose the correct words to complete the sentences.",
+    "grammar_hint": "Chú ý từ vựng chất liệu/đặc điểm đồ vật (silver, cotton, leather, worn, fragile, heavy) và cấu trúc belong to + người (thuộc về ai) so với own (sở hữu).",
+    "type": "inline_choice",
+    "scoring_mode": "highest",
+    "passage": "1. It's a beautiful old [1] ring which [2] my grandmother.\n2. They're my favourite pair of [3] jeans. They're quite [4], but I would never throw them away.\n3. It's a lovely [5] vase that a friend gave me as a birthday present. It's [6] but it's very [7].\n4. It's a [8] Italian suitcase, made of [9]. It belonged to my father.",
+    "questions": [
+      {
+        "num": 1,
+        "options": ["cotton", "silver"],
+        "answer": "silver",
+        "explanation": "Nhẫn (ring) làm bằng bạc (silver), không làm bằng bông (cotton)."
+      },
+      {
+        "num": 2,
+        "options": ["belonged to", "owned"],
+        "answer": "belonged to",
+        "explanation": "Chiếc nhẫn 'thuộc về' (belonged to) bà tôi."
+      },
+      {
+        "num": 3,
+        "options": ["denim", "diamond"],
+        "answer": "denim",
+        "explanation": "Quần jeans làm từ vải bò (denim)."
+      },
+      {
+        "num": 4,
+        "options": ["leather", "damaged"],
+        "answer": "damaged",
+        "explanation": "Quần đã khá cũ/hư hại (damaged) nhưng tôi không bao giờ vứt đi."
+      },
+      {
+        "num": 5,
+        "options": ["stone", "rubber"],
+        "answer": "stone",
+        "explanation": "Bình hoa (vase) làm bằng đá (stone) hợp nghĩa hơn cao su (rubber)."
+      },
+      {
+        "num": 6,
+        "options": ["cool", "not worth a lot"],
+        "answer": "not worth a lot",
+        "explanation": "Có liên từ tương phản 'but' -> không đáng giá nhiều tiền (not worth a lot) nhưng rất đặc biệt."
+      },
+      {
+        "num": 7,
+        "options": ["special", "gold"],
+        "answer": "special",
+        "explanation": "Rất đặc biệt (very special) về mặt tinh thần."
+      },
+      {
+        "num": 8,
+        "options": ["steel", "genuine"],
+        "answer": "genuine",
+        "explanation": "Chiếc vali Ý chính hiệu / hàng thật (genuine Italian suitcase)."
+      },
+      {
+        "num": 9,
+        "options": ["leather", "stone"],
+        "answer": "leather",
+        "explanation": "Vali được làm bằng da (made of leather)."
+      }
+    ]
+  },
+  {
+    "title": "5A. The House that Jock Built (Reading Cloze A–C)",
+    "description": "Choose the correct option (A–C) to complete the extract from a story.",
+    "grammar_hint": "Xác định thì quá khứ hoàn thành / quá khứ tiếp diễn, động từ + V-ing sau giới từ (succeed in + V-ing, dream about + V-ing), từ vựng miêu tả ngôi nhà/chất liệu và nhớ lại việc đã qua (remember + V-ing).",
+    "type": "cloze_mcq",
+    "scoring_mode": "highest",
+    "passage": "When Elizabeth finally saw the house, it [1] part of her family legend for 200 years. It had been built by Jock Phillip, her distant ancestor who [2] Scotland for America aged sixteen with nothing but the clothes on his back. Five years after arriving, he discovered a hidden treasure in California: a seam of gold, which he later mined. He had succeeded in [3] his fortunes, and with his earnings he built his [4] home.\n\nIt was the [5] house, large and beautiful, a house to pass down from generation to generation. It belonged to his children, then his grandchildren, and so on. When Elizabeth was young, she remembered [6] stories about it. For this reason she had always dreamed about [7] the house. Finally, her chance came.\n\nWhile she [8] there, she suddenly felt a sense of sadness. She arrived and saw immediately that the house was badly [9]. The walls, made of [10], were falling down, and the windows were long gone. Birds had made their homes in the roof.",
+    "questions": [
+      {
+        "num": 1,
+        "options": ["was being", "had been", "had"],
+        "answer": "had been",
+        "explanation": "Tồn tại suốt 200 năm trước thời điểm Elizabeth nhìn thấy -> Quá khứ hoàn thành (had been)."
+      },
+      {
+        "num": 2,
+        "options": ["had been leaving", "was leaving", "had left"],
+        "answer": "had left",
+        "explanation": "Hành động rời Scotland xảy ra trước khi xây nhà -> Quá khứ hoàn thành (had left)."
+      },
+      {
+        "num": 3,
+        "options": ["changing", "to change", "change"],
+        "answer": "changing",
+        "explanation": "Sau giới từ 'in' (succeed in) dùng V-ing -> changing."
+      },
+      {
+        "num": 4,
+        "options": ["taste", "dream", "treasure"],
+        "answer": "dream",
+        "explanation": "Cụm từ tự nhiên: dream home (ngôi nhà trong mơ)."
+      },
+      {
+        "num": 5,
+        "options": ["ideal", "big", "great"],
+        "answer": "ideal",
+        "explanation": "'the ideal house' (ngôi nhà lý tưởng), hợp nghĩa với vế mô tả tiếp theo."
+      },
+      {
+        "num": 6,
+        "options": ["hearing", "to hear", "hear"],
+        "answer": "hearing",
+        "explanation": "remember + V-ing = nhớ lại việc đã từng làm trong quá khứ (nhớ đã từng nghe kể)."
+      },
+      {
+        "num": 7,
+        "options": ["visit", "to visit", "visiting"],
+        "answer": "visiting",
+        "explanation": "Sau giới từ 'about' (dream about) dùng V-ing -> visiting."
+      },
+      {
+        "num": 8,
+        "options": ["was driving", "had driven", "drove"],
+        "answer": "was driving",
+        "explanation": "While + Quá khứ tiếp diễn (was driving) cho hành động đang diễn ra khi một cảm xúc chợt ập tới."
+      },
+      {
+        "num": 9,
+        "options": ["damaging", "damaged", "damage"],
+        "answer": "damaged",
+        "explanation": "Cấu trúc bị động / tính từ mô tả trạng thái: badly damaged (bị hư hại nặng)."
+      },
+      {
+        "num": 10,
+        "options": ["glass", "silver", "stone"],
+        "answer": "stone",
+        "explanation": "Những bức tường xây bằng đá (made of stone) đang đổ sập."
+      }
+    ]
+  }
+]

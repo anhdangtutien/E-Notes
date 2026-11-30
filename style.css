@@ -3150,6 +3150,17 @@ body.role-teacher-only .principal-only {
   padding-left: 19px;
 }
 
+[data-theme="dark"] .ex-grammar-hint {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.28);
+  border-left-color: #60a5fa;
+  color: #dbeafe;
+}
+
+[data-theme="dark"] .ex-grammar-hint strong {
+  color: #93c5fd;
+}
+
 .mini-notebook-fab {
   position: fixed;
   z-index: 10020;
