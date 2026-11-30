@@ -5391,7 +5391,7 @@ function renderExerciseList() {
         </div>
         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
           <button type="button" class="btn btn-primary btn-sm" onclick="openExerciseRunner(${ex.id})">
-            ${myAttempts.length > 0 ? '🔄 Làm lại / Xem điểm' : '▶ Bắt đầu làm bài'}
+            ${myAttempts.length > 0 ? '🔄 Làm lại bài' : '▶ Bắt đầu làm bài'}
           </button>
           <div class="settings-dropdown-wrap teacher-only">
             <button type="button" class="btn btn-secondary btn-sm" style="padding: 0 8px; min-width: 30px;" title="Tùy chọn bài tập" onclick="toggleCardSettingsMenu('exMenu-${ex.id}', event)">${UI_GEAR_SVG}</button>
@@ -5477,8 +5477,9 @@ function openExerciseRunner(exId, reviewAttemptId = null) {
   const ex = all.find(e => String(e.id) === String(exId));
   if (!ex || !el.exerciseRunnerView) return;
 
+  const isTeacher = canManageActiveClass() && !state.previewAsStudent;
   const attempts = getExerciseAttempts(ex.id);
-  const reviewAttempt = reviewAttemptId
+  const reviewAttempt = (reviewAttemptId && isTeacher)
     ? attempts.find(a => String(a.id) === String(reviewAttemptId))
     : null;
 
@@ -5763,73 +5764,74 @@ function renderExerciseRunnerView(ex) {
     }).join('');
   }
 
-  // Attempt History Table (Teachers/Principals see ALL students; Students see their own)
-  const allAttempts = getExerciseAttempts(ex.id);
-  const myEmail = (state.user && state.user.email ? state.user.email : '').toLowerCase();
-  const visibleAttempts = canManageActiveClass()
-    ? allAttempts
-    : allAttempts.filter(a => !myEmail || (a.user_email || '').toLowerCase() === myEmail);
+  // Attempt History Table: ONLY teachers / principals can see the attempt history table! Students must NOT see attempt history.
+  const isTeacherOrManager = canManageActiveClass() && !state.previewAsStudent;
+  let historyHtml = '';
+  if (isTeacherOrManager) {
+    const allAttempts = getExerciseAttempts(ex.id);
+    const visibleAttempts = allAttempts;
 
-  // Compute official attempt IDs per user
-  const officialIds = new Set();
-  const byUser = {};
-  visibleAttempts.forEach(a => {
-    const key = (a.user_email || 'guest').toLowerCase();
-    if (!byUser[key]) byUser[key] = [];
-    byUser[key].push(a);
-  });
-  Object.values(byUser).forEach(list => {
-    const off = getOfficialAttempt(list, ex.scoring_mode);
-    if (off) officialIds.add(off.id);
-  });
+    // Compute official attempt IDs per user
+    const officialIds = new Set();
+    const byUser = {};
+    visibleAttempts.forEach(a => {
+      const key = (a.user_email || 'guest').toLowerCase();
+      if (!byUser[key]) byUser[key] = [];
+      byUser[key].push(a);
+    });
+    Object.values(byUser).forEach(list => {
+      const off = getOfficialAttempt(list, ex.scoring_mode);
+      if (off) officialIds.add(off.id);
+    });
 
-  const historyHtml = `
-    <div class="ex-history-box">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <h3 style="margin: 0; font-size: 14px; font-weight: 700;">📊 Lịch sử làm bài (${visibleAttempts.length} lượt)</h3>
-        <span class="ex-mode-badge">${modeLabel}</span>
-      </div>
-      ${visibleAttempts.length === 0 ? `<p style="font-size: 12.5px; color: var(--text-muted); margin: 10px 0 0;">Chưa có lượt nộp bài nào.</p>` : `
-        <div style="overflow-x: auto;">
-          <table class="ex-history-table">
-            <thead>
-              <tr>
-                <th>Lần</th>
-                <th>Học viên</th>
-                <th>Điểm số</th>
-                <th>Ngày giờ làm bài</th>
-                <th>Thời gian</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              ${visibleAttempts.map(a => `
-                <tr>
-                  <td><strong>#${a.attempt_number}</strong></td>
-                  <td>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="font-weight: 600;">${escapeHtml(a.user_name || a.user_email)}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <strong>${a.score}/${a.total}</strong> (${a.percentage}%)
-                    ${officialIds.has(a.id) ? `<span class="ex-score-chip" style="margin-left: 6px; font-size: 10px; white-space: nowrap;">Điểm tính</span>` : ''}
-                  </td>
-                  <td>${formatDateTimeVi(a.submitted_at)}</td>
-                  <td>${formatDurationVi(a.duration_seconds)}</td>
-                  <td style="text-align: right;">
-                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 28px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
-                      <span>👁</span><span>Xem đáp án</span>
-                    </button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+    historyHtml = `
+      <div class="ex-history-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; font-size: 14px; font-weight: 700;">📊 Lịch sử làm bài (${visibleAttempts.length} lượt)</h3>
+          <span class="ex-mode-badge">${modeLabel}</span>
         </div>
-      `}
-    </div>
-  `;
+        ${visibleAttempts.length === 0 ? `<p style="font-size: 12.5px; color: var(--text-muted); margin: 10px 0 0;">Chưa có lượt nộp bài nào.</p>` : `
+          <div style="overflow-x: auto;">
+            <table class="ex-history-table">
+              <thead>
+                <tr>
+                  <th>Lần</th>
+                  <th>Học viên</th>
+                  <th>Điểm số</th>
+                  <th>Ngày giờ làm bài</th>
+                  <th>Thời gian</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${visibleAttempts.map(a => `
+                  <tr>
+                    <td><strong>#${a.attempt_number}</strong></td>
+                    <td>
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-weight: 600;">${escapeHtml(a.user_name || a.user_email)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <strong>${a.score}/${a.total}</strong> (${a.percentage}%)
+                      ${officialIds.has(a.id) ? `<span class="ex-score-chip" style="margin-left: 6px; font-size: 10px; white-space: nowrap;">Điểm tính</span>` : ''}
+                    </td>
+                    <td>${formatDateTimeVi(a.submitted_at)}</td>
+                    <td>${formatDurationVi(a.duration_seconds)}</td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 28px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
+                        <span>👁</span><span>Xem đáp án</span>
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  }
 
   const answeredCount = Object.values(activeRunnerState.answers || {}).filter(v => String(v || '').trim() !== '').length;
   const draftBannerHtml = (!isReview && (activeRunnerState.restoredFromDraft || answeredCount > 0))
