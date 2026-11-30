@@ -74,8 +74,13 @@ create table if not exists public.users (
   name text not null,
   avatar text,
   friend_code text,
+  mini_notebook jsonb default '[]'::jsonb,
+  highlights jsonb default '{}'::jsonb,
   updated_at text
 );
+
+alter table public.users add column if not exists mini_notebook jsonb default '[]'::jsonb;
+alter table public.users add column if not exists highlights jsonb default '{}'::jsonb;
 
 -- 5. BẢNG LỜI MỜI KẾT BẠN & DUYỆT KẾT BẠN (FRIEND REQUESTS: pending / accepted / rejected)
 create table if not exists public.friend_requests (
@@ -110,6 +115,7 @@ create table if not exists public.exercises (
   session_id bigint references public.sessions(id) on delete cascade,
   title text not null,
   description text,
+  grammar_hint text,
   type text not null default 'mcq',
   scoring_mode text not null default 'highest',
   time_limit_minutes int default 0,
@@ -123,6 +129,7 @@ create table if not exists public.exercises (
 
 alter table public.exercises add column if not exists time_limit_minutes int default 0;
 alter table public.exercises add column if not exists shuffle_questions boolean default false;
+alter table public.exercises add column if not exists grammar_hint text;
 
 -- 8. BẢNG LỊCH SỬ LÀM BÀI & ĐIỂM SỐ (EXERCISE ATTEMPTS)
 create table if not exists public.exercise_attempts (

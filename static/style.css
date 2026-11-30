@@ -2952,13 +2952,16 @@ body.role-teacher-only .principal-only {
 }
 
 .ex-score-chip {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #ecfdf5;
   color: #065f46;
   border: 1px solid #a7f3d0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
 }
 
 .ex-runner-header {
@@ -3653,10 +3656,12 @@ mark.enotes-user-highlight:hover {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 14px 16px;
+  margin-bottom: 76px;
 }
 
 .ex-history-table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
   font-size: 12.5px;
   margin-top: 10px;
@@ -3665,8 +3670,9 @@ mark.enotes-user-highlight:hover {
 .ex-history-table th,
 .ex-history-table td {
   text-align: left;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
 }
 
 .ex-history-table th {
@@ -3674,6 +3680,24 @@ mark.enotes-user-highlight:hover {
   color: #64748b;
   text-transform: uppercase;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.ex-history-table td {
+  white-space: nowrap;
+}
+
+.ex-history-table td:nth-child(2) {
+  white-space: normal;
+  min-width: 160px;
+}
+
+.ex-history-table .btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 /* Exercise Question Builder in Modal */

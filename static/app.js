@@ -5813,13 +5813,13 @@ function renderExerciseRunnerView(ex) {
                   </td>
                   <td>
                     <strong>${a.score}/${a.total}</strong> (${a.percentage}%)
-                    ${officialIds.has(a.id) ? `<span class="ex-score-chip" style="margin-left: 4px; font-size: 10px;">Điểm tính</span>` : ''}
+                    ${officialIds.has(a.id) ? `<span class="ex-score-chip" style="margin-left: 6px; font-size: 10px; white-space: nowrap;">Điểm tính</span>` : ''}
                   </td>
                   <td>${formatDateTimeVi(a.submitted_at)}</td>
                   <td>${formatDurationVi(a.duration_seconds)}</td>
-                  <td>
-                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; height: 26px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
-                      👁 Xem đáp án
+                  <td style="text-align: right;">
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 28px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
+                      <span>👁</span><span>Xem đáp án</span>
                     </button>
                   </td>
                 </tr>
