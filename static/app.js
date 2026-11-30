@@ -3765,7 +3765,12 @@ async function pullCloudDataForCurrentUser(silent = true) {
       a: mergedAttempts.length
     });
 
-    if (newSig === lastCloudSignature) return true;
+    if (newSig === lastCloudSignature) {
+    if (typeof pullPersonalStudyDataFromSupabase === 'function') {
+      await pullPersonalStudyDataFromSupabase();
+    }
+    return true;
+  }
     lastCloudSignature = newSig;
 
     localDb.set('classrooms', mergedClasses);
@@ -3774,6 +3779,10 @@ async function pullCloudDataForCurrentUser(silent = true) {
     localDb.set('grammars', mergedGrammars);
     localDb.set('exercises', mergedExercises);
     localDb.set('exercise_attempts', mergedAttempts);
+
+    if (typeof pullPersonalStudyDataFromSupabase === 'function') {
+      await pullPersonalStudyDataFromSupabase();
+    }
 
     // Refresh UI live without interrupting active form typing
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
@@ -7583,6 +7592,17 @@ function updateMiniNotebookSelectionAction(event) {
   const selection = window.getSelection();
   const selectedText = selection ? selection.toString().trim() : '';
 
+  // Guard: if the selection anchor is inside the Mini Notebook panel, suppress toolbar
+  if (selectedText && selection && selection.anchorNode) {
+    const anchorEl = selection.anchorNode.nodeType === Node.TEXT_NODE
+      ? selection.anchorNode.parentElement
+      : selection.anchorNode;
+    if (anchorEl && typeof anchorEl.closest === 'function' && anchorEl.closest('#miniNotebookPanel')) {
+      action.style.display = 'none';
+      return;
+    }
+  }
+
   // Allow clicking directly on an existing highlight to translate / save / unhighlight it
   if (!selectedText && target && typeof target.closest === 'function') {
     const clickedMark = target.closest('mark.enotes-user-highlight');
@@ -7605,6 +7625,11 @@ function updateMiniNotebookSelectionAction(event) {
 
   const range = selection.getRangeAt(0);
   const startNode = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
+  // Guard: if range starts inside Mini Notebook panel, suppress toolbar
+  if (startNode && typeof startNode.closest === 'function' && startNode.closest('#miniNotebookPanel')) {
+    action.style.display = 'none';
+    return;
+  }
   const existingMark = startNode && typeof startNode.closest === 'function' ? startNode.closest('mark.enotes-user-highlight') : null;
 
   activeHighlightMarkId = existingMark ? (existingMark.dataset.hlId || null) : null;
@@ -7632,7 +7657,9 @@ document.addEventListener('selectionchange', () => {
   selectionDebounceTimer = setTimeout(() => {
     const sel = window.getSelection();
     if (sel && sel.toString().trim().length > 0) {
-      updateMiniNotebookSelectionAction({ target: sel.anchorNode && sel.anchorNode.parentElement });
+      const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode);
+      if (anchorEl && typeof anchorEl.closest === 'function' && anchorEl.closest('#miniNotebookPanel')) return;
+      updateMiniNotebookSelectionAction({ target: anchorEl });
     }
   }, 160);
 });
