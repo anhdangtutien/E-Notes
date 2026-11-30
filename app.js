@@ -840,6 +840,9 @@ function renderSessionDetail(detail) {
     renderExerciseList();
   }
   renderFlashcardView(vocabularies);
+  if (typeof applySavedHighlightsForSession === 'function') {
+    applySavedHighlightsForSession();
+  }
 }
 
 // Render Vocab List
@@ -5126,6 +5129,7 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
         session_id: state.currentSessionId,
         title: item.title,
         description: item.description || '',
+        grammar_hint: item.grammar_hint || '',
         type: item.type || 'mcq',
         scoring_mode: item.scoring_mode === 'first' ? 'first' : 'highest',
         passage: item.passage || '',
@@ -5192,6 +5196,7 @@ QUY TẮC BẮT BUỘC:
    - Với "mcq", "cloze_mcq", "inline_choice": "answer" PHẢI ghi ĐÚNG NGUYÊN VĂN chữ của đáp án trong "options" (VD: "drives"), TUYỆT ĐỐI KHÔNG ghi chữ cái "A", "B", "C", "D".
    - Nếu 1 câu có NHIỀU đáp án đúng (VD: viết tắt/đầy đủ, hoặc nhiều đại từ quan hệ/bỏ trống "-"), nối tất cả đáp án hợp lệ trong cùng 1 chuỗi "answer" bằng dấu gạch đứng "|". Ví dụ: "have been trying|'ve been trying" hoặc "that|which|-".
    - Trường "explanation": giải thích ngắn gọn bằng tiếng Việt vì sao chọn đáp án đó.
+   - Trường "grammar_hint" (tùy chọn): gợi ý ngữ pháp tổng quát của bài, không tiết lộ đáp án.
 5. Chế độ điểm "scoring_mode": "highest" (lấy điểm cao nhất) hoặc "first" (lấy điểm lần đầu).
 
 MẪU JSON CHUẨN CHO CÁC DẠNG BÀI:
@@ -5229,6 +5234,7 @@ MẪU JSON CHUẨN CHO CÁC DẠNG BÀI:
   {
     "title": "1B. Narrative Tenses (Inline Choice)",
     "description": "Choose the correct words to complete the text.",
+    "grammar_hint": "Dựa vào ngữ cảnh và cấu trúc câu; chú ý thì, từ loại, giới từ và các cụm từ cố định.",
     "type": "inline_choice",
     "scoring_mode": "highest",
     "passage": "My parents gave it to me the year after I [1] to walk.",
@@ -5241,6 +5247,7 @@ MẪU JSON CHUẨN CHO CÁC DẠNG BÀI:
 let activeRunnerState = {
   exerciseId: null,
   answers: {},
+  openChoiceNum: null,
   startedAt: null,
   reviewAttempt: null,
   shuffledQuestions: null,
@@ -5321,6 +5328,7 @@ function closeExerciseRunner() {
   activeRunnerState = {
     exerciseId: null,
     answers: {},
+    openChoiceNum: null,
     startedAt: null,
     reviewAttempt: null,
     shuffledQuestions: null,
@@ -5492,6 +5500,7 @@ function openExerciseRunner(exId, reviewAttemptId = null) {
     answers: reviewAttempt
       ? { ...(reviewAttempt.answers || {}) }
       : (savedDraft ? { ...savedDraft.answers } : {}),
+    openChoiceNum: null,
     restoredFromDraft: !reviewAttempt && !!savedDraft,
     startedAt: Date.now(),
     reviewAttempt: reviewAttempt || null,
@@ -5527,12 +5536,22 @@ window.openExerciseRunner = openExerciseRunner;
 function selectRunnerAnswer(qNum, value) {
   if (activeRunnerState.reviewAttempt) return; // locked in review mode
   activeRunnerState.answers[String(qNum)] = value;
+  activeRunnerState.openChoiceNum = null;
   saveExerciseDraft(activeRunnerState.exerciseId, activeRunnerState.answers);
   const all = localDb.get('exercises') || [];
   const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
   if (ex) renderExerciseRunnerView(ex);
 }
 window.selectRunnerAnswer = selectRunnerAnswer;
+
+function toggleRunnerChoice(qNum) {
+  if (activeRunnerState.reviewAttempt) return;
+  activeRunnerState.openChoiceNum = activeRunnerState.openChoiceNum === qNum ? null : qNum;
+  const all = localDb.get('exercises') || [];
+  const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
+  if (ex) renderExerciseRunnerView(ex);
+}
+window.toggleRunnerChoice = toggleRunnerChoice;
 
 function updateRunnerTextAnswer(qNum, value) {
   if (activeRunnerState.reviewAttempt) return;
@@ -5589,6 +5608,7 @@ function renderExerciseRunnerView(ex) {
   }
 
   let bodyHtml = '';
+  const grammarHintHtml = renderExerciseGrammarHint(ex);
 
   // 1. INLINE CHOICE inside passage (Ex 1A & 4A)
   if (ex.type === 'inline_choice' && ex.passage) {
@@ -5639,18 +5659,39 @@ function renderExerciseRunnerView(ex) {
       questions.forEach((q, idx) => {
         const qNum = q.num || (idx + 1);
         const userAns = activeRunnerState.answers[String(qNum)] || '';
-        let bCls = 'ex-cloze-blank';
+        const opts = Array.isArray(q.options) ? q.options : [];
+        let bCls = 'ex-cloze-choice';
         let label = userAns || '______';
         if (isReview) {
           const ok = isAnswerCorrect(userAns, q.answer);
           bCls += ok ? ' is-correct' : ' is-wrong';
           label = ok ? `${userAns} ✓` : `${userAns || 'trống'} → ${q.answer}`;
         }
-        renderedPassage = renderedPassage.split(`[${qNum}]`).join(`<span class="${bCls}">(${qNum}) ${escapeHtml(label)}</span>`);
+        const menuHtml = !isReview && activeRunnerState.openChoiceNum === qNum
+          ? `<span class="ex-cloze-choice-menu">${opts.map((opt, optIdx) => `
+              <button type="button" class="ex-cloze-choice-option ${normalizeAnswerText(userAns) === normalizeAnswerText(opt) ? 'selected' : ''}" onclick="selectRunnerAnswer(${qNum}, '${escapeJsString(opt)}')">
+                <strong>${['A', 'B', 'C', 'D', 'E', 'F'][optIdx] || (optIdx + 1)}.</strong> ${escapeHtml(opt)}
+              </button>
+            `).join('')}</span>`
+          : '';
+        const choiceHtml = `<span class="${bCls}"><button type="button" class="ex-cloze-choice-trigger" ${isReview ? 'disabled' : `onclick="toggleRunnerChoice(${qNum})"`}>${escapeHtml(label)}</button>${menuHtml}</span>`;
+        renderedPassage = renderedPassage.split(`[${qNum}]`).join(choiceHtml);
       });
       bodyHtml += `<div class="ex-passage-box cloze-theme">${renderedPassage}</div>`;
     }
-    bodyHtml += renderMcqQuestionsHtml(questions, isReview);
+    if (isReview) {
+      bodyHtml += questions.map((q, idx) => {
+        const qNum = q.num || (idx + 1);
+        const userAns = activeRunnerState.answers[String(qNum)] || '(Chưa chọn)';
+        const ok = isAnswerCorrect(userAns, q.answer);
+        return `
+          <div class="ex-q-card ${ok ? 'is-correct' : 'is-wrong'}">
+            <div class="ex-q-prompt"><strong>Câu ${qNum}:</strong> ${ok ? '✓ Chính xác!' : `✕ Bạn chọn ${escapeHtml(userAns)}. Đáp án đúng: ${escapeHtml(q.answer)}`}</div>
+            ${q.explanation ? `<div class="ex-q-feedback">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
   }
   // 3. WORD BANK (Ex 3A)
   else if (ex.type === 'word_bank') {
@@ -5810,6 +5851,7 @@ function renderExerciseRunnerView(ex) {
 
     ${draftBannerHtml}
     ${resultBannerHtml}
+    ${grammarHintHtml}
     ${bodyHtml}
 
     ${!isReview ? `
@@ -5831,6 +5873,34 @@ function renderExerciseRunnerView(ex) {
 
     ${historyHtml}
   `;
+  if (typeof applySavedHighlightsForSession === 'function') {
+    applySavedHighlightsForSession();
+  }
+}
+
+function renderExerciseGrammarHint(ex) {
+  const explicitHint = String(ex.grammar_hint || ex.grammar_tip || '').trim();
+  let hints = explicitHint ? [explicitHint] : [];
+  if (!hints.length) {
+    const grammars = state.currentDetail && Array.isArray(state.currentDetail.grammars)
+      ? state.currentDetail.grammars
+      : [];
+    hints = grammars.slice(0, 3).map(grammar => {
+      const details = [grammar.structure, grammar.explanation, grammar.tips].filter(Boolean).join(' — ');
+      return `${grammar.title || 'Ngữ pháp'}${details ? `: ${details}` : ''}`;
+    }).filter(Boolean);
+  }
+  if (!hints.length) {
+    const typeHints = {
+      inline_choice: 'Dựa vào ngữ cảnh để chọn cấu trúc phù hợp; chú ý thì, từ loại và cách kết hợp từ.',
+      cloze_mcq: 'Xét cấu trúc câu, từ loại cần điền, dấu hiệu thời gian và các cụm từ/collocation.',
+      mcq: 'Đọc cả câu để xác định cấu trúc, từ loại và dấu hiệu ngữ pháp trước khi chọn.',
+      word_bank: 'Xét từ đứng trước/sau chỗ trống, chức năng ngữ pháp và ý nghĩa của cả câu.',
+      fill_blank: 'Xác định chủ ngữ, dấu hiệu thời gian và dạng động từ; kiểm tra chính tả trước khi nộp.'
+    };
+    hints = [typeHints[ex.type] || 'Đọc ngữ cảnh, xác định cấu trúc câu và kiểm tra từ loại trước khi trả lời.'];
+  }
+  return `<aside class="ex-grammar-hint"><strong>📘 Gợi ý ngữ pháp</strong><ul>${hints.map(hint => `<li>${escapeHtml(hint)}</li>`).join('')}</ul></aside>`;
 }
 
 function renderMcqQuestionsHtml(questions, isReview) {
@@ -6002,6 +6072,7 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormTimeLimit').value = ex.time_limit_minutes || 0;
     document.getElementById('exFormShuffle').checked = !!ex.shuffle_questions;
     document.getElementById('exFormDesc').value = ex.description || '';
+    document.getElementById('exFormGrammarHint').value = ex.grammar_hint || '';
     document.getElementById('exFormPassage').value = ex.passage || '';
     document.getElementById('exFormWordBank').value = Array.isArray(ex.word_bank) ? ex.word_bank.join(', ') : '';
     (ex.questions || []).forEach(q => appendExQuestionBuilderRow(q));
@@ -6014,6 +6085,7 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormTimeLimit').value = 0;
     document.getElementById('exFormShuffle').checked = false;
     document.getElementById('exFormDesc').value = '';
+    document.getElementById('exFormGrammarHint').value = '';
     document.getElementById('exFormPassage').value = '';
     document.getElementById('exFormWordBank').value = '';
     appendExQuestionBuilderRow({ num: 1 });
@@ -6032,6 +6104,7 @@ async function saveExerciseFromModal() {
   const time_limit_minutes = Math.max(0, parseInt(document.getElementById('exFormTimeLimit')?.value || '0', 10) || 0);
   const shuffle_questions = !!document.getElementById('exFormShuffle')?.checked;
   const description = document.getElementById('exFormDesc').value.trim();
+  const grammar_hint = document.getElementById('exFormGrammarHint').value.trim();
   const passage = document.getElementById('exFormPassage').value.trim();
   const wordBankRaw = document.getElementById('exFormWordBank').value.trim();
   const word_bank = wordBankRaw ? wordBankRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -6064,7 +6137,7 @@ async function saveExerciseFromModal() {
   if (editId) {
     const idx = all.findIndex(e => String(e.id) === String(editId));
     if (idx === -1) return;
-    record = { ...all[idx], title, description, type, scoring_mode, time_limit_minutes, shuffle_questions, passage, word_bank, questions };
+    record = { ...all[idx], title, description, grammar_hint, type, scoring_mode, time_limit_minutes, shuffle_questions, passage, word_bank, questions };
     all[idx] = record;
   } else {
     record = {
@@ -6072,6 +6145,7 @@ async function saveExerciseFromModal() {
       session_id: state.currentSessionId,
       title,
       description,
+      grammar_hint,
       type,
       scoring_mode,
       time_limit_minutes,
@@ -6990,3 +7064,534 @@ window.addEventListener('load', () => {
 
 // Initialize Application & Classroom RBAC
 loadSessions();
+
+let miniNotebookSelectedText = '';
+let miniNotebookLastRange = null;
+let miniNotebookLastBounds = null;
+let activeHighlightMarkId = null;
+let quickTranslateCachedWord = '';
+let quickTranslateCachedMeaning = '';
+
+function getMiniNotebookStorageKey() {
+  const email = state.user && state.user.email ? state.user.email.toLowerCase() : 'guest';
+  return `enotes_mini_notebook_${encodeURIComponent(email)}`;
+}
+
+function getMiniNotebookEntries() {
+  try {
+    const stored = localStorage.getItem(getMiniNotebookStorageKey());
+    const entries = stored ? JSON.parse(stored) : [];
+    return Array.isArray(entries) ? entries : [];
+  } catch (error) {
+    console.warn('Không thể đọc sổ tay mini:', error);
+    return [];
+  }
+}
+
+function renderMiniNotebookList() {
+  const list = document.getElementById('miniNotebookList');
+  if (!list) return;
+  const entries = getMiniNotebookEntries();
+  list.innerHTML = entries.length
+    ? entries.map(entry => `
+        <div class="mini-notebook-card">
+          <strong>${escapeHtml(entry.word)}</strong>
+          <span>${escapeHtml(entry.meaning)}</span>
+          <button type="button" class="mini-notebook-remove" onclick="removeMiniNotebookWord('${escapeJsString(entry.id)}')" aria-label="Xóa ${escapeHtml(entry.word)}">&times;</button>
+        </div>
+      `).join('')
+    : '<div class="mini-notebook-empty">Chưa có từ nào được lưu.</div>';
+}
+
+function toggleMiniNotebook(forceOpen) {
+  const panel = document.getElementById('miniNotebookPanel');
+  if (!panel) return;
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : panel.style.display === 'none';
+  panel.style.display = shouldOpen ? 'flex' : 'none';
+  if (shouldOpen) renderMiniNotebookList();
+}
+window.toggleMiniNotebook = toggleMiniNotebook;
+
+function toggleMiniNotebookSize() {
+  const panel = document.getElementById('miniNotebookPanel');
+  const button = document.querySelector('.mini-notebook-expand');
+  if (!panel || !button) return;
+  const expanded = panel.classList.toggle('is-expanded');
+  button.innerHTML = expanded
+    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>'
+    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+  button.setAttribute('aria-label', expanded ? 'Thu nhỏ sổ tay' : 'Phóng to sổ tay');
+  button.title = expanded ? 'Thu nhỏ sổ tay' : 'Phóng to sổ tay';
+}
+window.toggleMiniNotebookSize = toggleMiniNotebookSize;
+
+async function fetchEnToViTranslation(text) {
+  const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|vi`);
+  if (!response.ok) throw new Error(`Dịch thất bại (HTTP ${response.status}).`);
+  const data = await response.json();
+  const translation = data && data.responseData && data.responseData.translatedText
+    ? String(data.responseData.translatedText).trim()
+    : '';
+  if (!translation || translation.toLowerCase().includes('warning:')) {
+    throw new Error('Không tìm thấy bản dịch phù hợp. Bạn có thể nhập nghĩa thủ công.');
+  }
+  return translation;
+}
+
+async function translateMiniNotebookWord() {
+  const wordInput = document.getElementById('miniNotebookWord');
+  const meaningInput = document.getElementById('miniNotebookMeaning');
+  const status = document.getElementById('miniNotebookStatus');
+  const word = wordInput ? wordInput.value.trim() : '';
+  if (!word) {
+    if (status) {
+      status.style.color = '#dc2626';
+      status.textContent = 'Hãy chọn hoặc nhập từ/cụm từ cần dịch.';
+    }
+    return;
+  }
+  if (status) {
+    status.style.color = 'var(--text-secondary)';
+    status.textContent = 'Đang dịch...';
+  }
+  try {
+    const translation = await fetchEnToViTranslation(word);
+    if (meaningInput) meaningInput.value = translation;
+    if (status) {
+      status.style.color = '#059669';
+      status.textContent = 'Đã dịch xong. Bạn có thể chỉnh sửa trước khi lưu.';
+    }
+  } catch (error) {
+    if (status) {
+      status.style.color = '#dc2626';
+      status.textContent = error.message || 'Không thể dịch từ này.';
+    }
+  }
+}
+window.translateMiniNotebookWord = translateMiniNotebookWord;
+
+function saveMiniNotebookWord() {
+  const wordInput = document.getElementById('miniNotebookWord');
+  const meaningInput = document.getElementById('miniNotebookMeaning');
+  const status = document.getElementById('miniNotebookStatus');
+  const word = wordInput ? wordInput.value.trim() : '';
+  const meaning = meaningInput ? meaningInput.value.trim() : '';
+  if (!word || !meaning) {
+    if (status) {
+      status.style.color = '#dc2626';
+      status.textContent = 'Cần có từ và nghĩa tiếng Việt trước khi lưu.';
+    }
+    return;
+  }
+
+  const entries = getMiniNotebookEntries();
+  const existing = entries.find(entry => String(entry.word).toLowerCase() === word.toLowerCase());
+  if (existing) {
+    existing.meaning = meaning;
+    existing.updatedAt = Date.now();
+  } else {
+    entries.unshift({ id: String(Date.now()), word, meaning, createdAt: Date.now() });
+  }
+  try {
+    localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(entries));
+    if (status) {
+      status.style.color = '#059669';
+      status.textContent = 'Đã lưu vào sổ tay mini.';
+    }
+    renderMiniNotebookList();
+  } catch (error) {
+    console.error('Không thể lưu sổ tay mini:', error);
+    if (status) {
+      status.style.color = '#dc2626';
+      status.textContent = 'Không thể lưu sổ tay. Vui lòng kiểm tra dung lượng trình duyệt.';
+    }
+  }
+}
+window.saveMiniNotebookWord = saveMiniNotebookWord;
+
+function removeMiniNotebookWord(id) {
+  const entries = getMiniNotebookEntries().filter(entry => String(entry.id) !== String(id));
+  try {
+    localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(entries));
+    renderMiniNotebookList();
+  } catch (error) {
+    console.error('Không thể cập nhật sổ tay mini:', error);
+  }
+}
+window.removeMiniNotebookWord = removeMiniNotebookWord;
+
+// ---- Quick Translate Popover (Separated from Save Notebook) ----
+function positionFloatingBox(boxEl, bounds) {
+  if (!boxEl || !bounds) return;
+  const w = boxEl.offsetWidth || 280;
+  const h = boxEl.offsetHeight || 120;
+  const left = Math.max(8, Math.min(bounds.left, window.innerWidth - w - 8));
+  let top = bounds.bottom + 8;
+  if (top + h > window.innerHeight - 8) {
+    top = Math.max(8, bounds.top - h - 8);
+  }
+  boxEl.style.left = `${left}px`;
+  boxEl.style.top = `${top}px`;
+}
+
+function closeQuickTranslatePopover() {
+  const pop = document.getElementById('quickTranslatePopover');
+  if (pop) pop.style.display = 'none';
+}
+window.closeQuickTranslatePopover = closeQuickTranslatePopover;
+
+async function quickTranslateSelection() {
+  const action = document.getElementById('miniNotebookSelectionAction');
+  const pop = document.getElementById('quickTranslatePopover');
+  const wordEl = document.getElementById('qtWordText');
+  const resultEl = document.getElementById('qtResultText');
+  const speakBtn = document.getElementById('btnQtSpeak');
+  const text = (miniNotebookSelectedText || '').trim();
+  if (action) action.style.display = 'none';
+  if (!text || !pop) return;
+
+  quickTranslateCachedWord = text;
+  quickTranslateCachedMeaning = '';
+  if (wordEl) wordEl.textContent = text;
+  if (resultEl) {
+    resultEl.style.color = 'var(--text-secondary)';
+    resultEl.textContent = 'Đang dịch...';
+  }
+  if (speakBtn) {
+    speakBtn.onclick = (e) => {
+      e.stopPropagation();
+      speakWord(text);
+    };
+  }
+
+  pop.style.display = 'block';
+  positionFloatingBox(pop, miniNotebookLastBounds);
+
+  try {
+    const translation = await fetchEnToViTranslation(text);
+    quickTranslateCachedMeaning = translation;
+    if (resultEl) {
+      resultEl.style.color = 'var(--text-primary)';
+      resultEl.textContent = translation;
+    }
+    positionFloatingBox(pop, miniNotebookLastBounds);
+  } catch (error) {
+    if (resultEl) {
+      resultEl.style.color = '#dc2626';
+      resultEl.textContent = error.message || 'Không thể dịch đoạn chữ này.';
+    }
+  }
+}
+window.quickTranslateSelection = quickTranslateSelection;
+
+function saveQuickTranslateToNotebook() {
+  closeQuickTranslatePopover();
+  const wordInput = document.getElementById('miniNotebookWord');
+  const meaningInput = document.getElementById('miniNotebookMeaning');
+  const status = document.getElementById('miniNotebookStatus');
+  toggleMiniNotebook(true);
+  if (wordInput && quickTranslateCachedWord) wordInput.value = quickTranslateCachedWord;
+  if (meaningInput) meaningInput.value = quickTranslateCachedMeaning || '';
+  if (status) {
+    status.style.color = 'var(--text-secondary)';
+    status.textContent = quickTranslateCachedMeaning ? 'Đã điền nghĩa từ bản dịch, bấm Lưu vào sổ tay.' : '';
+  }
+  if (meaningInput && !quickTranslateCachedMeaning) meaningInput.focus();
+}
+window.saveQuickTranslateToNotebook = saveQuickTranslateToNotebook;
+
+function openMiniNotebookForSelection(shouldTranslate = false) {
+  const action = document.getElementById('miniNotebookSelectionAction');
+  const wordInput = document.getElementById('miniNotebookWord');
+  const meaningInput = document.getElementById('miniNotebookMeaning');
+  const status = document.getElementById('miniNotebookStatus');
+  if (action) action.style.display = 'none';
+  closeQuickTranslatePopover();
+  toggleMiniNotebook(true);
+  if (wordInput && miniNotebookSelectedText) {
+    wordInput.value = miniNotebookSelectedText;
+    if (meaningInput) meaningInput.value = '';
+    if (status) status.textContent = '';
+    if (shouldTranslate) {
+      translateMiniNotebookWord();
+    } else if (meaningInput) {
+      meaningInput.focus();
+    }
+  }
+}
+window.openMiniNotebookForSelection = openMiniNotebookForSelection;
+
+// ---- Text Highlighting / Bôi đen Engine (Persistent per User & Session) ----
+function getHighlightsStorageKey() {
+  const email = (state.user && state.user.email ? state.user.email : 'guest').toLowerCase();
+  const sid = state.currentSessionId || 'global';
+  return `enotes_highlights_${encodeURIComponent(email)}_s_${sid}`;
+}
+
+function getSavedHighlights() {
+  try {
+    const raw = localStorage.getItem(getHighlightsStorageKey());
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveHighlightsList(list) {
+  try {
+    localStorage.setItem(getHighlightsStorageKey(), JSON.stringify(list));
+  } catch (e) {}
+}
+
+function isHighlightableTextNode(node) {
+  if (!node || node.nodeType !== Node.TEXT_NODE || !node.nodeValue || !node.nodeValue.trim()) return false;
+  const parent = node.parentElement;
+  if (!parent) return false;
+  if (parent.closest('button, input, textarea, select, script, style, .settings-dropdown-menu, #miniNotebookSelectionAction, #quickTranslatePopover, #miniNotebookPanel')) {
+    return false;
+  }
+  return !!parent.closest('.content-body, #searchResultsList, .home-container');
+}
+
+function unwrapHighlightMark(markEl) {
+  if (!markEl || !markEl.parentNode) return;
+  const parent = markEl.parentNode;
+  while (markEl.firstChild) {
+    parent.insertBefore(markEl.firstChild, markEl);
+  }
+  parent.removeChild(markEl);
+  parent.normalize();
+}
+
+function removeHighlightById(hlId) {
+  if (!hlId) return;
+  document.querySelectorAll(`mark.enotes-user-highlight[data-hl-id="${CSS.escape(String(hlId))}"]`).forEach(unwrapHighlightMark);
+  const next = getSavedHighlights().filter(item => String(item.id) !== String(hlId));
+  saveHighlightsList(next);
+}
+
+function wrapTextNodesInRange(range, hlId) {
+  if (!range || range.collapsed) return false;
+  const container = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
+    ? range.commonAncestorContainer.parentNode
+    : range.commonAncestorContainer;
+  if (!container) return false;
+
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  const targets = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!isHighlightableTextNode(node)) continue;
+    if (node.parentElement && node.parentElement.closest('mark.enotes-user-highlight')) continue;
+    if (typeof range.intersectsNode === 'function' && !range.intersectsNode(node)) continue;
+    const startOffset = (node === range.startContainer) ? range.startOffset : 0;
+    const endOffset = (node === range.endContainer) ? range.endOffset : node.nodeValue.length;
+    if (endOffset > startOffset) {
+      targets.push({ node, startOffset, endOffset });
+    }
+  }
+
+  if (targets.length === 0) return false;
+  targets.forEach(({ node: tNode, startOffset, endOffset }) => {
+    const val = tNode.nodeValue;
+    const before = val.slice(0, startOffset);
+    const middle = val.slice(startOffset, endOffset);
+    const after = val.slice(endOffset);
+    if (!middle.trim()) return;
+
+    const mark = document.createElement('mark');
+    mark.className = 'enotes-user-highlight';
+    mark.dataset.hlId = hlId;
+    mark.textContent = middle;
+
+    const frag = document.createDocumentFragment();
+    if (before) frag.appendChild(document.createTextNode(before));
+    frag.appendChild(mark);
+    if (after) frag.appendChild(document.createTextNode(after));
+    tNode.parentNode.replaceChild(frag, tNode);
+  });
+  return true;
+}
+
+function applySavedHighlightsForSession() {
+  const list = getSavedHighlights();
+  if (!list.length) return;
+  const roots = [document.querySelector('.content-body'), document.getElementById('searchResultsList')].filter(Boolean);
+  if (!roots.length) return;
+
+  list.forEach(item => {
+    if (!item || !item.text || !item.id) return;
+    if (document.querySelector(`mark.enotes-user-highlight[data-hl-id="${CSS.escape(String(item.id))}"]`)) return;
+
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      let matched = false;
+      while ((node = walker.nextNode())) {
+        if (!isHighlightableTextNode(node)) continue;
+        if (node.parentElement && node.parentElement.closest('mark.enotes-user-highlight')) continue;
+        const val = node.nodeValue;
+        const idx = val.indexOf(item.text);
+        if (idx === -1) continue;
+        const beforeSlice = val.slice(Math.max(0, idx - 14), idx);
+        const afterSlice = val.slice(idx + item.text.length, idx + item.text.length + 14);
+        const ctxMatch = (!item.prefix || beforeSlice.endsWith(item.prefix.slice(-Math.min(item.prefix.length, beforeSlice.length))))
+          && (!item.suffix || afterSlice.startsWith(item.suffix.slice(0, Math.min(item.suffix.length, afterSlice.length))));
+        if (!ctxMatch && val !== item.text) continue;
+
+        const r = document.createRange();
+        r.setStart(node, idx);
+        r.setEnd(node, idx + item.text.length);
+        wrapTextNodesInRange(r, item.id);
+        matched = true;
+        break;
+      }
+      if (matched) break;
+    }
+  });
+}
+
+function toggleHighlightSelection() {
+  const action = document.getElementById('miniNotebookSelectionAction');
+  if (action) action.style.display = 'none';
+
+  // Case 1: Removing an existing highlight
+  if (activeHighlightMarkId) {
+    removeHighlightById(activeHighlightMarkId);
+    activeHighlightMarkId = null;
+    window.getSelection()?.removeAllRanges();
+    return;
+  }
+
+  // Case 2: Adding a new highlight from saved/current selection range
+  let range = miniNotebookLastRange;
+  const sel = window.getSelection();
+  if ((!range || range.collapsed) && sel && sel.rangeCount > 0) {
+    range = sel.getRangeAt(0).cloneRange();
+  }
+  if (!range || range.collapsed) return;
+
+  const text = range.toString().trim();
+  if (!text || text.length > 400) return;
+
+  let prefix = '';
+  let suffix = '';
+  if (range.startContainer.nodeType === Node.TEXT_NODE) {
+    const startStr = range.startContainer.nodeValue || '';
+    prefix = startStr.slice(Math.max(0, range.startOffset - 14), range.startOffset);
+  }
+  if (range.endContainer.nodeType === Node.TEXT_NODE) {
+    const endStr = range.endContainer.nodeValue || '';
+    suffix = endStr.slice(range.endOffset, range.endOffset + 14);
+  }
+
+  const hlId = `hl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const ok = wrapTextNodesInRange(range, hlId);
+  if (ok) {
+    const list = getSavedHighlights();
+    list.push({ id: hlId, text, prefix, suffix, createdAt: Date.now() });
+    saveHighlightsList(list);
+  }
+  miniNotebookLastRange = null;
+  sel?.removeAllRanges();
+}
+window.toggleHighlightSelection = toggleHighlightSelection;
+
+function setHighlightButtonMode(isRemoveMode) {
+  const btn = document.getElementById('btnSelectionHighlight');
+  const lbl = document.getElementById('btnSelectionHighlightLabel');
+  if (btn) btn.classList.toggle('is-remove', !!isRemoveMode);
+  if (lbl) lbl.textContent = isRemoveMode ? 'Bỏ bôi' : 'Bôi đen';
+}
+
+function showSelectionToolbarAt(bounds) {
+  const action = document.getElementById('miniNotebookSelectionAction');
+  if (!action || !bounds) return;
+  action.style.display = 'flex';
+  positionFloatingBox(action, bounds);
+}
+
+function updateMiniNotebookSelectionAction(event) {
+  const action = document.getElementById('miniNotebookSelectionAction');
+  if (!action) return;
+  const target = event ? event.target : null;
+  if (target && typeof target.closest === 'function') {
+    if (target.closest('#miniNotebookSelectionAction, #quickTranslatePopover')) return;
+    if (target.closest('#miniNotebookPanel, #miniNotebookFab, input, textarea, select, button')) {
+      action.style.display = 'none';
+      return;
+    }
+  }
+
+  const selection = window.getSelection();
+  const selectedText = selection ? selection.toString().trim() : '';
+
+  // Allow clicking directly on an existing highlight to translate / save / unhighlight it
+  if (!selectedText && target && typeof target.closest === 'function') {
+    const clickedMark = target.closest('mark.enotes-user-highlight');
+    if (clickedMark) {
+      activeHighlightMarkId = clickedMark.dataset.hlId || null;
+      miniNotebookSelectedText = clickedMark.textContent.trim();
+      miniNotebookLastBounds = clickedMark.getBoundingClientRect();
+      miniNotebookLastRange = null;
+      setHighlightButtonMode(true);
+      showSelectionToolbarAt(miniNotebookLastBounds);
+      return;
+    }
+  }
+
+  if (!selectedText || selectedText.length > 300 || !selection || selection.rangeCount === 0) {
+    action.style.display = 'none';
+    activeHighlightMarkId = null;
+    return;
+  }
+
+  const range = selection.getRangeAt(0);
+  const startNode = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
+  const existingMark = startNode && typeof startNode.closest === 'function' ? startNode.closest('mark.enotes-user-highlight') : null;
+
+  activeHighlightMarkId = existingMark ? (existingMark.dataset.hlId || null) : null;
+  miniNotebookSelectedText = selectedText;
+  miniNotebookLastRange = range.cloneRange();
+  miniNotebookLastBounds = range.getBoundingClientRect();
+
+  setHighlightButtonMode(!!activeHighlightMarkId);
+  showSelectionToolbarAt(miniNotebookLastBounds);
+}
+
+let selectionDebounceTimer = null;
+const miniNotebookSelectionAction = document.getElementById('miniNotebookSelectionAction');
+miniNotebookSelectionAction?.addEventListener('mousedown', event => event.preventDefault());
+document.getElementById('quickTranslatePopover')?.addEventListener('mousedown', event => event.stopPropagation());
+
+document.addEventListener('mouseup', (event) => {
+  setTimeout(() => updateMiniNotebookSelectionAction(event), 10);
+});
+document.addEventListener('touchend', (event) => {
+  setTimeout(() => updateMiniNotebookSelectionAction(event), 180);
+});
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selectionDebounceTimer);
+  selectionDebounceTimer = setTimeout(() => {
+    const sel = window.getSelection();
+    if (sel && sel.toString().trim().length > 0) {
+      updateMiniNotebookSelectionAction({ target: sel.anchorNode && sel.anchorNode.parentElement });
+    }
+  }, 160);
+});
+document.addEventListener('mousedown', (event) => {
+  const target = event.target;
+  if (target && typeof target.closest === 'function') {
+    if (!target.closest('#quickTranslatePopover, #miniNotebookSelectionAction')) {
+      closeQuickTranslatePopover();
+    }
+  }
+});
+document.addEventListener('keyup', event => {
+  if (event.shiftKey || (event.key && event.key.startsWith('Arrow'))) updateMiniNotebookSelectionAction(event);
+});
+renderMiniNotebookList();
+applySavedHighlightsForSession();

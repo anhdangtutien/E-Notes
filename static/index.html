@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/enotes-icon-192.png?v=20261129">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261129">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261129">
-  <link rel="stylesheet" href="/style.css?v=20261129_desk16">
+  <link rel="stylesheet" href="/style.css?v=20261130_hl1">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -1217,6 +1217,10 @@
             <label class="form-label">Hướng dẫn làm bài</label>
             <input type="text" id="exFormDesc" class="form-input" placeholder="VD: Choose the correct words to complete the text.">
           </div>
+          <div class="form-group">
+            <label class="form-label">Gợi ý ngữ pháp</label>
+            <textarea id="exFormGrammarHint" class="form-textarea" rows="2" placeholder="VD: Dùng Quá khứ hoàn thành cho hành động xảy ra trước một mốc trong quá khứ."></textarea>
+          </div>
 
           <!-- Passage input (for inline_choice & cloze_mcq) -->
           <div class="form-group" id="exPassageGroup">
@@ -1356,6 +1360,66 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261129_desk15"></script>
+  <div id="miniNotebookSelectionAction" class="mini-notebook-selection-action" style="display: none;">
+    <button type="button" class="sel-act-btn sel-act-translate" onclick="quickTranslateSelection()" title="Dịch nhanh tại chỗ">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+      <span>Dịch</span>
+    </button>
+    <button type="button" class="sel-act-btn sel-act-save" onclick="openMiniNotebookForSelection()" title="Lưu vào Sổ tay mini">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+      <span>Lưu từ</span>
+    </button>
+    <button type="button" id="btnSelectionHighlight" class="sel-act-btn sel-act-highlight" onclick="toggleHighlightSelection()" title="Bôi đen / Đánh dấu đoạn chữ này">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>
+      <span id="btnSelectionHighlightLabel">Bôi đen</span>
+    </button>
+  </div>
+
+  <div id="quickTranslatePopover" class="quick-translate-popover" style="display: none;" role="dialog" aria-label="Dịch nhanh">
+    <div class="qt-header">
+      <div class="qt-word-wrap">
+        <strong id="qtWordText">-</strong>
+        <button type="button" class="audio-accent-btn qt-speak-btn" id="btnQtSpeak" title="Nghe phát âm">
+          <svg class="speaker-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span>Nghe</span>
+        </button>
+      </div>
+      <button type="button" class="qt-close-btn" onclick="closeQuickTranslatePopover()" aria-label="Đóng bản dịch">&times;</button>
+    </div>
+    <div id="qtResultText" class="qt-result">Đang dịch...</div>
+    <div class="qt-footer">
+      <button type="button" class="btn btn-secondary btn-sm" id="btnQtSaveToNotebook" onclick="saveQuickTranslateToNotebook()">+ Lưu vào sổ tay</button>
+    </div>
+  </div>
+
+  <div id="miniNotebookPanel" class="mini-notebook-panel" style="display: none;" aria-label="Sổ tay mini">
+    <div class="mini-notebook-header">
+      <div>
+        <strong>Sổ tay mini</strong>
+        <span>Lưu từ mới khi học</span>
+      </div>
+      <button type="button" class="mini-notebook-expand" onclick="toggleMiniNotebookSize()" aria-label="Phóng to sổ tay" title="Phóng to sổ tay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+      </button>
+      <button type="button" class="mini-notebook-close" onclick="toggleMiniNotebook(false)" aria-label="Đóng sổ tay">&times;</button>
+    </div>
+    <div class="mini-notebook-entry">
+      <label for="miniNotebookWord">Từ / cụm từ</label>
+      <input id="miniNotebookWord" class="form-input" type="text" placeholder="Bôi đen từ trong bài hoặc nhập tại đây">
+      <label for="miniNotebookMeaning">Nghĩa tiếng Việt</label>
+      <textarea id="miniNotebookMeaning" class="form-textarea" rows="2" placeholder="Nhập nghĩa hoặc bấm Dịch tự động"></textarea>
+      <div id="miniNotebookStatus" class="mini-notebook-status" role="status"></div>
+      <div class="mini-notebook-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="translateMiniNotebookWord()">Dịch tự động</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveMiniNotebookWord()">Lưu vào sổ tay</button>
+      </div>
+    </div>
+    <div id="miniNotebookList" class="mini-notebook-list"></div>
+  </div>
+  <button id="miniNotebookFab" class="mini-notebook-fab" type="button" onclick="toggleMiniNotebook()" aria-label="Mở sổ tay mini" title="Sổ tay mini">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+  </button>
+
+  <script src="/app.js?v=20261130_hl1"></script>
 </body>
 </html>
