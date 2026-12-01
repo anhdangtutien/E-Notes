@@ -1383,10 +1383,10 @@ function updateHomeStatusPills() {
   if (el.homeCloudPill && el.homeCloudPillText) {
     if (typeof supabaseClient !== 'undefined' && supabaseClient) {
       el.homeCloudPill.classList.add('is-online');
-      el.homeCloudPillText.textContent = 'Supabase Cloud đã kết nối';
+      el.homeCloudPillText.textContent = 'Cloud Sync đã kết nối';
     } else {
       el.homeCloudPill.classList.remove('is-online');
-      el.homeCloudPillText.textContent = 'Đang kết nối Supabase Cloud...';
+      el.homeCloudPillText.textContent = 'Đang kết nối Cloud Sync...';
     }
   }
 }
@@ -7951,6 +7951,159 @@ try {
 }
 renderAuthState();
 renderStudyStreakUI();
+
+// ---- JSON Export Helpers (Vocab, Grammar, Exercise, Mini Notebook) ----
+function downloadJsonFile(filename, data) {
+  const jsonStr = JSON.stringify(data, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function getSessionExportSlug() {
+  const title = (state.currentDetail && state.currentDetail.session && state.currentDetail.session.title) || 'buoi-hoc';
+  return String(title).toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'buoi-hoc';
+}
+
+function exportVocabJson() {
+  const vocabs = (state.currentDetail && Array.isArray(state.currentDetail.vocabularies))
+    ? state.currentDetail.vocabularies
+    : [];
+  if (vocabs.length === 0) {
+    alert('Chưa có từ vựng nào trong buổi học này để xuất JSON.');
+    return;
+  }
+  const payload = vocabs.map(v => ({
+    word: v.word || '',
+    ipa: v.ipa || '',
+    pos: v.pos || '',
+    meaning: v.meaning || '',
+    example_en: v.example_en || '',
+    example_vi: v.example_vi || '',
+    word_forms: Array.isArray(v.word_forms) ? v.word_forms : [],
+    status: v.status || 'learning'
+  }));
+  downloadJsonFile(`tu-vung-${getSessionExportSlug()}.json`, payload);
+}
+window.exportVocabJson = exportVocabJson;
+
+function exportGrammarJson() {
+  const grammars = (state.currentDetail && Array.isArray(state.currentDetail.grammars))
+    ? state.currentDetail.grammars
+    : [];
+  if (grammars.length === 0) {
+    alert('Chưa có điểm ngữ pháp nào trong buổi học này để xuất JSON.');
+    return;
+  }
+  const payload = grammars.map(g => ({
+    title: g.title || '',
+    structure: g.structure || '',
+    explanation: g.explanation || '',
+    examples: g.examples || '',
+    tips: g.tips || ''
+  }));
+  downloadJsonFile(`ngu-phap-${getSessionExportSlug()}.json`, payload);
+}
+window.exportGrammarJson = exportGrammarJson;
+
+function exportExerciseJson() {
+  if (!state.currentSessionId) return;
+  const exercises = typeof getSessionExercises === 'function' ? getSessionExercises(state.currentSessionId) : [];
+  if (exercises.length === 0) {
+    alert('Chưa có bài tập nào trong buổi học này để xuất JSON.');
+    return;
+  }
+  const payload = exercises.map(ex => ({
+    title: ex.title || '',
+    description: ex.description || '',
+    grammar_hint: ex.grammar_hint || '',
+    media_url: ex.media_url || '',
+    type: ex.type || 'mcq',
+    scoring_mode: ex.scoring_mode || 'highest',
+    time_limit_minutes: Number(ex.time_limit_minutes || 0),
+    shuffle_questions: !!ex.shuffle_questions,
+    passage: ex.passage || '',
+    word_bank: Array.isArray(ex.word_bank) ? ex.word_bank : [],
+    questions: Array.isArray(ex.questions) ? ex.questions : []
+  }));
+  downloadJsonFile(`bai-tap-${getSessionExportSlug()}.json`, payload);
+}
+window.exportExerciseJson = exportExerciseJson;
+
+function exportMiniNotebookJson() {
+  const entries = typeof getMiniNotebookEntries === 'function' ? getMiniNotebookEntries() : [];
+  if (entries.length === 0) {
+    alert('Sổ tay mini đang trống, chưa có từ nào để xuất JSON.');
+    return;
+  }
+  const payload = entries.map(e => ({
+    word: e.word || '',
+    meaning: e.meaning || '',
+    createdAt: e.createdAt || Date.now()
+  }));
+  downloadJsonFile(`so-tay-mini-${new Date().toISOString().slice(0, 10)}.json`, payload);
+}
+window.exportMiniNotebookJson = exportMiniNotebookJson;
+
+function importMiniNotebookJsonFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.entries) ? parsed.entries : null);
+      if (!list) {
+        alert('File JSON sổ tay không đúng định dạng (cần mảng [{ "word": "...", "meaning": "..." }]).');
+        return;
+      }
+      const existing = typeof getMiniNotebookEntries === 'function' ? getMiniNotebookEntries() : [];
+      const byWord = new Map(existing.map(item => [String(item.word || '').toLowerCase(), item]));
+      let added = 0;
+      let updated = 0;
+      list.forEach((item, idx) => {
+        if (!item || !item.word || !item.meaning) return;
+        const word = String(item.word).trim();
+        const meaning = String(item.meaning).trim();
+        if (!word || !meaning) return;
+        const key = word.toLowerCase();
+        if (byWord.has(key)) {
+          const prev = byWord.get(key);
+          prev.meaning = meaning;
+          prev.updatedAt = Date.now();
+          updated++;
+        } else {
+          const entry = { id: `${Date.now()}_${idx}`, word, meaning, createdAt: item.createdAt || Date.now() };
+          existing.unshift(entry);
+          byWord.set(key, entry);
+          added++;
+        }
+      });
+      localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(existing));
+      renderMiniNotebookList();
+      if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
+      const status = document.getElementById('miniNotebookStatus');
+      if (status) {
+        status.style.color = '#059669';
+        status.textContent = `Đã nhập ${added} từ mới${updated > 0 ? `, cập nhật ${updated} từ` : ''}.`;
+      }
+    } catch (err) {
+      alert('Không thể đọc file JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('miniNotebookImportInput')?.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) importMiniNotebookJsonFile(file);
+  e.target.value = '';
+});
 
 // Try initializing Google SDK & Supabase when ready
 window.addEventListener('load', () => {

@@ -233,9 +233,9 @@
       <div class="sidebar-footer">
         <button id="btnExport" class="btn btn-secondary btn-sm" title="Xuất toàn bộ lớp học đang chọn ra file JSON">Xuất lớp</button>
         <button id="btnImport" class="btn btn-secondary btn-sm teacher-only" title="Nhập file JSON lớp học vào ứng dụng">Nhập lớp</button>
-        <button id="btnSupabase" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px;" title="Cấu hình đồng bộ Supabase Cloud">
+        <button id="btnSupabase" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px;" title="Cấu hình đồng bộ Cloud Sync">
           <span id="supabaseIndicator" class="supabase-dot"></span>
-          Supabase
+          Cloud Sync
         </button>
         <input type="file" id="importFileInput" accept=".json" style="display: none;">
       </div>
@@ -366,10 +366,18 @@
                     </select>
                   </div>
                 </div>
-                <button id="btnImportVocabJson" class="btn btn-secondary btn-sm btn-json-action teacher-only" type="button">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  <span>Nhập JSON từ vựng</span>
-                </button>
+                <div class="settings-dropdown-wrap">
+                  <button type="button" class="btn btn-secondary btn-sm btn-json-action" onclick="toggleCardSettingsMenu('vocabJsonMenu', event)" title="Xuất hoặc Nhập JSON từ vựng">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span>JSON</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="settings-dropdown-menu" id="vocabJsonMenu" style="min-width: 175px;">
+                    <button type="button" id="btnImportVocabJson" class="settings-dropdown-item teacher-only" onclick="closeAllDropdownMenus()">📥 Nhập JSON từ vựng</button>
+                    <div class="settings-dropdown-divider teacher-only"></div>
+                    <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); exportVocabJson()">📤 Xuất JSON từ vựng</button>
+                  </div>
+                </div>
                 <button id="btnAddVocab" class="btn btn-primary btn-sm teacher-only">
                   + Thêm từ vựng
                 </button>
@@ -387,12 +395,20 @@
                 Điểm ngữ pháp & Cấu trúc
                 <span class="section-count" id="countGrammarBadge">0 điểm</span>
               </h2>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
-                <button id="btnImportGrammarJson" class="btn btn-secondary btn-sm btn-json-action" type="button">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  <span>Nhập JSON ngữ pháp</span>
-                </button>
-                <button id="btnAddGrammar" class="btn btn-primary btn-sm">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div class="settings-dropdown-wrap">
+                  <button type="button" class="btn btn-secondary btn-sm btn-json-action" onclick="toggleCardSettingsMenu('grammarJsonMenu', event)" title="Xuất hoặc Nhập JSON ngữ pháp">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span>JSON</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="settings-dropdown-menu" id="grammarJsonMenu" style="min-width: 180px;">
+                    <button type="button" id="btnImportGrammarJson" class="settings-dropdown-item teacher-only" onclick="closeAllDropdownMenus()">📥 Nhập JSON ngữ pháp</button>
+                    <div class="settings-dropdown-divider teacher-only"></div>
+                    <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); exportGrammarJson()">📤 Xuất JSON ngữ pháp</button>
+                  </div>
+                </div>
+                <button id="btnAddGrammar" class="btn btn-primary btn-sm teacher-only">
                   + Thêm ngữ pháp
                 </button>
               </div>
@@ -411,12 +427,20 @@
                   Bài tập thực hành &amp; Review
                   <span class="section-count" id="countExerciseBadge">0 bài</span>
                 </h2>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="teacher-only">
-                  <button id="btnImportExerciseJson" class="btn btn-secondary btn-sm btn-json-action" type="button">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span>Nhập JSON bài tập</span>
-                  </button>
-                  <button id="btnAddExercise" class="btn btn-primary btn-sm" type="button">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <div class="settings-dropdown-wrap">
+                    <button type="button" class="btn btn-secondary btn-sm btn-json-action" onclick="toggleCardSettingsMenu('exerciseJsonMenu', event)" title="Xuất hoặc Nhập JSON bài tập">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                      <span>JSON</span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="settings-dropdown-menu" id="exerciseJsonMenu" style="min-width: 175px;">
+                      <button type="button" id="btnImportExerciseJson" class="settings-dropdown-item teacher-only" onclick="closeAllDropdownMenus()">📥 Nhập JSON bài tập</button>
+                      <div class="settings-dropdown-divider teacher-only"></div>
+                      <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); exportExerciseJson()">📤 Xuất JSON bài tập</button>
+                    </div>
+                  </div>
+                  <button id="btnAddExercise" class="btn btn-primary btn-sm teacher-only" type="button">
                     + Tạo bài tập
                   </button>
                 </div>
@@ -500,7 +524,7 @@
               </span>
               <span class="home-status-pill" id="homeCloudPill">
                 <span class="pill-dot"></span>
-                <span id="homeCloudPillText">Supabase Cloud sẵn sàng</span>
+                <span id="homeCloudPillText">Cloud Sync sẵn sàng</span>
               </span>
             </div>
           </section>
@@ -834,7 +858,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M12.923 23.633a1.453 1.453 0 0 1-2.484.773L.548 14.516a1.455 1.455 0 0 1 .949-2.516h8.77V1.819a1.453 1.453 0 0 1 2.484-.773l9.891 9.89a1.455 1.455 0 0 1-.949 2.516h-8.77v10.181z" fill="#3ECF8E"/>
           </svg>
-          Kết nối Supabase Cloud Database
+          Kết nối Cloud Sync Database
         </h3>
         <button class="modal-close" data-close-modal>&times;</button>
       </div>
@@ -1429,6 +1453,18 @@
         <strong>Sổ tay mini</strong>
         <span>Lưu từ mới khi học</span>
       </div>
+      <div class="settings-dropdown-wrap" style="margin-left: auto;">
+        <button type="button" class="mini-notebook-expand" onclick="toggleCardSettingsMenu('miniNotebookJsonMenu', event)" aria-label="Xuất / Nhập JSON sổ tay" title="Xuất / Nhập JSON sổ tay" style="width: auto; padding: 0 8px; font-size: 11px; font-weight: 700; gap: 3px; display: inline-flex; align-items: center;">
+          <span>JSON</span>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <div class="settings-dropdown-menu" id="miniNotebookJsonMenu" style="min-width: 165px;">
+          <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); document.getElementById('miniNotebookImportInput')?.click()">📥 Nhập JSON sổ tay</button>
+          <div class="settings-dropdown-divider"></div>
+          <button type="button" class="settings-dropdown-item" onclick="closeAllDropdownMenus(); exportMiniNotebookJson()">📤 Xuất JSON sổ tay</button>
+        </div>
+        <input type="file" id="miniNotebookImportInput" accept=".json" style="display: none;">
+      </div>
       <button type="button" class="mini-notebook-expand" onclick="toggleMiniNotebookSize()" aria-label="Phóng to sổ tay" title="Phóng to sổ tay">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
       </button>
@@ -1451,6 +1487,6 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
   </button>
 
-  <script src="/app.js?v=20261201_listening"></script>
+  <script src="/app.js?v=20261201_json_cloud"></script>
 </body>
 </html>
