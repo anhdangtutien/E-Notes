@@ -1613,13 +1613,34 @@ function closeAllDropdownMenus() {
 }
 window.closeAllDropdownMenus = closeAllDropdownMenus;
 
+function clampDropdownMenuToViewport(menuEl) {
+  if (!menuEl) return;
+  menuEl.style.left = '';
+  menuEl.style.right = '';
+  const rect = menuEl.getBoundingClientRect();
+  if (rect.left < 8) {
+    menuEl.style.right = 'auto';
+    menuEl.style.left = '0';
+    const rect2 = menuEl.getBoundingClientRect();
+    if (rect2.right > window.innerWidth - 8) {
+      menuEl.style.left = `${Math.max(-rect2.left + 8, window.innerWidth - rect2.right - 8)}px`;
+    }
+  } else if (rect.right > window.innerWidth - 8) {
+    menuEl.style.left = 'auto';
+    menuEl.style.right = '0';
+  }
+}
+
 function toggleCardSettingsMenu(menuId, ev) {
   if (ev) ev.stopPropagation();
   const target = document.getElementById(menuId);
   if (!target) return;
   const wasOpen = target.classList.contains('is-open');
   closeAllDropdownMenus();
-  if (!wasOpen) target.classList.add('is-open');
+  if (!wasOpen) {
+    target.classList.add('is-open');
+    clampDropdownMenuToViewport(target);
+  }
 }
 window.toggleCardSettingsMenu = toggleCardSettingsMenu;
 
@@ -1630,7 +1651,10 @@ btnSessionSettings?.addEventListener('click', (e) => {
   e.stopPropagation();
   const wasOpen = sessionSettingsMenu?.classList.contains('is-open');
   closeAllDropdownMenus();
-  if (!wasOpen) sessionSettingsMenu?.classList.add('is-open');
+  if (!wasOpen && sessionSettingsMenu) {
+    sessionSettingsMenu.classList.add('is-open');
+    clampDropdownMenuToViewport(sessionSettingsMenu);
+  }
 });
 sessionSettingsMenu?.addEventListener('click', () => {
   sessionSettingsMenu.classList.remove('is-open');
