@@ -5759,11 +5759,12 @@ function openQuestionBankRunner(sourceMode = questionBankConfig.sourceMode, limi
     }
   };
 
-  // Ensure sessionView + exercises tab are visible if opened from homepage/sidebar
+  // Ensure sessionView + exercise tab are visible even if opened from homepage or another tab
+  document.querySelector('.tab-btn[data-tab="exercise"]')?.click();
   if (el.emptyWelcomeView) el.emptyWelcomeView.style.display = 'none';
   if (el.searchView) el.searchView.style.display = 'none';
   if (el.sessionView) el.sessionView.style.display = 'block';
-  document.querySelector('.tab-btn[data-tab="exercises"]')?.click();
+  if (el.tabContentExercise) el.tabContentExercise.style.display = 'block';
   if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
   if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
 
