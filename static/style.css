@@ -3297,20 +3297,44 @@ body.role-teacher-only .principal-only {
   border-bottom: 1px solid var(--border-subtle, #e2e8f0);
 }
 
-.mini-notebook-header > div {
+.mini-notebook-header > div:first-child {
   flex: 1;
   min-width: 0;
 }
 
-.mini-notebook-header strong,
-.mini-notebook-header span {
+.mini-notebook-header > .settings-dropdown-wrap {
+  flex: 0 0 auto;
+}
+
+.mini-notebook-header > div:first-child strong,
+.mini-notebook-header > div:first-child span {
   display: block;
 }
 
-.mini-notebook-header span {
+.mini-notebook-header > div:first-child span {
   margin-top: 2px;
   color: var(--text-secondary, #64748b);
   font-size: 11px;
+}
+
+.mini-notebook-json-btn {
+  height: 30px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 7px;
+  background: var(--bg-subtle, #f8fafc);
+  color: var(--text-primary, #0f172a);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-notebook-json-btn:hover {
+  border-color: var(--accent-primary, #4f46e5);
 }
 
 .mini-notebook-close {

@@ -8196,7 +8196,7 @@ window.toggleMiniNotebook = toggleMiniNotebook;
 
 function toggleMiniNotebookSize() {
   const panel = document.getElementById('miniNotebookPanel');
-  const button = document.querySelector('.mini-notebook-expand');
+  const button = document.getElementById('miniNotebookExpandBtn') || document.querySelector('.mini-notebook-expand');
   if (!panel || !button) return;
   const expanded = panel.classList.toggle('is-expanded');
   button.innerHTML = expanded

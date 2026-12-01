@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/enotes-icon-192.png?v=20261129">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261129">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261129">
-  <link rel="stylesheet" href="/style.css?v=20261201_listening">
+  <link rel="stylesheet" href="/style.css?v=20261201_nb_json_fix">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -1457,8 +1457,8 @@
         <strong>Sổ tay mini</strong>
         <span>Lưu từ mới khi học</span>
       </div>
-      <div class="settings-dropdown-wrap" style="margin-left: auto;">
-        <button type="button" class="mini-notebook-expand" onclick="toggleCardSettingsMenu('miniNotebookJsonMenu', event)" aria-label="Xuất / Nhập JSON sổ tay" title="Xuất / Nhập JSON sổ tay" style="width: auto; padding: 0 8px; font-size: 11px; font-weight: 700; gap: 3px; display: inline-flex; align-items: center;">
+      <div class="settings-dropdown-wrap">
+        <button type="button" class="mini-notebook-json-btn" onclick="toggleCardSettingsMenu('miniNotebookJsonMenu', event)" aria-label="Xuất / Nhập JSON sổ tay" title="Xuất / Nhập JSON sổ tay">
           <span>JSON</span>
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
@@ -1469,7 +1469,7 @@
         </div>
         <input type="file" id="miniNotebookImportInput" accept=".json" style="display: none;">
       </div>
-      <button type="button" class="mini-notebook-expand" onclick="toggleMiniNotebookSize()" aria-label="Phóng to sổ tay" title="Phóng to sổ tay">
+      <button type="button" id="miniNotebookExpandBtn" class="mini-notebook-expand" onclick="toggleMiniNotebookSize()" aria-label="Phóng to sổ tay" title="Phóng to sổ tay">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
       </button>
       <button type="button" class="mini-notebook-close" onclick="toggleMiniNotebook(false)" aria-label="Đóng sổ tay">&times;</button>
@@ -1491,6 +1491,6 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
   </button>
 
-  <script src="/app.js?v=20261201_session_json"></script>
+  <script src="/app.js?v=20261201_nb_json_fix"></script>
 </body>
 </html>
