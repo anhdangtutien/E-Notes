@@ -7832,6 +7832,7 @@ function saveMiniNotebookWord() {
       status.textContent = 'Đã lưu vào sổ tay mini.';
     }
     renderMiniNotebookList();
+    if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (error) {
     console.error('Không thể lưu sổ tay mini:', error);
     if (status) {
@@ -7847,11 +7848,87 @@ function removeMiniNotebookWord(id) {
   try {
     localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(entries));
     renderMiniNotebookList();
+    if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (error) {
     console.error('Không thể cập nhật sổ tay mini:', error);
   }
 }
 window.removeMiniNotebookWord = removeMiniNotebookWord;
+
+async function pushPersonalStudyDataToSupabase() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !state.user || !state.user.email) return;
+  const email = state.user.email.trim().toLowerCase();
+  const notebook = getMiniNotebookEntries();
+  const hlPrefix = `enotes_highlights_${encodeURIComponent(email)}_s_`;
+  const allHighlights = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(hlPrefix)) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allHighlights[k] = parsed;
+        }
+      } catch (e) {}
+    }
+  }
+  try {
+    const { error } = await supabaseClient.from('users').upsert({
+      email,
+      id: state.user.sub || '',
+      name: state.user.name || email.split('@')[0],
+      avatar: state.user.picture || '',
+      friend_code: typeof getOrCreateFriendCode === 'function' ? getOrCreateFriendCode(state.user) : '',
+      mini_notebook: notebook,
+      highlights: allHighlights,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'email' });
+    if (error) console.warn('Push mini_notebook/highlights error:', error.message || error);
+  } catch (err) {
+    console.warn('Push mini_notebook/highlights error:', err);
+  }
+}
+
+async function pullPersonalStudyDataFromSupabase() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !state.user || !state.user.email) return;
+  const email = state.user.email.trim().toLowerCase();
+  try {
+    const { data, error } = await supabaseClient
+      .from('users')
+      .select('mini_notebook, highlights')
+      .eq('email', email)
+      .limit(1);
+    if (error || !data || !data[0]) return;
+    const row = data[0];
+
+    if (Array.isArray(row.mini_notebook)) {
+      const local = getMiniNotebookEntries();
+      const merged = new Map();
+      local.forEach(e => { if (e && e.id) merged.set(String(e.id), e); });
+      row.mini_notebook.forEach(e => { if (e && e.id) merged.set(String(e.id), e); });
+      const sorted = Array.from(merged.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(sorted));
+      renderMiniNotebookList();
+    }
+
+    if (row.highlights && typeof row.highlights === 'object') {
+      const hlPrefix = `enotes_highlights_${encodeURIComponent(email)}_s_`;
+      Object.entries(row.highlights).forEach(([k, v]) => {
+        if (k.startsWith(hlPrefix) && Array.isArray(v)) {
+          let existing = [];
+          try { existing = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { existing = []; }
+          const merged = new Map();
+          (Array.isArray(existing) ? existing : []).forEach(h => { if (h && h.id) merged.set(String(h.id), h); });
+          v.forEach(h => { if (h && h.id) merged.set(String(h.id), h); });
+          localStorage.setItem(k, JSON.stringify(Array.from(merged.values())));
+        }
+      });
+      applySavedHighlightsForSession();
+    }
+  } catch (err) {
+    console.warn('Pull mini_notebook/highlights error:', err);
+  }
+}
 
 // ---- Quick Translate Popover (Separated from Save Notebook) ----
 function positionFloatingBox(boxEl, bounds) {
@@ -7974,6 +8051,7 @@ function getSavedHighlights() {
 function saveHighlightsList(list) {
   try {
     localStorage.setItem(getHighlightsStorageKey(), JSON.stringify(list));
+    if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (e) {}
 }
 
