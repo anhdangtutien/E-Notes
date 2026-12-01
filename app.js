@@ -697,6 +697,7 @@ async function loadStats() {
       : 0;
     el.statMastered.textContent = `${pct}%`;
     if (typeof updateSmartReviewBadge === 'function') updateSmartReviewBadge();
+    if (typeof updateQuestionBankBadge === 'function') updateQuestionBankBadge();
   } catch (e) {
     console.error('Không thể tải thống kê', e);
   }
@@ -5483,6 +5484,7 @@ function closeExerciseRunner() {
   clearExerciseTimer();
   activeRunnerState = {
     exerciseId: null,
+    virtualExercise: null,
     answers: {},
     openChoiceNum: null,
     startedAt: null,
@@ -5493,8 +5495,230 @@ function closeExerciseRunner() {
   };
   if (el.exerciseRunnerView) el.exerciseRunnerView.style.display = 'none';
   if (el.exerciseListView) el.exerciseListView.style.display = 'block';
+  if (!state.currentSessionId && typeof showEmptyState === 'function') {
+    showEmptyState();
+  }
 }
 window.closeExerciseRunner = closeExerciseRunner;
+
+let questionBankConfig = { sourceMode: 'all', limit: 20 };
+
+function extractPassageSentenceForBlank(passage, qNum) {
+  const token = `[${qNum}]`;
+  const text = String(passage || '').replace(/\s+/g, ' ').trim();
+  if (!text) return `Chọn đáp án đúng cho chỗ trống (${qNum})`;
+  const idx = text.indexOf(token);
+  if (idx === -1) return `Chọn đáp án đúng cho chỗ trống (${qNum})`;
+
+  // Find surrounding sentence boundaries
+  let start = 0;
+  for (let i = idx - 1; i >= 0; i--) {
+    if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
+      start = i + 1;
+      break;
+    }
+  }
+  let end = text.length;
+  for (let i = idx + token.length; i < text.length; i++) {
+    if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
+      end = i + 1;
+      break;
+    }
+  }
+  let snippet = text.slice(start, end).trim();
+  if (snippet.length > 220) {
+    const s = Math.max(0, idx - 90);
+    const e = Math.min(text.length, idx + token.length + 90);
+    snippet = (s > 0 ? '...' : '') + text.slice(s, e).trim() + (e < text.length ? '...' : '');
+  }
+  return snippet.split(token).join('______');
+}
+
+function buildQuestionBankData() {
+  const allSessions = localDb.get('sessions') || [];
+  const scopedSessions = state.currentClassId
+    ? allSessions.filter(s => String(s.class_id) === String(state.currentClassId))
+    : allSessions;
+  const sessionMap = new Map(scopedSessions.map(s => [String(s.id), s.title || s.date || 'Buổi học']));
+
+  // 1. Aggregate questions from exercises in scoped sessions
+  const allExercises = localDb.get('exercises') || [];
+  const exerciseQuestions = [];
+
+  allExercises.forEach(ex => {
+    if (!sessionMap.has(String(ex.session_id))) return;
+    const sessionTitle = sessionMap.get(String(ex.session_id));
+    const qs = Array.isArray(ex.questions) ? ex.questions : [];
+    const wordBank = Array.isArray(ex.word_bank) ? ex.word_bank : [];
+
+    qs.forEach((q, idx) => {
+      if (!q || !String(q.answer || '').trim()) return;
+      const qNum = q.num || (idx + 1);
+      let prompt = String(q.prompt || '').trim();
+      if (!prompt && ex.passage) {
+        prompt = extractPassageSentenceForBlank(ex.passage, qNum);
+      }
+      if (!prompt) prompt = `Câu hỏi từ "${ex.title || 'Bài tập'}"`;
+
+      let kind = 'fill_blank';
+      let options = [];
+
+      if (Array.isArray(q.options) && q.options.length >= 2) {
+        kind = 'mcq';
+        options = [...q.options];
+      } else if (ex.type === 'word_bank' && wordBank.length >= 2) {
+        kind = 'mcq';
+        const distractors = shuffleArrayCopy(
+          wordBank.filter(w => normalizeAnswerText(w) !== normalizeAnswerText(q.answer))
+        ).slice(0, 3);
+        options = shuffleArrayCopy([q.answer, ...distractors]);
+      }
+
+      exerciseQuestions.push({
+        kind,
+        prompt,
+        options,
+        answer: q.answer,
+        explanation: q.explanation || '',
+        sourceType: 'exercise',
+        sourceLabel: `${ex.title || 'Bài tập'} (${sessionTitle})`
+      });
+    });
+  });
+
+  // 2. Aggregate vocabularies from scoped sessions into quiz questions
+  const allVocabs = localDb.get('vocabularies') || [];
+  const seenWords = new Set();
+  const scopedVocabs = [];
+  allVocabs.forEach(v => {
+    if (!sessionMap.has(String(v.session_id))) return;
+    const word = String(v.word || '').trim();
+    const meaning = String(v.meaning || '').trim();
+    if (!word || !meaning) return;
+    const key = word.toLowerCase();
+    if (seenWords.has(key)) return;
+    seenWords.add(key);
+    scopedVocabs.push({ ...v, word, meaning, sessionTitle: sessionMap.get(String(v.session_id)) });
+  });
+
+  const vocabQuestions = scopedVocabs.map((v, idx) => {
+    const askMeaning = idx % 2 === 0;
+    const otherVocabs = scopedVocabs.filter(o => o.word.toLowerCase() !== v.word.toLowerCase());
+    let prompt = '';
+    let answer = '';
+    let distractors = [];
+
+    if (askMeaning) {
+      prompt = `Nghĩa của từ "${v.word}"${v.ipa ? ` (${v.ipa})` : ''} là gì?`;
+      answer = v.meaning;
+      const pool = Array.from(new Set(otherVocabs.map(o => o.meaning).filter(m => normalizeAnswerText(m) !== normalizeAnswerText(answer))));
+      distractors = shuffleArrayCopy(pool).slice(0, 3);
+    } else {
+      prompt = `Từ tiếng Anh nào có nghĩa là "${v.meaning}"?`;
+      answer = v.word;
+      const pool = Array.from(new Set(otherVocabs.map(o => o.word).filter(w => normalizeAnswerText(w) !== normalizeAnswerText(answer))));
+      distractors = shuffleArrayCopy(pool).slice(0, 3);
+    }
+
+    const kind = distractors.length >= 1 ? 'mcq' : 'fill_blank';
+    const options = kind === 'mcq' ? shuffleArrayCopy([answer, ...distractors]) : [];
+    const explParts = [];
+    if (v.example_en) explParts.push(`Ví dụ: "${v.example_en}"`);
+    if (Array.isArray(v.word_forms) && v.word_forms.length > 0) {
+      explParts.push(`Word forms: ${v.word_forms.map(f => `${f.pos}: ${f.word}`).join(' · ')}`);
+    }
+
+    return {
+      kind,
+      prompt,
+      options,
+      answer,
+      explanation: explParts.join(' | '),
+      sourceType: 'vocab',
+      sourceLabel: `Từ vựng (${v.sessionTitle})`
+    };
+  });
+
+  return {
+    exerciseQuestions,
+    vocabQuestions,
+    allQuestions: [...exerciseQuestions, ...vocabQuestions]
+  };
+}
+
+function updateQuestionBankBadge() {
+  const badge = document.getElementById('questionBankCount');
+  if (!badge) return;
+  const bank = buildQuestionBankData();
+  badge.textContent = bank.allQuestions.length;
+}
+
+function findExerciseById(exId) {
+  if (String(exId) === '__question_bank__' && activeRunnerState.virtualExercise) {
+    return activeRunnerState.virtualExercise;
+  }
+  const all = localDb.get('exercises') || [];
+  return all.find(e => String(e.id) === String(exId));
+}
+
+function openQuestionBankRunner(sourceMode = questionBankConfig.sourceMode, limit = questionBankConfig.limit) {
+  const bank = buildQuestionBankData();
+  const mode = ['all', 'exercise', 'vocab'].includes(sourceMode) ? sourceMode : 'all';
+  const numLimit = Number.isFinite(Number(limit)) ? Number(limit) : 20;
+  questionBankConfig = { sourceMode: mode, limit: numLimit };
+
+  let pool = bank.allQuestions;
+  if (mode === 'exercise') pool = bank.exerciseQuestions;
+  else if (mode === 'vocab') pool = bank.vocabQuestions;
+
+  if (pool.length === 0) {
+    alert('Chưa có câu hỏi hoặc từ vựng nào trong các buổi học của lớp hiện tại để tạo ngân hàng đề.');
+    return;
+  }
+
+  const shuffled = shuffleArrayCopy(pool);
+  const picked = (numLimit > 0 ? shuffled.slice(0, numLimit) : shuffled).map((q, idx) => ({
+    ...q,
+    num: idx + 1
+  }));
+
+  const modeTitleMap = {
+    all: 'Tất cả (Bài tập + Từ vựng)',
+    exercise: 'Chỉ câu hỏi Bài tập',
+    vocab: 'Chỉ câu hỏi Từ vựng'
+  };
+
+  const virtualEx = {
+    id: '__question_bank__',
+    session_id: state.currentSessionId || null,
+    title: 'Ngân hàng câu hỏi & từ vựng tổng hợp',
+    description: `Nguồn: ${modeTitleMap[mode]} · Hiển thị ${picked.length}/${pool.length} câu ngẫu nhiên từ các buổi học.`,
+    type: 'mixed_bank',
+    scoring_mode: 'highest',
+    time_limit_minutes: 0,
+    shuffle_questions: false,
+    questions: picked,
+    bankMeta: {
+      totalAll: bank.allQuestions.length,
+      exerciseCount: bank.exerciseQuestions.length,
+      vocabCount: bank.vocabQuestions.length,
+      poolCount: pool.length,
+      sourceMode: mode,
+      limit: numLimit
+    }
+  };
+
+  // Ensure sessionView + exercises tab are visible if opened from homepage/sidebar
+  if (el.emptyWelcomeView) el.emptyWelcomeView.style.display = 'none';
+  if (el.searchView) el.searchView.style.display = 'none';
+  if (el.sessionView) el.sessionView.style.display = 'block';
+  document.querySelector('.tab-btn[data-tab="exercises"]')?.click();
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
+
+  openExerciseRunner('__question_bank__', null, virtualEx);
+}
+window.openQuestionBankRunner = openQuestionBankRunner;
 
 function renderExerciseList() {
   if (!state.currentSessionId) return;
@@ -5504,16 +5728,45 @@ function renderExerciseList() {
   if (!el.exerciseList) return;
 
   el.exerciseList.innerHTML = '';
-  if (exercises.length === 0) {
-    el.exerciseList.innerHTML = `
-      <div class="empty-state" style="padding: 32px 0;">
-        <p>Chưa có bài tập nào trong buổi học này.</p>
-        <div class="teacher-only" style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
-          <button class="btn btn-secondary btn-sm" onclick="openImportExerciseJsonModal()">📥 Nhập JSON bài tập</button>
-          <button class="btn btn-primary btn-sm" onclick="openExerciseModal()">+ Tạo bài tập đầu tiên</button>
+
+  // Auto-aggregated Question Bank + Vocab Bank Card
+  const bank = buildQuestionBankData();
+  if (bank.allQuestions.length > 0) {
+    const bankCard = document.createElement('div');
+    bankCard.className = 'exercise-card ex-bank-card';
+    bankCard.innerHTML = `
+      <div class="ex-card-header">
+        <div style="flex: 1; min-width: 220px;">
+          <h3 class="ex-card-title">🏛️ Ngân hàng câu hỏi &amp; từ vựng tổng hợp</h3>
+          <p class="ex-card-desc">Tự động tổng hợp ngẫu nhiên từ toàn bộ bài tập và từ vựng đã thêm trong các buổi học của lớp.</p>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openQuestionBankRunner()">
+            ▶ Luyện Ngân hàng đề
+          </button>
         </div>
       </div>
+      <div class="ex-badges-row">
+        <span class="ex-type-badge">Tổng ${bank.allQuestions.length} câu</span>
+        <span class="ex-type-badge" style="background: #eef2ff; color: #3730a3;">📝 ${bank.exerciseQuestions.length} câu bài tập</span>
+        <span class="ex-type-badge" style="background: #ecfdf5; color: #065f46;">📖 ${bank.vocabQuestions.length} câu từ vựng</span>
+      </div>
     `;
+    el.exerciseList.appendChild(bankCard);
+  }
+
+  if (exercises.length === 0) {
+    const emptyDiv = document.createElement('div');
+    emptyDiv.className = 'empty-state';
+    emptyDiv.style.padding = '28px 0';
+    emptyDiv.innerHTML = `
+      <p>Chưa có bài tập riêng trong buổi học này.</p>
+      <div class="teacher-only" style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
+        <button class="btn btn-secondary btn-sm" onclick="openImportExerciseJsonModal()">📥 Nhập JSON bài tập</button>
+        <button class="btn btn-primary btn-sm" onclick="openExerciseModal()">+ Tạo bài tập đầu tiên</button>
+      </div>
+    `;
+    el.exerciseList.appendChild(emptyDiv);
     return;
   }
 
@@ -5569,7 +5822,7 @@ function getExerciseDraftKey(exId) {
 }
 
 function saveExerciseDraft(exId, answers) {
-  if (!exId) return;
+  if (!exId || String(exId) === '__question_bank__') return;
   try {
     const clean = {};
     let count = 0;
@@ -5589,7 +5842,7 @@ function saveExerciseDraft(exId, answers) {
 }
 
 function loadExerciseDraft(exId) {
-  if (!exId) return null;
+  if (!exId || String(exId) === '__question_bank__') return null;
   try {
     const raw = localStorage.getItem(getExerciseDraftKey(exId));
     if (!raw) return null;
@@ -5612,20 +5865,18 @@ function discardCurrentExerciseDraft(exId) {
   clearExerciseDraft(exId);
   activeRunnerState.answers = {};
   activeRunnerState.restoredFromDraft = false;
-  const all = localDb.get('exercises') || [];
-  const ex = all.find(e => String(e.id) === String(exId));
+  const ex = findExerciseById(exId);
   if (ex) renderExerciseRunnerView(ex);
 }
 window.discardCurrentExerciseDraft = discardCurrentExerciseDraft;
 
-function openExerciseRunner(exId, reviewAttemptId = null) {
+function openExerciseRunner(exId, reviewAttemptId = null, virtualExObj = null) {
   clearExerciseTimer();
-  const all = localDb.get('exercises') || [];
-  const ex = all.find(e => String(e.id) === String(exId));
+  const ex = virtualExObj || findExerciseById(exId);
   if (!ex || !el.exerciseRunnerView) return;
 
   const isTeacher = canManageActiveClass() && !state.previewAsStudent;
-  const attempts = getExerciseAttempts(ex.id);
+  const attempts = virtualExObj ? [] : getExerciseAttempts(ex.id);
   const reviewAttempt = (reviewAttemptId && isTeacher)
     ? attempts.find(a => String(a.id) === String(reviewAttemptId))
     : null;
@@ -5650,10 +5901,11 @@ function openExerciseRunner(exId, reviewAttemptId = null) {
     ? Number(ex.time_limit_minutes) * 60
     : 0;
 
-  const savedDraft = !reviewAttempt ? loadExerciseDraft(ex.id) : null;
+  const savedDraft = (!reviewAttempt && !virtualExObj) ? loadExerciseDraft(ex.id) : null;
 
   activeRunnerState = {
     exerciseId: ex.id,
+    virtualExercise: virtualExObj || null,
     answers: reviewAttempt
       ? { ...(reviewAttempt.answers || {}) }
       : (savedDraft ? { ...savedDraft.answers } : {}),
@@ -5695,8 +5947,7 @@ function selectRunnerAnswer(qNum, value) {
   activeRunnerState.answers[String(qNum)] = value;
   activeRunnerState.openChoiceNum = null;
   saveExerciseDraft(activeRunnerState.exerciseId, activeRunnerState.answers);
-  const all = localDb.get('exercises') || [];
-  const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
+  const ex = findExerciseById(activeRunnerState.exerciseId);
   if (ex) renderExerciseRunnerView(ex);
 }
 window.selectRunnerAnswer = selectRunnerAnswer;
@@ -5704,8 +5955,7 @@ window.selectRunnerAnswer = selectRunnerAnswer;
 function toggleRunnerChoice(qNum) {
   if (activeRunnerState.reviewAttempt) return;
   activeRunnerState.openChoiceNum = activeRunnerState.openChoiceNum === qNum ? null : qNum;
-  const all = localDb.get('exercises') || [];
-  const ex = all.find(e => String(e.id) === String(activeRunnerState.exerciseId));
+  const ex = findExerciseById(activeRunnerState.exerciseId);
   if (ex) renderExerciseRunnerView(ex);
 }
 window.toggleRunnerChoice = toggleRunnerChoice;
@@ -5885,11 +6135,95 @@ function renderExerciseRunnerView(ex) {
       `;
     }).join('');
   }
-  // 4. STANDARD MCQ
+  // 4. MIXED QUESTION + VOCABULARY BANK
+  else if (ex.type === 'mixed_bank') {
+    const meta = ex.bankMeta || {};
+    const srcMode = meta.sourceMode || questionBankConfig.sourceMode || 'all';
+    const lim = meta.limit !== undefined ? meta.limit : questionBankConfig.limit;
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    bodyHtml += `
+      <div class="ex-bank-filter-bar">
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Nguồn:</span>
+          <button type="button" class="btn btn-sm ${srcMode === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="openQuestionBankRunner('all', ${lim})">Tất cả (${meta.totalAll || questions.length})</button>
+          <button type="button" class="btn btn-sm ${srcMode === 'exercise' ? 'btn-primary' : 'btn-secondary'}" onclick="openQuestionBankRunner('exercise', ${lim})">Bài tập (${meta.exerciseCount || 0})</button>
+          <button type="button" class="btn btn-sm ${srcMode === 'vocab' ? 'btn-primary' : 'btn-secondary'}" onclick="openQuestionBankRunner('vocab', ${lim})">Từ vựng (${meta.vocabCount || 0})</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Số câu:</span>
+          ${[10, 20, 30, 0].map(n => `
+            <button type="button" class="btn btn-sm ${lim === n ? 'btn-primary' : 'btn-secondary'}" onclick="openQuestionBankRunner('${srcMode}', ${n})">${n === 0 ? 'Tất cả' : n}</button>
+          `).join('')}
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openQuestionBankRunner('${srcMode}', ${lim})" title="Trộn ngẫu nhiên bộ câu hỏi mới">🎲 Trộn lại</button>
+        </div>
+      </div>
+    `;
+
+    bodyHtml += questions.map((q, idx) => {
+      const qNum = q.num || (idx + 1);
+      const userAns = activeRunnerState.answers[String(qNum)] || '';
+      const ok = isReview ? isAnswerCorrect(userAns, q.answer) : false;
+      const cardCls = isReview ? (ok ? 'ex-q-card is-correct' : 'ex-q-card is-wrong') : 'ex-q-card';
+      const sourceTagHtml = q.sourceLabel ? `<span class="ex-bank-source-tag">${escapeHtml(q.sourceLabel)}</span>` : '';
+
+      if (q.kind === 'mcq' && Array.isArray(q.options) && q.options.length >= 2) {
+        return `
+          <div class="${cardCls}">
+            <div class="ex-q-prompt" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+              <span><strong>Câu ${qNum}:</strong> ${escapeHtml(q.prompt || '')}</span>
+              ${sourceTagHtml}
+            </div>
+            <div class="ex-mcq-options">
+              ${q.options.map((opt, oIdx) => {
+                let oCls = 'ex-mcq-opt';
+                const isSel = normalizeAnswerText(userAns) === normalizeAnswerText(opt);
+                if (isReview) {
+                  if (isAnswerCorrect(opt, q.answer)) oCls += ' is-correct';
+                  else if (isSel) oCls += ' is-wrong';
+                } else if (isSel) {
+                  oCls += ' selected';
+                }
+                return `
+                  <button type="button" class="${oCls}" onclick="selectRunnerAnswer(${qNum}, '${escapeJsString(opt)}')">
+                    <strong style="color: inherit;">${letters[oIdx] || (oIdx + 1)}.</strong>
+                    <span>${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${isReview ? `
+              <div class="ex-q-feedback">
+                ${ok ? '<strong style="color:#15803d;">✓ Chính xác!</strong>' : `<strong style="color:#b91c1c;">✕ Sai.</strong> Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+                ${q.explanation ? `<br>💡 ${escapeHtml(q.explanation)}` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="${cardCls}">
+          <div class="ex-q-prompt" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+            <span><strong>Câu ${qNum}:</strong> ${escapeHtml(q.prompt || '')}</span>
+            ${sourceTagHtml}
+          </div>
+          <input type="text" class="form-input" placeholder="Nhập câu trả lời của bạn..." value="${escapeHtml(userAns)}" ${isReview ? 'disabled' : ''} oninput="updateRunnerTextAnswer(${qNum}, this.value)">
+          ${isReview ? `
+            <div class="ex-q-feedback">
+              ${ok ? '<strong style="color:#15803d;">✓ Chính xác!</strong>' : `<strong style="color:#b91c1c;">✕ Chưa đúng.</strong> Đáp án đúng: <strong style="color:#15803d;">${escapeHtml(q.answer)}</strong>`}
+              ${q.explanation ? `<br>💡 ${escapeHtml(q.explanation)}` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  // 5. STANDARD MCQ
   else if (ex.type === 'mcq') {
     bodyHtml += renderMcqQuestionsHtml(questions, isReview);
   }
-  // 5. FILL IN THE BLANK / SHORT ANSWER
+  // 6. FILL IN THE BLANK / SHORT ANSWER
   else {
     bodyHtml += questions.map((q, idx) => {
       const qNum = q.num || (idx + 1);
@@ -5911,8 +6245,11 @@ function renderExerciseRunnerView(ex) {
     }).join('');
   }
 
+  const isQuestionBank = String(ex.id) === '__question_bank__';
+  const safeExIdJs = escapeJsString(String(ex.id));
+
   // Attempt History Table: ONLY teachers / principals can see the attempt history table! Students must NOT see attempt history.
-  const isTeacherOrManager = canManageActiveClass() && !state.previewAsStudent;
+  const isTeacherOrManager = !isQuestionBank && canManageActiveClass() && !state.previewAsStudent;
   let historyHtml = '';
   if (isTeacherOrManager) {
     const allAttempts = getExerciseAttempts(ex.id);
@@ -5966,7 +6303,7 @@ function renderExerciseRunnerView(ex) {
                     <td>${formatDateTimeVi(a.submitted_at)}</td>
                     <td>${formatDurationVi(a.duration_seconds)}</td>
                     <td style="text-align: right;">
-                      <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 28px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;" onclick="openExerciseRunner(${ex.id}, '${escapeJsString(a.id)}')">
+                      <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 28px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;" onclick="openExerciseRunner('${safeExIdJs}', '${escapeJsString(a.id)}')">
                         <span>👁</span><span>Xem đáp án</span>
                       </button>
                     </td>
@@ -5981,14 +6318,14 @@ function renderExerciseRunnerView(ex) {
   }
 
   const answeredCount = Object.values(activeRunnerState.answers || {}).filter(v => String(v || '').trim() !== '').length;
-  const draftBannerHtml = (!isReview && (activeRunnerState.restoredFromDraft || answeredCount > 0))
+  const draftBannerHtml = (!isReview && !isQuestionBank && (activeRunnerState.restoredFromDraft || answeredCount > 0))
     ? `
       <div class="ex-draft-banner">
         <span class="ex-draft-banner-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
           <span>${activeRunnerState.restoredFromDraft ? 'Đã khôi phục bài làm dở tự động' : 'Đã tự động lưu nháp'} (<strong id="exDraftCountText">${answeredCount}</strong>/${questions.length} câu)</span>
         </span>
-        <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11.5px;" onclick="discardCurrentExerciseDraft(${ex.id})">Xóa nháp</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11.5px;" onclick="discardCurrentExerciseDraft('${safeExIdJs}')">Xóa nháp</button>
       </div>
     `
     : '';
@@ -6003,26 +6340,32 @@ function renderExerciseRunnerView(ex) {
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         ${timerHtml}
         ${ex.shuffle_questions ? '<span class="ex-type-badge">🔀 Đã xáo trộn</span>' : ''}
-        <span class="ex-mode-badge">${modeLabel}</span>
+        <span class="ex-mode-badge">${isQuestionBank ? '🏛️ Ngân hàng đề' : modeLabel}</span>
       </div>
     </div>
 
     ${draftBannerHtml}
     ${resultBannerHtml}
-    ${grammarHintHtml}
+    ${isQuestionBank ? '' : grammarHintHtml}
     ${bodyHtml}
 
     ${!isReview ? `
       <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="submitExerciseAttempt(${ex.id})">
+        <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="submitExerciseAttempt('${safeExIdJs}')">
           ✓ Nộp bài &amp; Xem đáp án
         </button>
       </div>
     ` : `
       <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-secondary" style="height: 40px; padding: 0 18px; font-size: 13.5px;" onclick="openExerciseRunner(${ex.id})">
-          Làm lại bài này
-        </button>
+        ${isQuestionBank ? `
+          <button type="button" class="btn btn-secondary" style="height: 40px; padding: 0 18px; font-size: 13.5px;" onclick="openQuestionBankRunner()">
+            🎲 Làm lượt mới
+          </button>
+        ` : `
+          <button type="button" class="btn btn-secondary" style="height: 40px; padding: 0 18px; font-size: 13.5px;" onclick="openExerciseRunner('${safeExIdJs}')">
+            Làm lại bài này
+          </button>
+        `}
         <button type="button" class="btn btn-primary" style="height: 40px; padding: 0 24px; font-size: 14px;" onclick="closeExerciseRunner()">
           ✓ Đã xem xong · Quay về danh sách bài tập
         </button>
@@ -6158,11 +6501,13 @@ function renderMcqQuestionsHtml(questions, isReview) {
 
 async function submitExerciseAttempt(exId) {
   clearExerciseTimer();
-  const all = localDb.get('exercises') || [];
-  const ex = all.find(e => String(e.id) === String(exId));
+  const ex = findExerciseById(exId);
   if (!ex) return;
 
-  const questions = Array.isArray(ex.questions) ? ex.questions : [];
+  const isQuestionBank = String(ex.id) === '__question_bank__';
+  const questions = (Array.isArray(activeRunnerState.shuffledQuestions) && activeRunnerState.shuffledQuestions.length > 0)
+    ? activeRunnerState.shuffledQuestions
+    : (Array.isArray(ex.questions) ? ex.questions : []);
   if (questions.length === 0) return;
 
   let score = 0;
@@ -6182,43 +6527,63 @@ async function submitExerciseAttempt(exId) {
   const myName = state.user ? state.user.name : 'Học viên';
   const myAvatar = state.user ? (state.user.picture || '') : '';
 
-  const allAttempts = localDb.get('exercise_attempts') || [];
-  clearExerciseDraft(ex.id);
   if (typeof recordStudyActivity === 'function') recordStudyActivity();
-  const prevCount = allAttempts.filter(
-    a => String(a.exercise_id) === String(ex.id) && (a.user_email || '').toLowerCase() === myEmail.toLowerCase()
-  ).length;
 
-  const attempt = {
-    id: `att_${ex.id}_${Date.now()}`,
-    exercise_id: ex.id,
-    session_id: ex.session_id,
-    user_email: myEmail,
-    user_name: myName,
-    user_avatar: myAvatar,
-    score,
-    total,
-    percentage,
-    attempt_number: prevCount + 1,
-    duration_seconds: durationSeconds,
-    answers: { ...activeRunnerState.answers },
-    submitted_at: new Date().toISOString()
-  };
+  let attempt;
+  if (isQuestionBank) {
+    attempt = {
+      id: `att_qbank_${Date.now()}`,
+      exercise_id: ex.id,
+      session_id: ex.session_id,
+      user_email: myEmail,
+      user_name: myName,
+      user_avatar: myAvatar,
+      score,
+      total,
+      percentage,
+      attempt_number: 1,
+      duration_seconds: durationSeconds,
+      answers: { ...activeRunnerState.answers },
+      submitted_at: new Date().toISOString()
+    };
+  } else {
+    const allAttempts = localDb.get('exercise_attempts') || [];
+    clearExerciseDraft(ex.id);
+    const prevCount = allAttempts.filter(
+      a => String(a.exercise_id) === String(ex.id) && (a.user_email || '').toLowerCase() === myEmail.toLowerCase()
+    ).length;
 
-  allAttempts.unshift(attempt);
-  localDb.set('exercise_attempts', allAttempts);
+    attempt = {
+      id: `att_${ex.id}_${Date.now()}`,
+      exercise_id: ex.id,
+      session_id: ex.session_id,
+      user_email: myEmail,
+      user_name: myName,
+      user_avatar: myAvatar,
+      score,
+      total,
+      percentage,
+      attempt_number: prevCount + 1,
+      duration_seconds: durationSeconds,
+      answers: { ...activeRunnerState.answers },
+      submitted_at: new Date().toISOString()
+    };
 
-  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-    try {
-      await supabaseClient.from('exercise_attempts').insert(attempt);
-    } catch (err) {
-      console.warn('Lỗi lưu lịch sử bài làm lên Supabase:', err);
+    allAttempts.unshift(attempt);
+    localDb.set('exercise_attempts', allAttempts);
+
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      try {
+        await supabaseClient.from('exercise_attempts').insert(attempt);
+      } catch (err) {
+        console.warn('Lỗi lưu lịch sử bài làm lên Supabase:', err);
+      }
     }
   }
 
   activeRunnerState.reviewAttempt = attempt;
   renderExerciseRunnerView(ex);
-  renderExerciseList();
+  if (!isQuestionBank) renderExerciseList();
   el.exerciseRunnerView?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 window.submitExerciseAttempt = submitExerciseAttempt;
@@ -6625,13 +6990,14 @@ function exitSmartReview() {
 
 document.getElementById('btnSmartReview')?.addEventListener('click', startSmartReview);
 document.getElementById('btnExitSmartReview')?.addEventListener('click', exitSmartReview);
+document.getElementById('btnQuestionBank')?.addEventListener('click', () => openQuestionBankRunner());
 
 function switchPracticeMode(mode) {
   studioState.mode = mode;
   document.querySelectorAll('#practiceModePills .pm-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.pm === mode);
   });
-  if (el.flashcardWrapper) el.flashcardWrapper.style.display = mode === 'flashcard' ? 'block' : 'none';
+  if (el.flashcardWrapper) el.flashcardWrapper.style.display = mode === 'flashcard' ? 'flex' : 'none';
   const dWrap = document.getElementById('dictationWrapper');
   const sWrap = document.getElementById('speakingWrapper');
   if (dWrap) dWrap.style.display = mode === 'dictation' ? 'block' : 'none';
