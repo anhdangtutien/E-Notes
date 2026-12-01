@@ -3690,6 +3690,10 @@ mark.enotes-user-highlight:hover {
   gap: 8px;
 }
 
+.ex-mcq-options.is-stacked {
+  grid-template-columns: 1fr;
+}
+
 .ex-mcq-opt {
   display: flex;
   align-items: center;

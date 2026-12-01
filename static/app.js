@@ -6249,13 +6249,14 @@ function renderExerciseRunnerView(ex) {
       const sourceTagHtml = q.sourceLabel ? `<span class="ex-bank-source-tag">${escapeHtml(q.sourceLabel)}</span>` : '';
 
       if (q.kind === 'mcq' && Array.isArray(q.options) && q.options.length >= 2) {
+        const stackedCls = shouldStackMcqOptions(q.options) ? ' is-stacked' : '';
         return `
           <div class="${cardCls}">
             <div class="ex-q-prompt" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
               <span><strong>Câu ${qNum}:</strong> ${escapeHtml(q.prompt || '')}</span>
               ${sourceTagHtml}
             </div>
-            <div class="ex-mcq-options">
+            <div class="ex-mcq-options${stackedCls}">
               ${q.options.map((opt, oIdx) => {
                 let oCls = 'ex-mcq-opt';
                 const isSel = normalizeAnswerText(userAns) === normalizeAnswerText(opt);
@@ -6542,6 +6543,11 @@ function renderExerciseGrammarHint(ex) {
   return `<aside class="ex-grammar-hint"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 5px;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Gợi ý ngữ pháp</strong><ul>${hints.map(hint => `<li>${escapeHtml(hint)}</li>`).join('')}</ul></aside>`;
 }
 
+function shouldStackMcqOptions(opts) {
+  if (!Array.isArray(opts) || opts.length === 0) return false;
+  return opts.some(o => String(o || '').trim().length > 26);
+}
+
 function renderMcqQuestionsHtml(questions, isReview) {
   const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
   return questions.map((q, idx) => {
@@ -6550,11 +6556,12 @@ function renderMcqQuestionsHtml(questions, isReview) {
     const opts = Array.isArray(q.options) ? q.options : [];
     const ok = isReview ? isAnswerCorrect(userAns, q.answer) : false;
     const cardCls = isReview ? (ok ? 'ex-q-card is-correct' : 'ex-q-card is-wrong') : 'ex-q-card';
+    const stackedCls = shouldStackMcqOptions(opts) ? ' is-stacked' : '';
 
     return `
       <div class="${cardCls}">
         <div class="ex-q-prompt"><strong>Câu ${qNum}:</strong> ${escapeHtml(q.prompt || `Chọn đáp án đúng cho chỗ trống (${qNum})`)}</div>
-        <div class="ex-mcq-options">
+        <div class="ex-mcq-options${stackedCls}">
           ${opts.map((opt, oIdx) => {
             let oCls = 'ex-mcq-opt';
             const isSel = normalizeAnswerText(userAns) === normalizeAnswerText(opt);
