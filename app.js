@@ -4056,6 +4056,9 @@ async function initSupabase() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'exercises' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_attempts' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, () => pullFriendRequestsFromSupabase())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+          if (typeof pullPersonalStudyDataFromSupabase === 'function') pullPersonalStudyDataFromSupabase();
+        })
         .subscribe();
     } catch (subErr) {
       console.warn('Realtime subscription not active:', subErr);
@@ -6813,20 +6816,45 @@ async function saveExerciseFromModal() {
   renderExerciseList();
 }
 
-async function deleteExercise(exId) {
+function extractListeningStoragePath(mediaUrl) {
+  const marker = '/storage/v1/object/public/listening-media/';
+  const str = String(mediaUrl || '');
+  const idx = str.indexOf(marker);
+  if (idx === -1) return null;
+  return decodeURIComponent(str.slice(idx + marker.length).split('?')[0]);
+}
+
+function deleteExercise(exId) {
   if (!canManageActiveClass()) return;
-  if (!confirm('Bạn có chắc muốn xóa bài tập này cùng toàn bộ lịch sử làm bài?')) return;
-  localDb.set('exercises', (localDb.get('exercises') || []).filter(e => String(e.id) !== String(exId)));
-  localDb.set('exercise_attempts', (localDb.get('exercise_attempts') || []).filter(a => String(a.exercise_id) !== String(exId)));
-  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-    try {
-      await supabaseClient.from('exercises').delete().eq('id', exId);
-    } catch (err) {
-      console.warn('Lỗi xóa bài tập trên Supabase:', err);
+  const target = (localDb.get('exercises') || []).find(e => String(e.id) === String(exId));
+  const titleLabel = target && target.title ? `"${target.title}"` : 'bài tập này';
+
+  showDangerConfirmModal({
+    title: 'Xóa bài tập',
+    message: `Bạn có chắc muốn xóa ${titleLabel} cùng toàn bộ lịch sử làm bài? Hành động này không thể hoàn tác.`,
+    confirmLabel: '🗑️ Xóa bài tập',
+    onConfirm: async () => {
+      localDb.set('exercises', (localDb.get('exercises') || []).filter(e => String(e.id) !== String(exId)));
+      localDb.set('exercise_attempts', (localDb.get('exercise_attempts') || []).filter(a => String(a.exercise_id) !== String(exId)));
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        try {
+          await supabaseClient.from('exercises').delete().eq('id', exId);
+        } catch (err) {
+          console.warn('Lỗi xóa bài tập trên Supabase:', err);
+        }
+        const storagePath = target && target.media_url ? extractListeningStoragePath(target.media_url) : null;
+        if (storagePath) {
+          try {
+            await supabaseClient.storage.from('listening-media').remove([storagePath]);
+          } catch (stErr) {
+            console.warn('Lỗi xóa file nghe trên Storage:', stErr);
+          }
+        }
+      }
+      closeExerciseRunner();
+      renderExerciseList();
     }
-  }
-  closeExerciseRunner();
-  renderExerciseList();
+  });
 }
 window.deleteExercise = deleteExercise;
 
@@ -8086,6 +8114,7 @@ function importMiniNotebookJsonFile(file) {
       });
       localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(existing));
       renderMiniNotebookList();
+      if (typeof markPersonalStudyDirty === 'function') markPersonalStudyDirty();
       if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
       const status = document.getElementById('miniNotebookStatus');
       if (status) {
@@ -8252,6 +8281,7 @@ function saveMiniNotebookWord() {
       status.textContent = 'Đã lưu vào sổ tay mini.';
     }
     renderMiniNotebookList();
+    if (typeof markPersonalStudyDirty === 'function') markPersonalStudyDirty();
     if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (error) {
     console.error('Không thể lưu sổ tay mini:', error);
@@ -8268,12 +8298,22 @@ function removeMiniNotebookWord(id) {
   try {
     localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(entries));
     renderMiniNotebookList();
+    if (typeof markPersonalStudyDirty === 'function') markPersonalStudyDirty();
     if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (error) {
     console.error('Không thể cập nhật sổ tay mini:', error);
   }
 }
 window.removeMiniNotebookWord = removeMiniNotebookWord;
+
+function getPersonalDirtyKey(email) {
+  return `enotes_personal_dirty_${encodeURIComponent(String(email || '').trim().toLowerCase())}`;
+}
+
+function markPersonalStudyDirty() {
+  if (!state.user || !state.user.email) return;
+  try { localStorage.setItem(getPersonalDirtyKey(state.user.email), '1'); } catch (e) {}
+}
 
 async function pushPersonalStudyDataToSupabase() {
   if (typeof supabaseClient === 'undefined' || !supabaseClient || !state.user || !state.user.email) return;
@@ -8303,7 +8343,11 @@ async function pushPersonalStudyDataToSupabase() {
       highlights: allHighlights,
       updated_at: new Date().toISOString()
     }, { onConflict: 'email' });
-    if (error) console.warn('Push mini_notebook/highlights error:', error.message || error);
+    if (error) {
+      console.warn('Push mini_notebook/highlights error:', error.message || error);
+    } else {
+      try { localStorage.removeItem(getPersonalDirtyKey(email)); } catch (e) {}
+    }
   } catch (err) {
     console.warn('Push mini_notebook/highlights error:', err);
   }
@@ -8313,6 +8357,11 @@ async function pullPersonalStudyDataFromSupabase() {
   if (typeof supabaseClient === 'undefined' || !supabaseClient || !state.user || !state.user.email) return;
   const email = state.user.email.trim().toLowerCase();
   try {
+    if (localStorage.getItem(getPersonalDirtyKey(email)) === '1') {
+      await pushPersonalStudyDataToSupabase();
+      return;
+    }
+
     const { data, error } = await supabaseClient
       .from('users')
       .select('mini_notebook, highlights')
@@ -8322,28 +8371,47 @@ async function pullPersonalStudyDataFromSupabase() {
     const row = data[0];
 
     if (Array.isArray(row.mini_notebook)) {
-      const local = getMiniNotebookEntries();
-      const merged = new Map();
-      local.forEach(e => { if (e && e.id) merged.set(String(e.id), e); });
-      row.mini_notebook.forEach(e => { if (e && e.id) merged.set(String(e.id), e); });
-      const sorted = Array.from(merged.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      localStorage.setItem(getMiniNotebookStorageKey(), JSON.stringify(sorted));
-      renderMiniNotebookList();
+      const sorted = [...row.mini_notebook].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const nextJson = JSON.stringify(sorted);
+      const prevJson = localStorage.getItem(getMiniNotebookStorageKey()) || '[]';
+      if (nextJson !== prevJson) {
+        localStorage.setItem(getMiniNotebookStorageKey(), nextJson);
+        renderMiniNotebookList();
+      }
     }
 
     if (row.highlights && typeof row.highlights === 'object') {
       const hlPrefix = `enotes_highlights_${encodeURIComponent(email)}_s_`;
+      let highlightsChanged = false;
+
+      // Remove local highlight keys that were cleared on cloud
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(hlPrefix) && !(k in row.highlights)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => {
+        localStorage.removeItem(k);
+        highlightsChanged = true;
+      });
+
       Object.entries(row.highlights).forEach(([k, v]) => {
         if (k.startsWith(hlPrefix) && Array.isArray(v)) {
-          let existing = [];
-          try { existing = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { existing = []; }
-          const merged = new Map();
-          (Array.isArray(existing) ? existing : []).forEach(h => { if (h && h.id) merged.set(String(h.id), h); });
-          v.forEach(h => { if (h && h.id) merged.set(String(h.id), h); });
-          localStorage.setItem(k, JSON.stringify(Array.from(merged.values())));
+          const nextJson = JSON.stringify(v);
+          if ((localStorage.getItem(k) || '[]') !== nextJson) {
+            localStorage.setItem(k, nextJson);
+            highlightsChanged = true;
+          }
         }
       });
-      applySavedHighlightsForSession();
+
+      if (highlightsChanged) {
+        // Re-sync DOM highlight marks cleanly
+        document.querySelectorAll('mark.enotes-user-highlight').forEach(unwrapHighlightMark);
+        applySavedHighlightsForSession();
+      }
     }
   } catch (err) {
     console.warn('Pull mini_notebook/highlights error:', err);
@@ -8471,6 +8539,7 @@ function getSavedHighlights() {
 function saveHighlightsList(list) {
   try {
     localStorage.setItem(getHighlightsStorageKey(), JSON.stringify(list));
+    if (typeof markPersonalStudyDirty === 'function') markPersonalStudyDirty();
     if (typeof pushPersonalStudyDataToSupabase === 'function') pushPersonalStudyDataToSupabase();
   } catch (e) {}
 }
