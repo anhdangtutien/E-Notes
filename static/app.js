@@ -5338,6 +5338,7 @@ document.getElementById('btnSubmitSessionJson')?.addEventListener('click', async
         title: item.title,
         description: item.description || '',
         grammar_hint: item.grammar_hint || '',
+        media_url: item.media_url || '',
         type: item.type || 'mcq',
         scoring_mode: item.scoring_mode === 'first' ? 'first' : 'highest',
         passage: item.passage || '',
@@ -5858,6 +5859,7 @@ function renderExerciseList() {
       <div class="ex-badges-row">
         <span class="ex-type-badge">${escapeHtml(EXERCISE_TYPE_LABELS[ex.type] || ex.type)}</span>
         <span class="ex-type-badge" style="background: #f1f5f9; color: #334155;">${qCount} câu hỏi</span>
+        ${ex.media_url ? `<span class="ex-type-badge" style="background: #ecfeff; color: #0e7490;">🎧 Có file nghe</span>` : ''}
         <span class="ex-mode-badge">${modeLabel}</span>
         ${official ? `<span class="ex-score-chip">Điểm của bạn: ${official.score}/${official.total} (${official.percentage}%) · ${myAttempts.length} lần làm</span>` : `<span style="font-size: 11.5px; color: #94a3b8;">Chưa làm bài</span>`}
         ${canManageActiveClass() && allAttempts.length > 0 ? `<span style="font-size: 11.5px; color: #4f46e5; font-weight: 600;">· ${allAttempts.length} lượt nộp của lớp</span>` : ''}
@@ -6382,6 +6384,8 @@ function renderExerciseRunnerView(ex) {
     `
     : '';
 
+  const mediaPlayerHtml = (!isQuestionBank && ex.media_url) ? renderExerciseMediaPlayer(ex.media_url) : '';
+
   el.exerciseRunnerView.innerHTML = `
     <div class="ex-runner-header">
       <div>
@@ -6399,6 +6403,7 @@ function renderExerciseRunnerView(ex) {
     ${draftBannerHtml}
     ${resultBannerHtml}
     ${isQuestionBank ? '' : grammarHintHtml}
+    ${mediaPlayerHtml}
     ${bodyHtml}
 
     ${!isReview ? `
@@ -6702,6 +6707,7 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormShuffle').checked = !!ex.shuffle_questions;
     document.getElementById('exFormDesc').value = ex.description || '';
     document.getElementById('exFormGrammarHint').value = ex.grammar_hint || '';
+    if (document.getElementById('exFormMediaUrl')) document.getElementById('exFormMediaUrl').value = ex.media_url || '';
     document.getElementById('exFormPassage').value = ex.passage || '';
     document.getElementById('exFormWordBank').value = Array.isArray(ex.word_bank) ? ex.word_bank.join(', ') : '';
     (ex.questions || []).forEach(q => appendExQuestionBuilderRow(q));
@@ -6715,10 +6721,14 @@ function openExerciseModal(editId = null) {
     document.getElementById('exFormShuffle').checked = false;
     document.getElementById('exFormDesc').value = '';
     document.getElementById('exFormGrammarHint').value = '';
+    if (document.getElementById('exFormMediaUrl')) document.getElementById('exFormMediaUrl').value = '';
     document.getElementById('exFormPassage').value = '';
     document.getElementById('exFormWordBank').value = '';
     appendExQuestionBuilderRow({ num: 1 });
   }
+  const uploadStatusEl = document.getElementById('exMediaUploadStatus');
+  if (uploadStatusEl) uploadStatusEl.style.display = 'none';
+  updateExerciseMediaPreview();
   updateExModalTypeFields();
   openModal(document.getElementById('modalExercise'));
 }
@@ -6734,6 +6744,7 @@ async function saveExerciseFromModal() {
   const shuffle_questions = !!document.getElementById('exFormShuffle')?.checked;
   const description = document.getElementById('exFormDesc').value.trim();
   const grammar_hint = document.getElementById('exFormGrammarHint').value.trim();
+  const media_url = (document.getElementById('exFormMediaUrl')?.value || '').trim();
   const passage = document.getElementById('exFormPassage').value.trim();
   const wordBankRaw = document.getElementById('exFormWordBank').value.trim();
   const word_bank = wordBankRaw ? wordBankRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -6766,7 +6777,7 @@ async function saveExerciseFromModal() {
   if (editId) {
     const idx = all.findIndex(e => String(e.id) === String(editId));
     if (idx === -1) return;
-    record = { ...all[idx], title, description, grammar_hint, type, scoring_mode, time_limit_minutes, shuffle_questions, passage, word_bank, questions };
+    record = { ...all[idx], title, description, grammar_hint, media_url, type, scoring_mode, time_limit_minutes, shuffle_questions, passage, word_bank, questions };
     all[idx] = record;
   } else {
     record = {
@@ -6775,6 +6786,7 @@ async function saveExerciseFromModal() {
       title,
       description,
       grammar_hint,
+      media_url,
       type,
       scoring_mode,
       time_limit_minutes,
@@ -6817,6 +6829,261 @@ async function deleteExercise(exId) {
   renderExerciseList();
 }
 window.deleteExercise = deleteExercise;
+
+// ---- LISTENING MEDIA: PLAYER + MP4->M4A CONVERTER + SUPABASE STORAGE UPLOAD ----
+function isVideoMediaUrl(url) {
+  const clean = String(url || '').split('?')[0].toLowerCase();
+  return clean.endsWith('.mp4') || clean.endsWith('.webm');
+}
+
+function renderExerciseMediaPlayer(mediaUrl) {
+  const safeUrl = escapeHtml(mediaUrl);
+  const mediaTag = isVideoMediaUrl(mediaUrl)
+    ? `<video id="exActiveMediaEl" controls playsinline preload="metadata" src="${safeUrl}"></video>`
+    : `<audio id="exActiveMediaEl" controls preload="metadata" src="${safeUrl}"></audio>`;
+
+  return `
+    <div class="ex-media-player-box">
+      <div class="ex-media-player-head">
+        <span class="ex-media-player-title">🎧 File nghe bài tập</span>
+        <div class="ex-media-speed-controls">
+          <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="seekExerciseMedia(-5)">&#8634; 5s</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="seekExerciseMedia(5)">5s &#8635;</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="setExerciseMediaSpeed(0.75)">0.75x</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="setExerciseMediaSpeed(1)">1x</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="setExerciseMediaSpeed(1.25)">1.25x</button>
+        </div>
+      </div>
+      ${mediaTag}
+    </div>
+  `;
+}
+
+function setExerciseMediaSpeed(rate) {
+  const mediaEl = document.getElementById('exActiveMediaEl');
+  if (mediaEl) mediaEl.playbackRate = Number(rate) || 1;
+}
+window.setExerciseMediaSpeed = setExerciseMediaSpeed;
+
+function seekExerciseMedia(deltaSec) {
+  const mediaEl = document.getElementById('exActiveMediaEl');
+  if (!mediaEl) return;
+  const dur = Number.isFinite(mediaEl.duration) ? mediaEl.duration : Infinity;
+  mediaEl.currentTime = Math.max(0, Math.min(dur, (mediaEl.currentTime || 0) + Number(deltaSec || 0)));
+}
+window.seekExerciseMedia = seekExerciseMedia;
+
+function updateExerciseMediaPreview() {
+  const input = document.getElementById('exFormMediaUrl');
+  const wrap = document.getElementById('exMediaPreviewWrap');
+  const clearBtn = document.getElementById('btnClearExMedia');
+  if (!input || !wrap) return;
+  const url = input.value.trim();
+  if (!url) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+  if (clearBtn) clearBtn.style.display = 'inline-flex';
+  wrap.style.display = 'block';
+  const safeUrl = escapeHtml(url);
+  wrap.innerHTML = isVideoMediaUrl(url)
+    ? `<video controls playsinline preload="metadata" src="${safeUrl}" style="width: 100%; max-height: 180px; border-radius: 8px; background: #000;"></video>`
+    : `<audio controls preload="metadata" src="${safeUrl}" style="width: 100%;"></audio>`;
+}
+
+function clearExerciseMediaInput() {
+  const input = document.getElementById('exFormMediaUrl');
+  const statusEl = document.getElementById('exMediaUploadStatus');
+  if (input) input.value = '';
+  if (statusEl) statusEl.style.display = 'none';
+  updateExerciseMediaPreview();
+}
+window.clearExerciseMediaInput = clearExerciseMediaInput;
+
+async function ensureMp4MuxerLoaded() {
+  if (window.Mp4Muxer) return window.Mp4Muxer;
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Không tải được thư viện chuyển đổi M4A.'));
+    document.head.appendChild(script);
+  });
+  return window.Mp4Muxer;
+}
+
+async function convertMp4ToM4aFile(file, setStatus) {
+  if (typeof AudioEncoder === 'undefined') {
+    throw new Error('Trình duyệt không hỗ trợ WebCodecs AudioEncoder.');
+  }
+  setStatus('⏳ Đang tách & giải mã âm thanh từ file .mp4...', 'var(--text-secondary)');
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) throw new Error('Trình duyệt không hỗ trợ AudioContext.');
+
+  const arrayBuffer = await file.arrayBuffer();
+  const audioCtx = new AudioCtx();
+  let audioBuffer;
+  try {
+    audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+  } finally {
+    try { await audioCtx.close(); } catch (_) {}
+  }
+
+  const channels = Math.min(2, audioBuffer.numberOfChannels || 1);
+  const sampleRate = audioBuffer.sampleRate;
+  const support = await AudioEncoder.isConfigSupported({
+    codec: 'mp4a.40.2',
+    sampleRate,
+    numberOfChannels: channels,
+    bitrate: 128000
+  });
+  if (!support || !support.supported) {
+    throw new Error('Trình duyệt không hỗ trợ mã hóa AAC (.m4a).');
+  }
+
+  const Mp4Muxer = await ensureMp4MuxerLoaded();
+  setStatus('⏳ Đang chuyển đổi sang .m4a (AAC 128kbps)...', 'var(--text-secondary)');
+
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    audio: {
+      codec: 'aac',
+      numberOfChannels: channels,
+      sampleRate
+    },
+    fastStart: 'in-memory'
+  });
+
+  let encodeError = null;
+  const encoder = new AudioEncoder({
+    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+    error: (err) => { encodeError = err; }
+  });
+
+  encoder.configure({
+    codec: 'mp4a.40.2',
+    sampleRate,
+    numberOfChannels: channels,
+    bitrate: 128000
+  });
+
+  const totalFrames = audioBuffer.length;
+  const chunkFrames = 4096;
+  const channelArrays = [];
+  for (let ch = 0; ch < channels; ch++) {
+    channelArrays.push(audioBuffer.getChannelData(ch));
+  }
+
+  for (let offset = 0; offset < totalFrames; offset += chunkFrames) {
+    if (encodeError) throw encodeError;
+    const frames = Math.min(chunkFrames, totalFrames - offset);
+    const planar = new Float32Array(frames * channels);
+    for (let ch = 0; ch < channels; ch++) {
+      planar.set(channelArrays[ch].subarray(offset, offset + frames), ch * frames);
+    }
+    const audioData = new AudioData({
+      format: 'f32-planar',
+      sampleRate,
+      numberOfFrames: frames,
+      numberOfChannels: channels,
+      timestamp: Math.round((offset / sampleRate) * 1000000),
+      data: planar
+    });
+    encoder.encode(audioData);
+    audioData.close();
+  }
+
+  await encoder.flush();
+  encoder.close();
+  if (encodeError) throw encodeError;
+  muxer.finalize();
+
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'audio';
+  return new File([muxer.target.buffer], `${baseName}.m4a`, { type: 'audio/mp4' });
+}
+
+async function uploadExerciseMediaFile(file) {
+  const statusEl = document.getElementById('exMediaUploadStatus');
+  const uploadBtn = document.getElementById('btnUploadExMedia');
+  const urlInput = document.getElementById('exFormMediaUrl');
+  const convertCheck = document.getElementById('exFormConvertMp4');
+
+  const setStatus = (msg, color = 'var(--text-secondary)') => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.style.color = color;
+    statusEl.textContent = msg;
+  };
+
+  if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+    alert('Vui lòng kết nối Supabase trước khi tải file nghe lên cloud.');
+    return;
+  }
+
+  let fileToUpload = file;
+  const isMp4 = /\.mp4$/i.test(file.name) || file.type === 'video/mp4';
+  const shouldConvert = isMp4 && convertCheck && convertCheck.checked;
+  let conversionNote = '';
+
+  if (uploadBtn) uploadBtn.disabled = true;
+  try {
+    if (shouldConvert) {
+      try {
+        const origMb = (file.size / (1024 * 1024)).toFixed(1);
+        fileToUpload = await convertMp4ToM4aFile(file, setStatus);
+        const newMb = (fileToUpload.size / (1024 * 1024)).toFixed(2);
+        conversionNote = ` (đã nén .mp4 ${origMb}MB → .m4a ${newMb}MB)`;
+      } catch (convErr) {
+        console.warn('Chuyển đổi mp4 -> m4a không khả dụng, tải trực tiếp mp4:', convErr);
+        conversionNote = ' (tải trực tiếp .mp4)';
+      }
+    }
+
+    if (fileToUpload.size > 50 * 1024 * 1024) {
+      setStatus('✕ File vượt quá giới hạn 50MB của Supabase Free.', '#dc2626');
+      return;
+    }
+
+    setStatus(`⏳ Đang tải lên Supabase Storage...${conversionNote}`, 'var(--text-secondary)');
+    const safeName = fileToUpload.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = `class_${state.currentClassId || 'general'}/${Date.now()}_${safeName}`;
+
+    const { error } = await supabaseClient.storage
+      .from('listening-media')
+      .upload(storagePath, fileToUpload, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: fileToUpload.type || 'audio/mp4'
+      });
+
+    if (error) {
+      setStatus(`✕ Lỗi upload: ${error.message}. Hãy chắc chắn bạn đã chạy SQL tạo bucket listening-media trên Supabase.`, '#dc2626');
+      return;
+    }
+
+    const { data: pubData } = supabaseClient.storage.from('listening-media').getPublicUrl(storagePath);
+    if (pubData && pubData.publicUrl && urlInput) {
+      urlInput.value = pubData.publicUrl;
+      updateExerciseMediaPreview();
+      setStatus(`✓ Đã tải lên thành công${conversionNote}`, '#059669');
+    }
+  } catch (err) {
+    console.error('Upload listening media error:', err);
+    setStatus(`✕ Lỗi tải file: ${err.message || err}`, '#dc2626');
+  } finally {
+    if (uploadBtn) uploadBtn.disabled = false;
+  }
+}
+
+document.getElementById('exMediaFileInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) await uploadExerciseMediaFile(file);
+  e.target.value = '';
+});
+
+document.getElementById('exFormMediaUrl')?.addEventListener('input', updateExerciseMediaPreview);
 
 function openImportExerciseJsonModal() {
   if (!canManageActiveClass()) return;

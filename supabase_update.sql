@@ -116,6 +116,7 @@ create table if not exists public.exercises (
   title text not null,
   description text,
   grammar_hint text,
+  media_url text,
   type text not null default 'mcq',
   scoring_mode text not null default 'highest',
   time_limit_minutes int default 0,
@@ -130,6 +131,7 @@ create table if not exists public.exercises (
 alter table public.exercises add column if not exists time_limit_minutes int default 0;
 alter table public.exercises add column if not exists shuffle_questions boolean default false;
 alter table public.exercises add column if not exists grammar_hint text;
+alter table public.exercises add column if not exists media_url text;
 
 -- 8. BẢNG LỊCH SỬ LÀM BÀI & ĐIỂM SỐ (EXERCISE ATTEMPTS)
 create table if not exists public.exercise_attempts (
@@ -193,3 +195,29 @@ do $$ begin alter publication supabase_realtime add table public.vocabularies; e
 do $$ begin alter publication supabase_realtime add table public.grammars; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.exercises; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.exercise_attempts; exception when duplicate_object then null; end $$;
+
+-- 8. SUPABASE STORAGE BUCKET CHO FILE NGHE (.M4A / .MP3 / .MP4)
+insert into storage.buckets (id, name, public)
+values ('listening-media', 'listening-media', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Public read listening-media" on storage.objects;
+drop policy if exists "Anon upload listening-media" on storage.objects;
+drop policy if exists "Anon update listening-media" on storage.objects;
+drop policy if exists "Anon delete listening-media" on storage.objects;
+
+create policy "Public read listening-media"
+on storage.objects for select
+using (bucket_id = 'listening-media');
+
+create policy "Anon upload listening-media"
+on storage.objects for insert
+with check (bucket_id = 'listening-media');
+
+create policy "Anon update listening-media"
+on storage.objects for update
+using (bucket_id = 'listening-media');
+
+create policy "Anon delete listening-media"
+on storage.objects for delete
+using (bucket_id = 'listening-media');

@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/enotes-icon-192.png?v=20261129">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261129">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261129">
-  <link rel="stylesheet" href="/style.css?v=20261201_tinder_fc">
+  <link rel="stylesheet" href="/style.css?v=20261201_listening">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -1230,6 +1230,29 @@
             <textarea id="exFormGrammarHint" class="form-textarea" rows="2" placeholder="VD: Dùng Quá khứ hoàn thành cho hành động xảy ra trước một mốc trong quá khứ."></textarea>
           </div>
 
+          <!-- Listening Media Upload / URL -->
+          <div class="form-group ex-media-upload-box">
+            <label class="form-label" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <span>🎧 File nghe / Video bài tập (tùy chọn)</span>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--text-secondary);">
+                <input type="checkbox" id="exFormConvertMp4" checked style="width: 14px; height: 14px;">
+                <span>Tự động chuyển .mp4 &rarr; .m4a (nhẹ hơn)</span>
+              </label>
+            </label>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <input type="url" id="exFormMediaUrl" class="form-input" style="flex: 1; min-width: 200px;" placeholder="Dán link .m4a / .mp3 / .mp4 hoặc tải file từ máy...">
+              <input type="file" id="exMediaFileInput" accept="audio/*,video/mp4,.mp4,.m4a,.mp3,.wav,.ogg,.webm" style="display: none;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnUploadExMedia" onclick="document.getElementById('exMediaFileInput')?.click()">
+                📤 Tải file nghe
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnClearExMedia" onclick="clearExerciseMediaInput()" style="display: none;" title="Xóa file nghe">
+                ✕
+              </button>
+            </div>
+            <div id="exMediaUploadStatus" style="font-size: 11.5px; margin-top: 6px; color: var(--text-muted); display: none;"></div>
+            <div id="exMediaPreviewWrap" style="margin-top: 8px; display: none;"></div>
+          </div>
+
           <!-- Passage input (for inline_choice & cloze_mcq) -->
           <div class="form-group" id="exPassageGroup">
             <label class="form-label" id="exPassageLabel">Đoạn văn (dùng [1], [2]... cho vị trí câu hỏi)</label>
@@ -1428,6 +1451,6 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
   </button>
 
-  <script src="/app.js?v=20261201_cloud_nb"></script>
+  <script src="/app.js?v=20261201_listening"></script>
 </body>
 </html>

@@ -5299,3 +5299,70 @@ body.role-student .mobile-role-pill svg {
 [data-theme="dark"] .grammar-card .grammar-tips-box strong {
   color: #FDE68A !important;
 }
+
+/* Exercise Listening Media Upload & Player */
+.ex-media-upload-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-elevated, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.ex-media-player-box {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ecfeff 0%, #f0f9ff 100%);
+  border: 1px solid #a5f3fc;
+}
+
+.ex-media-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ex-media-player-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0e7490;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ex-media-speed-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ex-media-player-box audio,
+.ex-media-player-box video {
+  width: 100%;
+  border-radius: 8px;
+  outline: none;
+}
+
+.ex-media-player-box video {
+  max-height: 320px;
+  background: #000;
+}
+
+[data-theme="dark"] .ex-media-upload-box {
+  background: #111827;
+  border-color: #1F2937;
+}
+
+[data-theme="dark"] .ex-media-player-box {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.14) 0%, #0f172a 100%);
+  border-color: rgba(34, 211, 238, 0.32);
+}
+
+[data-theme="dark"] .ex-media-player-title {
+  color: #67e8f9;
+}
