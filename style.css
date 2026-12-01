@@ -764,6 +764,7 @@ body.role-student .role-info-banner {
   flex-direction: column;
   align-items: center;
   padding: var(--sp-4) 0;
+  overflow-x: hidden;
 }
 
 .flashcard-progress {
@@ -787,15 +788,82 @@ body.role-student .role-info-banner {
   justify-content: center;
   align-items: center;
   text-align: center;
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  touch-action: pan-y;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   position: relative;
+  will-change: transform, opacity;
 }
 
 .flashcard:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
+}
+
+.flashcard.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.flashcard.is-swipe-ready {
+  border-color: var(--accent-primary);
+}
+
+.flashcard.enter-from-right {
+  animation: fcEnterFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flashcard.enter-from-left {
+  animation: fcEnterFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fcEnterFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(36px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes fcEnterFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.fc-swipe-cue {
+  position: absolute;
+  top: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent-subtle, rgba(79, 70, 229, 0.14));
+  color: var(--accent-link);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.fc-swipe-cue.is-prev {
+  left: 14px;
+}
+
+.fc-swipe-cue.is-next {
+  right: 14px;
+}
+
+.fc-swipe-cue.is-visible {
+  opacity: 1;
 }
 
 .card-hint {

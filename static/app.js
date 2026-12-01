@@ -1029,6 +1029,131 @@ function renderGrammarList(grammars) {
   });
 }
 
+let flashcardEnterDir = null;
+let suppressNextFlashcardClick = false;
+let flashcardSwipeTransitioning = false;
+
+function getFlashcardVocabs() {
+  if (typeof getPracticeVocabList === 'function') {
+    return getPracticeVocabList();
+  }
+  return (state.currentDetail && Array.isArray(state.currentDetail.vocabularies))
+    ? state.currentDetail.vocabularies
+    : [];
+}
+
+function attachFlashcardSwipeHandlers(cardEl) {
+  if (!cardEl) return;
+  let activePointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let currentDx = 0;
+  let isDragging = false;
+
+  const cuePrev = document.getElementById('fcSwipeCuePrev');
+  const cueNext = document.getElementById('fcSwipeCueNext');
+
+  const resetCardVisuals = () => {
+    cardEl.classList.remove('is-dragging', 'is-swipe-ready');
+    cardEl.style.transform = '';
+    cardEl.style.opacity = '';
+    if (cuePrev) cuePrev.classList.remove('is-visible');
+    if (cueNext) cueNext.classList.remove('is-visible');
+  };
+
+  cardEl.addEventListener('pointerdown', (e) => {
+    if (flashcardSwipeTransitioning) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target && e.target.closest('button, a, input, textarea, select')) return;
+
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    startTime = Date.now();
+    currentDx = 0;
+    isDragging = false;
+  });
+
+  cardEl.addEventListener('pointermove', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!isDragging) {
+      // Cancel tracking if the user intends vertical scroll
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+        activePointerId = null;
+        return;
+      }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        isDragging = true;
+        cardEl.classList.add('is-dragging');
+        if (typeof cardEl.setPointerCapture === 'function') {
+          try { cardEl.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      } else {
+        return;
+      }
+    }
+
+    currentDx = dx;
+    const rotateDeg = Math.max(-10, Math.min(10, dx * 0.03));
+    const opacity = Math.max(0.45, 1 - Math.abs(dx) / 360);
+    cardEl.style.transform = `translateX(${dx}px) rotate(${rotateDeg}deg)`;
+    cardEl.style.opacity = String(opacity);
+
+    const ready = Math.abs(dx) >= 52;
+    cardEl.classList.toggle('is-swipe-ready', ready);
+    if (cuePrev) cuePrev.classList.toggle('is-visible', dx > 28);
+    if (cueNext) cueNext.classList.toggle('is-visible', dx < -28);
+  });
+
+  const finishPointer = (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    activePointerId = null;
+
+    if (!isDragging) return;
+    isDragging = false;
+
+    const elapsed = Math.max(1, Date.now() - startTime);
+    const velocity = Math.abs(currentDx) / elapsed; // px/ms
+    const shouldSwitch = Math.abs(currentDx) >= 55 || (velocity >= 0.35 && Math.abs(currentDx) >= 24);
+
+    // Suppress click toggle right after any horizontal drag gesture
+    suppressNextFlashcardClick = true;
+    setTimeout(() => { suppressNextFlashcardClick = false; }, 120);
+
+    if (shouldSwitch) {
+      const goNext = currentDx < 0;
+      const vocabs = getFlashcardVocabs();
+      if (vocabs.length <= 1) {
+        resetCardVisuals();
+        return;
+      }
+      flashcardSwipeTransitioning = true;
+      cardEl.classList.remove('is-dragging');
+      cardEl.style.transform = `translateX(${goNext ? -140 : 140}px) rotate(${goNext ? -6 : 6}deg)`;
+      cardEl.style.opacity = '0';
+      setTimeout(() => {
+        flashcardSwipeTransitioning = false;
+        if (goNext) nextFlashcard();
+        else prevFlashcard();
+      }, 95);
+    } else {
+      resetCardVisuals();
+    }
+  };
+
+  cardEl.addEventListener('pointerup', finishPointer);
+  cardEl.addEventListener('pointercancel', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    activePointerId = null;
+    isDragging = false;
+    resetCardVisuals();
+  });
+}
+
 // Render Flashcard View
 function renderFlashcardView(vocabularies) {
   if (vocabularies.length === 0) {
@@ -1047,6 +1172,10 @@ function renderFlashcardView(vocabularies) {
   const v = vocabularies[state.flashcardIdx];
   const prefs = getVoicePrefs();
   const wfList = Array.isArray(v.word_forms) ? v.word_forms : [];
+  const enterCls = flashcardEnterDir === 'right'
+    ? ' enter-from-right'
+    : (flashcardEnterDir === 'left' ? ' enter-from-left' : '');
+  flashcardEnterDir = null;
 
   el.flashcardWrapper.innerHTML = `
     <div class="flashcard-progress" style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
@@ -1056,7 +1185,10 @@ function renderFlashcardView(vocabularies) {
       </button>
     </div>
 
-    <div class="flashcard" id="activeFlashcard" onclick="toggleFlashcard()">
+    <div class="flashcard${enterCls}" id="activeFlashcard" onclick="toggleFlashcard()">
+      <span class="fc-swipe-cue is-prev" id="fcSwipeCuePrev">&larr; Thẻ trước</span>
+      <span class="fc-swipe-cue is-next" id="fcSwipeCueNext">Thẻ tiếp &rarr;</span>
+
       <div class="fc-word">${escapeHtml(v.word)}</div>
       ${v.ipa ? `<div class="fc-ipa">${escapeHtml(v.ipa)}</div>` : ''}
       <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
@@ -1084,17 +1216,17 @@ function renderFlashcardView(vocabularies) {
       </div>
 
       <div class="card-hint">
-        ${state.flashcardFlipped ? 'Nhấp để ẩn nghĩa' : 'Nhấp vào thẻ hoặc nhấn Space để lật mở nghĩa'}
+        ${state.flashcardFlipped ? 'Nhấp để ẩn nghĩa &middot; Lướt trái/phải để chuyển thẻ' : 'Nhấp hoặc Space để lật &middot; Lướt trái/phải để chuyển thẻ'}
       </div>
     </div>
 
     <div class="flashcard-controls">
-      <button class="btn btn-secondary" onclick="prevFlashcard()">Thẻ trước</button>
       <button class="btn btn-secondary" onclick="markCardStatus('learning')">Chưa thuộc</button>
       <button class="btn btn-primary" onclick="markCardStatus('mastered')">Đã thuộc &#10003;</button>
-      <button class="btn btn-secondary" onclick="nextFlashcard()">Thẻ tiếp</button>
     </div>
   `;
+
+  attachFlashcardSwipeHandlers(document.getElementById('activeFlashcard'));
 }
 
 function toggleVoiceGenderFromFlashcard() {
@@ -1103,36 +1235,47 @@ function toggleVoiceGenderFromFlashcard() {
   localStorage.setItem('enotes_voice_gender', next);
   const genSel = document.getElementById('voiceGenderSelect');
   if (genSel) genSel.value = next;
-  if (state.currentDetail) renderFlashcardView(state.currentDetail.vocabularies);
+  const vocabs = getFlashcardVocabs();
+  if (vocabs.length > 0) renderFlashcardView(vocabs);
 }
 window.toggleVoiceGenderFromFlashcard = toggleVoiceGenderFromFlashcard;
 
 function toggleFlashcard() {
+  if (suppressNextFlashcardClick) {
+    suppressNextFlashcardClick = false;
+    return;
+  }
   state.flashcardFlipped = !state.flashcardFlipped;
-  if (state.currentDetail) {
-    renderFlashcardView(state.currentDetail.vocabularies);
+  const vocabs = getFlashcardVocabs();
+  if (vocabs.length > 0) {
+    renderFlashcardView(vocabs);
   }
 }
 
 function nextFlashcard() {
   state.flashcardFlipped = false;
-  if (state.currentDetail && state.currentDetail.vocabularies.length > 0) {
-    state.flashcardIdx = (state.flashcardIdx + 1) % state.currentDetail.vocabularies.length;
-    renderFlashcardView(state.currentDetail.vocabularies);
+  const vocabs = getFlashcardVocabs();
+  if (vocabs.length > 0) {
+    flashcardEnterDir = 'right';
+    state.flashcardIdx = (state.flashcardIdx + 1) % vocabs.length;
+    renderFlashcardView(vocabs);
   }
 }
 
 function prevFlashcard() {
   state.flashcardFlipped = false;
-  if (state.currentDetail && state.currentDetail.vocabularies.length > 0) {
-    state.flashcardIdx = (state.flashcardIdx - 1 + state.currentDetail.vocabularies.length) % state.currentDetail.vocabularies.length;
-    renderFlashcardView(state.currentDetail.vocabularies);
+  const vocabs = getFlashcardVocabs();
+  if (vocabs.length > 0) {
+    flashcardEnterDir = 'left';
+    state.flashcardIdx = (state.flashcardIdx - 1 + vocabs.length) % vocabs.length;
+    renderFlashcardView(vocabs);
   }
 }
 
 async function markCardStatus(newStatus) {
-  if (!state.currentDetail || state.currentDetail.vocabularies.length === 0) return;
-  const v = state.currentDetail.vocabularies[state.flashcardIdx];
+  const vocabs = getFlashcardVocabs();
+  if (vocabs.length === 0) return;
+  const v = vocabs[state.flashcardIdx];
   try {
     await api(`/api/vocabularies/${v.id}`, {
       method: 'PUT',
@@ -2520,8 +2663,12 @@ el.importFileInput.onchange = async (e) => {
 
 // Keyboard navigation (Space for flashcard flip, Arrow keys)
 window.addEventListener('keydown', (e) => {
-  if (state.activeTab === 'practice' && el.modalSession.className.indexOf('active') === -1) {
-    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  if (document.querySelector('.modal-overlay.active')) return;
+  const isFlashcardMode = typeof studioState === 'undefined' || studioState.mode === 'flashcard';
+  if (state.activeTab === 'practice' && isFlashcardMode) {
+    if (e.code === 'Space') {
       e.preventDefault();
       toggleFlashcard();
     } else if (e.code === 'ArrowRight') {
