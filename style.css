@@ -806,8 +806,14 @@ body.role-student .role-info-banner {
   transition: none;
 }
 
-.flashcard.is-swipe-ready {
-  border-color: var(--accent-primary);
+.flashcard.is-swipe-learning {
+  border-color: #f59e0b;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.22);
+}
+
+.flashcard.is-swipe-mastered {
+  border-color: #10b981;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.24);
 }
 
 .flashcard.enter-from-right {
@@ -843,23 +849,27 @@ body.role-student .role-info-banner {
 .fc-swipe-cue {
   position: absolute;
   top: 12px;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--accent-subtle, rgba(79, 70, 229, 0.14));
-  color: var(--accent-link);
+  font-size: 11.5px;
+  font-weight: 800;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s ease;
 }
 
-.fc-swipe-cue.is-prev {
-  left: 14px;
+.fc-swipe-cue.is-learning {
+  right: 14px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.45);
 }
 
-.fc-swipe-cue.is-next {
-  right: 14px;
+.fc-swipe-cue.is-mastered {
+  left: 14px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.45);
 }
 
 .fc-swipe-cue.is-visible {

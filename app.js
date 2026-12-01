@@ -1033,6 +1033,12 @@ function renderGrammarList(grammars) {
 let flashcardEnterDir = null;
 let suppressNextFlashcardClick = false;
 let flashcardSwipeTransitioning = false;
+let flashcardQueueState = {
+  key: null,
+  queueIds: [],
+  totalCount: 0,
+  doneCount: 0
+};
 
 function getFlashcardVocabs() {
   if (typeof getPracticeVocabList === 'function') {
@@ -1041,6 +1047,40 @@ function getFlashcardVocabs() {
   return (state.currentDetail && Array.isArray(state.currentDetail.vocabularies))
     ? state.currentDetail.vocabularies
     : [];
+}
+
+function getFlashcardDeckKey() {
+  const isSmart = typeof studioState !== 'undefined' && studioState.smartReviewActive;
+  return isSmart ? 'smart_review' : `session_${state.currentSessionId || 'none'}`;
+}
+
+function resetFlashcardQueue(vocabsList = null) {
+  const vocabs = vocabsList || getFlashcardVocabs();
+  flashcardQueueState = {
+    key: getFlashcardDeckKey(),
+    queueIds: vocabs.map(v => String(v.id)),
+    totalCount: vocabs.length,
+    doneCount: 0
+  };
+  state.flashcardIdx = 0;
+  state.flashcardFlipped = false;
+  if (vocabsList === null && vocabs.length > 0) {
+    renderFlashcardView(vocabs);
+  }
+}
+window.resetFlashcardQueue = resetFlashcardQueue;
+
+function syncFlashcardQueue(vocabs) {
+  const deckKey = getFlashcardDeckKey();
+  if (flashcardQueueState.key !== deckKey) {
+    resetFlashcardQueue(vocabs);
+  } else {
+    const validIds = new Set(vocabs.map(v => String(v.id)));
+    flashcardQueueState.queueIds = flashcardQueueState.queueIds.filter(id => validIds.has(id));
+    flashcardQueueState.totalCount = vocabs.length;
+  }
+  const byId = new Map(vocabs.map(v => [String(v.id), v]));
+  return flashcardQueueState.queueIds.map(id => byId.get(id)).filter(Boolean);
 }
 
 function attachFlashcardSwipeHandlers(cardEl) {
@@ -1052,15 +1092,15 @@ function attachFlashcardSwipeHandlers(cardEl) {
   let currentDx = 0;
   let isDragging = false;
 
-  const cuePrev = document.getElementById('fcSwipeCuePrev');
-  const cueNext = document.getElementById('fcSwipeCueNext');
+  const cueLearning = document.getElementById('fcSwipeCueLearning');
+  const cueMastered = document.getElementById('fcSwipeCueMastered');
 
   const resetCardVisuals = () => {
-    cardEl.classList.remove('is-dragging', 'is-swipe-ready');
+    cardEl.classList.remove('is-dragging', 'is-swipe-learning', 'is-swipe-mastered');
     cardEl.style.transform = '';
     cardEl.style.opacity = '';
-    if (cuePrev) cuePrev.classList.remove('is-visible');
-    if (cueNext) cueNext.classList.remove('is-visible');
+    if (cueLearning) cueLearning.classList.remove('is-visible');
+    if (cueMastered) cueMastered.classList.remove('is-visible');
   };
 
   cardEl.addEventListener('pointerdown', (e) => {
@@ -1099,15 +1139,16 @@ function attachFlashcardSwipeHandlers(cardEl) {
     }
 
     currentDx = dx;
-    const rotateDeg = Math.max(-10, Math.min(10, dx * 0.03));
-    const opacity = Math.max(0.45, 1 - Math.abs(dx) / 360);
+    const rotateDeg = Math.max(-12, Math.min(12, dx * 0.035));
+    const opacity = Math.max(0.48, 1 - Math.abs(dx) / 380);
     cardEl.style.transform = `translateX(${dx}px) rotate(${rotateDeg}deg)`;
     cardEl.style.opacity = String(opacity);
 
-    const ready = Math.abs(dx) >= 52;
-    cardEl.classList.toggle('is-swipe-ready', ready);
-    if (cuePrev) cuePrev.classList.toggle('is-visible', dx > 28);
-    if (cueNext) cueNext.classList.toggle('is-visible', dx < -28);
+    // Left = Chưa thuộc (learning), Right = Đã thuộc (mastered)
+    cardEl.classList.toggle('is-swipe-learning', dx <= -35);
+    cardEl.classList.toggle('is-swipe-mastered', dx >= 35);
+    if (cueLearning) cueLearning.classList.toggle('is-visible', dx < -24);
+    if (cueMastered) cueMastered.classList.toggle('is-visible', dx > 24);
   });
 
   const finishPointer = (e) => {
@@ -1119,27 +1160,21 @@ function attachFlashcardSwipeHandlers(cardEl) {
 
     const elapsed = Math.max(1, Date.now() - startTime);
     const velocity = Math.abs(currentDx) / elapsed; // px/ms
-    const shouldSwitch = Math.abs(currentDx) >= 55 || (velocity >= 0.35 && Math.abs(currentDx) >= 24);
+    const shouldDecide = Math.abs(currentDx) >= 55 || (velocity >= 0.35 && Math.abs(currentDx) >= 24);
 
     // Suppress click toggle right after any horizontal drag gesture
     suppressNextFlashcardClick = true;
     setTimeout(() => { suppressNextFlashcardClick = false; }, 120);
 
-    if (shouldSwitch) {
-      const goNext = currentDx < 0;
-      const vocabs = getFlashcardVocabs();
-      if (vocabs.length <= 1) {
-        resetCardVisuals();
-        return;
-      }
+    if (shouldDecide) {
+      const isMastered = currentDx > 0; // Right = Đã thuộc, Left = Chưa thuộc
       flashcardSwipeTransitioning = true;
       cardEl.classList.remove('is-dragging');
-      cardEl.style.transform = `translateX(${goNext ? -140 : 140}px) rotate(${goNext ? -6 : 6}deg)`;
+      cardEl.style.transform = `translateX(${isMastered ? 160 : -160}px) rotate(${isMastered ? 8 : -8}deg)`;
       cardEl.style.opacity = '0';
       setTimeout(() => {
         flashcardSwipeTransitioning = false;
-        if (goNext) nextFlashcard();
-        else prevFlashcard();
+        markCardStatus(isMastered ? 'mastered' : 'learning');
       }, 95);
     } else {
       resetCardVisuals();
@@ -1166,11 +1201,24 @@ function renderFlashcardView(vocabularies) {
     return;
   }
 
-  if (state.flashcardIdx >= vocabularies.length) {
-    state.flashcardIdx = 0;
+  const queue = syncFlashcardQueue(vocabularies);
+  if (queue.length === 0) {
+    el.flashcardWrapper.innerHTML = `
+      <div class="flashcard" style="cursor: default;">
+        <div class="fc-word" style="font-size: 26px;">🎉 Hoàn thành lượt ôn tập!</div>
+        <p style="color: var(--text-secondary); margin: 10px 0 18px; font-size: 14px;">
+          Bạn đã đánh dấu <strong>Đã thuộc</strong> toàn bộ <strong>${flashcardQueueState.totalCount}</strong> thẻ trong hàng đợi.
+        </p>
+        <button type="button" class="btn btn-primary" onclick="resetFlashcardQueue()">
+          🔄 Ôn lại tất cả thẻ
+        </button>
+      </div>
+    `;
+    return;
   }
 
-  const v = vocabularies[state.flashcardIdx];
+  state.flashcardIdx = 0;
+  const v = queue[0];
   const prefs = getVoicePrefs();
   const wfList = Array.isArray(v.word_forms) ? v.word_forms : [];
   const enterCls = flashcardEnterDir === 'right'
@@ -1180,15 +1228,15 @@ function renderFlashcardView(vocabularies) {
 
   el.flashcardWrapper.innerHTML = `
     <div class="flashcard-progress" style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
-      <span>Thẻ ${state.flashcardIdx + 1} / ${vocabularies.length} &bull; Trạng thái: <strong>${v.status}</strong></span>
+      <span>Còn <strong>${queue.length}</strong> / ${flashcardQueueState.totalCount} thẻ &bull; Đã thuộc lượt này: <strong>${flashcardQueueState.doneCount}</strong> &bull; Trạng thái: <strong>${v.status}</strong></span>
       <button type="button" class="audio-accent-btn" onclick="toggleVoiceGenderFromFlashcard()" title="Đổi giọng Nữ / Nam">
         ${prefs.gender === 'male' ? '👨 Giọng Nam' : '👩 Giọng Nữ'}
       </button>
     </div>
 
     <div class="flashcard${enterCls}" id="activeFlashcard" onclick="toggleFlashcard()">
-      <span class="fc-swipe-cue is-prev" id="fcSwipeCuePrev">&larr; Thẻ trước</span>
-      <span class="fc-swipe-cue is-next" id="fcSwipeCueNext">Thẻ tiếp &rarr;</span>
+      <span class="fc-swipe-cue is-learning" id="fcSwipeCueLearning">&larr; Chưa thuộc (xếp lại)</span>
+      <span class="fc-swipe-cue is-mastered" id="fcSwipeCueMastered">Đã thuộc &check; &rarr;</span>
 
       <div class="fc-word">${escapeHtml(v.word)}</div>
       ${v.ipa ? `<div class="fc-ipa">${escapeHtml(v.ipa)}</div>` : ''}
@@ -1217,13 +1265,13 @@ function renderFlashcardView(vocabularies) {
       </div>
 
       <div class="card-hint">
-        ${state.flashcardFlipped ? 'Nhấp để ẩn nghĩa &middot; Lướt trái/phải để chuyển thẻ' : 'Nhấp hoặc Space để lật &middot; Lướt trái/phải để chuyển thẻ'}
+        &larr; Lướt trái: Chưa thuộc &middot; Nhấp để lật &middot; Lướt phải: Đã thuộc &rarr;
       </div>
     </div>
 
     <div class="flashcard-controls">
-      <button class="btn btn-secondary" onclick="markCardStatus('learning')">Chưa thuộc</button>
-      <button class="btn btn-primary" onclick="markCardStatus('mastered')">Đã thuộc &#10003;</button>
+      <button class="btn btn-secondary" onclick="markCardStatus('learning')">&larr; Chưa thuộc</button>
+      <button class="btn btn-primary" onclick="markCardStatus('mastered')">Đã thuộc &#10003; &rarr;</button>
     </div>
   `;
 
@@ -1254,42 +1302,45 @@ function toggleFlashcard() {
 }
 
 function nextFlashcard() {
-  state.flashcardFlipped = false;
-  const vocabs = getFlashcardVocabs();
-  if (vocabs.length > 0) {
-    flashcardEnterDir = 'right';
-    state.flashcardIdx = (state.flashcardIdx + 1) % vocabs.length;
-    renderFlashcardView(vocabs);
-  }
+  markCardStatus('mastered');
 }
 
 function prevFlashcard() {
-  state.flashcardFlipped = false;
-  const vocabs = getFlashcardVocabs();
-  if (vocabs.length > 0) {
-    flashcardEnterDir = 'left';
-    state.flashcardIdx = (state.flashcardIdx - 1 + vocabs.length) % vocabs.length;
-    renderFlashcardView(vocabs);
-  }
+  markCardStatus('learning');
 }
 
-async function markCardStatus(newStatus) {
+function markCardStatus(newStatus) {
   const vocabs = getFlashcardVocabs();
-  if (vocabs.length === 0) return;
-  const v = vocabs[state.flashcardIdx];
-  try {
-    await api(`/api/vocabularies/${v.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ status: newStatus }),
-    });
-    v.status = newStatus;
+  const queue = syncFlashcardQueue(vocabs);
+  if (queue.length === 0) return;
+  const v = queue[0];
+
+  // Update Tinder queue immediately for zero-lag swiping
+  state.flashcardFlipped = false;
+  v.status = newStatus;
+  const currentId = flashcardQueueState.queueIds.shift();
+  if (newStatus === 'learning') {
+    // Not memorized yet: push to the back of the rotating queue
+    if (currentId !== undefined) flashcardQueueState.queueIds.push(currentId);
+    flashcardEnterDir = 'right';
+  } else {
+    // Mastered: remove from queue
+    flashcardQueueState.doneCount += 1;
+    flashcardEnterDir = 'left';
+  }
+  renderFlashcardView(vocabs);
+
+  // Persist status & streak asynchronously
+  api(`/api/vocabularies/${v.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ status: newStatus }),
+  }).then(() => {
     broadcastRealtimeUpdate('STATUS_CHANGED');
     if (typeof recordStudyActivity === 'function') recordStudyActivity();
-    await loadStats();
-    nextFlashcard();
-  } catch (e) {
-    alert('Lỗi cập nhật trạng thái: ' + e.message);
-  }
+    loadStats();
+  }).catch((e) => {
+    console.warn('Lỗi cập nhật trạng thái flashcard:', e);
+  });
 }
 
 async function cycleVocabStatus(id, currentStatus) {
@@ -6961,6 +7012,7 @@ function startSmartReview() {
   studioState.speakIdx = 0;
   state.flashcardIdx = 0;
   state.flashcardFlipped = false;
+  resetFlashcardQueue(due);
 
   const banner = document.getElementById('smartReviewBanner');
   const bCount = document.getElementById('smartReviewBannerCount');
