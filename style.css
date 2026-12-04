@@ -119,11 +119,11 @@ body {
 
 .sidebar-bottom-panel {
   flex-shrink: 0;
-  padding: var(--sp-3) var(--sp-4);
+  padding: 10px 14px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   background: var(--bg-surface);
 }
 
@@ -341,9 +341,8 @@ body.role-student .role-info-banner {
 }
 
 .session-list {
-  flex: 1 0 auto;
-  min-height: 140px;
-  max-height: 360px;
+  flex: 1 1 0;
+  min-height: 160px;
   overflow-y: auto;
   list-style: none;
   padding: 0 var(--sp-2) var(--sp-2);
@@ -405,12 +404,19 @@ body.role-student .role-info-banner {
 
 /* Sidebar Footer */
 .sidebar-footer {
-  padding: var(--sp-3) var(--sp-4);
+  flex-shrink: 0;
+  padding: 10px 14px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   background-color: var(--bg-surface);
+}
+
+.sidebar-footer .btn {
+  flex: 1;
+  justify-content: center;
 }
 
 /* Main Content Area */
