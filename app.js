@@ -6566,17 +6566,46 @@ function inferTopicGrammarHints(ex) {
       'Phân biệt belong to + người (thuộc về ai) và own (sở hữu thứ gì).'
     ];
   }
+  if (hay.includes('conditional') || hay.includes('unless') || hay.includes('even if') || hay.includes('in case')) {
+    return [
+      'unless = if ... not (trừ phi / nếu không); mệnh đề sau "unless" chia ở dạng khẳng định.',
+      'even if = ngay cả khi / dù cho (nhấn mạnh kết quả ở mệnh đề chính không đổi).',
+      'in case + S + V = phòng khi...; còn in case of + Danh từ / V-ing = trong trường hợp...',
+      'if = nếu (điều kiện thông thường loại 1 hoặc giả định loại 2: If + S + V2/could, S + would/could + V).'
+    ];
+  }
+  if (hay.includes('work phrases') || hay.includes('3b') || hay.includes('get a lot done') || hay.includes('fall behind schedule')) {
+    return [
+      'Sau modal verb (should, will / \'ll): dùng V nguyên mẫu (get it out of the way, meet the deadline).',
+      'Sau enjoy: dùng V-ing (dealing with a challenge); sau trying to: dùng V nguyên mẫu (avoid distractions).',
+      'Sau have / we\'ve (Hiện tại hoàn thành): dùng V3/ed (fallen behind schedule); hỏi ngày đã qua (How was your day?): dùng quá khứ đơn (got a lot done).'
+    ];
+  }
+  if (hay.includes('not what it seemed') || hay.includes('personal experience') || hay.includes('5a') || hay.includes('5b') || hay.includes('feelings')) {
+    return [
+      'Chú ý dấu câu & vị trí chỗ trống: sau dấu phẩy giữa câu dùng cụm phân từ (feeling quite relaxed,); đứng giữa hai câu độc lập dùng một câu hoàn chỉnh (We all felt relieved.).',
+      'Trạng từ chỉ cách thức (nervously, angrily) thường đứng sau động từ để bổ nghĩa cho hành động (moved away nervously, walked angrily).'
+    ];
+  }
+  if (hay.includes('necessity') || hay.includes('obligation') || hay.includes('supposed to') || hay.includes('allowed to')) {
+    return [
+      'need to V (chủ động) vs need to be V3/ed / need + V-ing (bị động với chủ ngữ là vật).',
+      'have/has got to + V (hiện tại), quá khứ/tương lai đổi sang had to / will have to.',
+      'be supposed to + V (được cho là phải làm) và be allowed to + V (được phép làm) nhớ chia đúng động từ to be.'
+    ];
+  }
   if (hay.includes('cloze') || ex.type === 'cloze_mcq') {
     return [
       'Đọc cả câu chứa chỗ trống [1], [2]... để xác định từ loại cần điền (danh từ, động từ, trạng từ hay V-ing/to-V).',
-      'Kiểm tra cụm từ cố định (collocation) như make an effort, in a hurry, drive someone crazy, get upset about, react to... và rút gọn mệnh đề quan hệ.'
+      'Kiểm tra cụm từ cố định (collocation) và mạch ý nghĩa giữa các câu liền kề.'
     ];
   }
   return [];
 }
 
 function renderExerciseGrammarHint(ex) {
-  const explicitHint = String(ex.grammar_hint || ex.grammar_tip || '').trim();
+  const cleanHintText = s => String(s || '').replace(/```[\s\S]*?$/g, '').replace(/\[cite:[^\]]*\]/gi, '').trim();
+  const explicitHint = cleanHintText(ex.grammar_hint || ex.grammar_tip || '');
   let hints = explicitHint ? explicitHint.split(/\n+/).map(s => s.trim()).filter(Boolean) : [];
   if (!hints.length) {
     hints = inferTopicGrammarHints(ex);
@@ -6585,9 +6614,9 @@ function renderExerciseGrammarHint(ex) {
     const grammars = state.currentDetail && Array.isArray(state.currentDetail.grammars)
       ? state.currentDetail.grammars
       : [];
-    hints = grammars.slice(0, 3).map(grammar => {
-      const details = [grammar.structure, grammar.explanation, grammar.tips].filter(Boolean).join(' — ');
-      return `${grammar.title || 'Ngữ pháp'}${details ? `: ${details}` : ''}`;
+    hints = grammars.slice(0, 2).map(grammar => {
+      const structure = cleanHintText(grammar.structure || '').split(/\n+/)[0] || '';
+      return `${grammar.title || 'Ngữ pháp'}${structure ? `: ${structure}` : ''}`;
     }).filter(Boolean);
   }
   if (!hints.length) {

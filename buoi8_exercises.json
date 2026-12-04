@@ -1,0 +1,207 @@
+[
+  {
+    "title": "3B. Work Phrases in Context",
+    "description": "Complete the conversations with the correct form of phrases from Ex 3A: deal with a challenge · meet a deadline · avoid distractions · fall behind schedule · get ... out of the way · keep to a routine · lose concentration · get a lot done.",
+    "grammar_hint": "Sau modal verb (should, will/'ll): dùng V nguyên mẫu.\nSau enjoy: dùng V-ing; sau trying to: dùng V nguyên mẫu.\nSau have / we've (Hiện tại hoàn thành): dùng V3/ed.\nHỏi về ngày đã qua (How was your day?): chia quá khứ đơn (V2).",
+    "type": "fill_blank",
+    "scoring_mode": "highest",
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "A: This homework is really difficult. I'll do it later.\nB: No, do it now. You should ___.",
+        "options": [],
+        "answer": "get it out of the way|get out of the way",
+        "explanation": "get something out of the way = giải quyết xong việc gì trước để rảnh làm việc khác (sau should + V nguyên mẫu)."
+      },
+      {
+        "num": 2,
+        "prompt": "A: How was your day?\nB: Great, I ___. I finished my essay, had lunch with a friend, went to an online seminar and then played tennis.",
+        "options": [],
+        "answer": "got a lot done",
+        "explanation": "Hỏi về ngày hôm qua/đã qua (How was your day?) → chia quá khứ đơn: got a lot done (làm được rất nhiều việc)."
+      },
+      {
+        "num": 3,
+        "prompt": "A: What time will lunch be? I need to tell the people in the café.\nB: Sorry, we're a bit late, we've ___ by about fifteen minutes. So I think it'll be at quarter past one.",
+        "options": [],
+        "answer": "fallen behind schedule",
+        "explanation": "Sau we've (Hiện tại hoàn thành) → V3 của fall là fallen: fallen behind schedule (bị trễ tiến độ)."
+      },
+      {
+        "num": 4,
+        "prompt": "A: Is your new job hard?\nB: Yes, but I enjoy ___.",
+        "options": [],
+        "answer": "dealing with a challenge|dealing with challenges",
+        "explanation": "Sau enjoy + V-ing → dealing with a challenge (đối mặt / xử lý thử thách)."
+      },
+      {
+        "num": 5,
+        "prompt": "A: You look good. Where have you been?\nB: For a swim. I always ___: 6 o'clock get up, 6.30 go for a swim.",
+        "options": [],
+        "answer": "keep to a routine",
+        "explanation": "Thói quen hàng ngày (always) → hiện tại đơn: keep to a routine (tuân theo lịch trình/thói quen cố định)."
+      },
+      {
+        "num": 6,
+        "prompt": "A: Is it OK if I turn the TV on?\nB: Well, not really. I'm trying to ___. The sound of the TV would bother me.",
+        "options": [],
+        "answer": "avoid distractions",
+        "explanation": "Sau trying to + V nguyên mẫu → avoid distractions (tránh các yếu tố gây xao nhãng)."
+      },
+      {
+        "num": 7,
+        "prompt": "A: What's wrong?\nB: It's that music from next door. It's making me ___. I can't think!",
+        "options": [],
+        "answer": "lose concentration",
+        "explanation": "Cấu trúc make + O + V nguyên mẫu → making me lose concentration (làm tôi mất tập trung)."
+      },
+      {
+        "num": 8,
+        "prompt": "A: We've only got two days to finish the report!\nB: Yes, do you think we'll ___?",
+        "options": [],
+        "answer": "meet the deadline|meet a deadline",
+        "explanation": "Sau we'll (will) + V nguyên mẫu → meet the deadline (hoàn thành đúng hạn)."
+      }
+    ]
+  },
+  {
+    "title": "5A & 5B. Not What It Seemed To Be (Writing: A Personal Experience)",
+    "description": "Read the story and choose the words/phrases about people's feelings (a–d) to fit each gap (1–4).",
+    "grammar_hint": "Chú ý dấu câu & vị trí chỗ trống: sau dấu phẩy giữa câu dùng cụm phân từ (feeling quite relaxed,); đứng giữa hai câu độc lập dùng câu hoàn chỉnh (We all felt relieved.).\nTrạng từ chỉ cách thức (nervously, angrily) đứng sau động từ để bổ nghĩa cho hành động.",
+    "type": "cloze_mcq",
+    "scoring_mode": "highest",
+    "passage": "A few years ago, I was living in New York City and I took the subway to work every day. One morning I was on a crowded train, [1] sitting and reading when I heard some shouting near me. Two women were having an argument. They stood up and started really yelling at each other. A couple of people near the two women moved away [2]. All the other people were looking at the women.\n\nAt that point I noticed a third woman trying to take a wallet out of a man's pocket without him knowing and I realised that the argument was fake. Everyone was listening and not paying attention to their own belongings, so they were easy targets for the pickpocket. I shouted loudly, 'Watch out, the fight's a trick, hang on to your wallets!' Well, the two women stopped right away and the third woman walked [3] over to me and kicked me in the knee. She got off at the next stop, along with the two other women. [4] The next station was my stop, too, but I decided to wait a few more stops before I got off!",
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "Chỗ trống [1]",
+        "options": [
+          "nervously",
+          "We all felt relieved.",
+          "angrily",
+          "feeling quite relaxed,"
+        ],
+        "answer": "feeling quite relaxed,",
+        "explanation": "Cụm phân từ sau dấu phẩy mô tả tâm trạng thư giãn trước khi nghe thấy tiếng cãi nhau: '...on a crowded train, feeling quite relaxed, sitting and reading...'."
+      },
+      {
+        "num": 2,
+        "prompt": "Chỗ trống [2]",
+        "options": [
+          "nervously",
+          "We all felt relieved.",
+          "angrily",
+          "feeling quite relaxed,"
+        ],
+        "answer": "nervously",
+        "explanation": "Trạng từ bổ nghĩa cho 'moved away': mọi người lo lắng/bồn chồn né ra xa (moved away nervously)."
+      },
+      {
+        "num": 3,
+        "prompt": "Chỗ trống [3]",
+        "options": [
+          "nervously",
+          "We all felt relieved.",
+          "angrily",
+          "feeling quite relaxed,"
+        ],
+        "answer": "angrily",
+        "explanation": "Trạng từ bổ nghĩa cho 'walked': kẻ móc túi tức giận đi tới đá vào đầu gối người kể chuyện (walked angrily over to me)."
+      },
+      {
+        "num": 4,
+        "prompt": "Chỗ trống [4]",
+        "options": [
+          "nervously",
+          "We all felt relieved.",
+          "angrily",
+          "feeling quite relaxed,"
+        ],
+        "answer": "We all felt relieved.",
+        "explanation": "Vị trí giữa hai câu hoàn chỉnh, diễn tả cảm giác nhẹ nhõm sau khi nhóm móc túi xuống tàu (We all felt relieved.)."
+      }
+    ]
+  },
+  {
+    "title": "6A. Conditional Structures (unless, even if, in case)",
+    "description": "Choose the correct words to complete the sentences.",
+    "grammar_hint": "if: nếu (điều kiện thông thường).\nunless = if ... not (trừ phi / nếu không); động từ sau unless chia khẳng định.\neven if: ngay cả khi / dù cho (kết quả không đổi).\nin case + S + V: phòng khi... | in case of + Danh từ / V-ing: trong trường hợp...",
+    "type": "mcq",
+    "scoring_mode": "highest",
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "___ you get difficult tasks out of the way, you'll feel more relaxed later on.",
+        "options": ["If", "In case"],
+        "answer": "If",
+        "explanation": "Câu điều kiện loại 1 thông thường: Nếu bạn giải quyết xong việc khó trước, sau đó bạn sẽ thấy thoải mái hơn."
+      },
+      {
+        "num": 2,
+        "prompt": "___ you are very focused, you'll find too many distractions and excuses NOT to work.",
+        "options": ["Unless", "If"],
+        "answer": "Unless",
+        "explanation": "Unless = If you are NOT very focused (Trừ phi bạn thật sự tập trung, nếu không bạn sẽ thấy quá nhiều thứ gây xao nhãng)."
+      },
+      {
+        "num": 3,
+        "prompt": "___ you live in a tiny apartment in the middle of the city, you need to find a way to do some sort of movement every day.",
+        "options": ["Even if", "In case"],
+        "answer": "Even if",
+        "explanation": "Even if = Ngay cả khi bạn sống trong một căn hộ nhỏ giữa thành phố, bạn vẫn cần vận động mỗi ngày."
+      },
+      {
+        "num": 4,
+        "prompt": "She uses internet-blocking software on her laptop ___ she feels like reacting to news or messages.",
+        "options": ["in case of", "in case"],
+        "answer": "in case",
+        "explanation": "Theo sau là mệnh đề (she feels...) nên dùng 'in case' (phòng khi). 'in case of' chỉ đi với danh từ/cụm danh từ."
+      }
+    ]
+  },
+  {
+    "title": "7A. Grammar Bank: unless, even if, in case (of) or if",
+    "description": "Complete the sentences with unless, even if, in case, in case of or if.",
+    "grammar_hint": "unless = trừ phi / nếu không.\neven if = ngay cả khi / dù cho.\nin case + mệnh đề = phòng khi.\nif = nếu (dùng cả cho điều kiện loại 2: If + S + V2/could, S + would/could + V).",
+    "type": "word_bank",
+    "scoring_mode": "highest",
+    "word_bank": ["unless", "even if", "in case", "in case of", "if"],
+    "questions": [
+      {
+        "num": 1,
+        "prompt": "I can't work ___ I have people around me. I like being able to share ideas with others and I get lonely when I'm working by myself.",
+        "options": [],
+        "answer": "unless",
+        "explanation": "Tôi không thể làm việc TRỪ PHI có mọi người xung quanh (= nếu không có mọi người xung quanh)."
+      },
+      {
+        "num": 2,
+        "prompt": "___ I turn off my phone, I still find a way to check my messages.",
+        "options": [],
+        "answer": "even if",
+        "explanation": "Even if = Ngay cả khi / Dù cho tôi tắt điện thoại, tôi vẫn tìm cách kiểm tra tin nhắn."
+      },
+      {
+        "num": 3,
+        "prompt": "I always keep food at my desk ___ I get hungry.",
+        "options": [],
+        "answer": "in case",
+        "explanation": "in case + S + V (I get hungry) = phòng khi tôi bị đói."
+      },
+      {
+        "num": 4,
+        "prompt": "___ I have music on in the background when I'm working, I lose concentration. I don't like working in silence.",
+        "options": [],
+        "answer": "unless",
+        "explanation": "Câu sau giải thích 'Tôi không thích làm việc trong im lặng' → Trừ phi (unless) bật nhạc nền, tôi sẽ mất tập trung."
+      },
+      {
+        "num": 5,
+        "prompt": "___ I could choose, I'd like to have a mixture of studying online and face to face.",
+        "options": [],
+        "answer": "if",
+        "explanation": "Câu điều kiện loại 2 (giả định ở hiện tại): If I could choose, I'd like..."
+      }
+    ]
+  }
+]
