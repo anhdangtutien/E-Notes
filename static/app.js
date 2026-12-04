@@ -6605,8 +6605,13 @@ function inferTopicGrammarHints(ex) {
 
 function renderExerciseGrammarHint(ex) {
   const cleanHintText = s => String(s || '').replace(/```[\s\S]*?$/g, '').replace(/\[cite:[^\]]*\]/gi, '').trim();
+  const splitHintLines = s => cleanHintText(s)
+    .split(/\n+|\s+—\s+|\s+-\s+(?=[A-Za-zÀ-ỹ"'])/)
+    .map(item => item.trim())
+    .filter(Boolean);
+
   const explicitHint = cleanHintText(ex.grammar_hint || ex.grammar_tip || '');
-  let hints = explicitHint ? explicitHint.split(/\n+/).map(s => s.trim()).filter(Boolean) : [];
+  let hints = explicitHint ? splitHintLines(explicitHint) : [];
   if (!hints.length) {
     hints = inferTopicGrammarHints(ex);
   }
@@ -6615,7 +6620,7 @@ function renderExerciseGrammarHint(ex) {
       ? state.currentDetail.grammars
       : [];
     hints = grammars.slice(0, 2).map(grammar => {
-      const structure = cleanHintText(grammar.structure || '').split(/\n+/)[0] || '';
+      const structure = splitHintLines(grammar.structure || '')[0] || '';
       return `${grammar.title || 'Ngữ pháp'}${structure ? `: ${structure}` : ''}`;
     }).filter(Boolean);
   }
@@ -6629,6 +6634,7 @@ function renderExerciseGrammarHint(ex) {
     };
     hints = [typeHints[ex.type] || 'Đọc ngữ cảnh, xác định cấu trúc câu và kiểm tra từ loại trước khi trả lời.'];
   }
+  hints = hints.slice(0, 4);
   return `<aside class="ex-grammar-hint"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 5px;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Gợi ý ngữ pháp</strong><ul>${hints.map(hint => `<li>${escapeHtml(hint)}</li>`).join('')}</ul></aside>`;
 }
 

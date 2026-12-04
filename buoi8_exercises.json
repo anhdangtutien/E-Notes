@@ -1,16 +1,26 @@
 [
   {
     "title": "3B. Work Phrases in Context",
-    "description": "Complete the conversations with the correct form of phrases from Ex 3A: deal with a challenge · meet a deadline · avoid distractions · fall behind schedule · get ... out of the way · keep to a routine · lose concentration · get a lot done.",
-    "grammar_hint": "Sau modal verb (should, will/'ll): dùng V nguyên mẫu.\nSau enjoy: dùng V-ing; sau trying to: dùng V nguyên mẫu.\nSau have / we've (Hiện tại hoàn thành): dùng V3/ed.\nHỏi về ngày đã qua (How was your day?): chia quá khứ đơn (V2).",
-    "type": "fill_blank",
+    "description": "Chọn cụm từ đúng dạng trong hộp từ để hoàn thành các đoạn hội thoại sau.",
+    "grammar_hint": "Sau should / will / trying to / make + O: dùng V nguyên mẫu.\nSau enjoy: dùng V-ing (dealing with a challenge).\nSau we've (Hiện tại hoàn thành): dùng V3 (fallen behind schedule).\nChuyện đã qua (How was your day?): dùng quá khứ đơn (got a lot done).",
+    "type": "word_bank",
     "scoring_mode": "highest",
+    "word_bank": [
+      "get it out of the way",
+      "got a lot done",
+      "fallen behind schedule",
+      "dealing with a challenge",
+      "keep to a routine",
+      "avoid distractions",
+      "lose concentration",
+      "meet the deadline"
+    ],
     "questions": [
       {
         "num": 1,
         "prompt": "A: This homework is really difficult. I'll do it later.\nB: No, do it now. You should ___.",
         "options": [],
-        "answer": "get it out of the way|get out of the way",
+        "answer": "get it out of the way",
         "explanation": "get something out of the way = giải quyết xong việc gì trước để rảnh làm việc khác (sau should + V nguyên mẫu)."
       },
       {
@@ -31,7 +41,7 @@
         "num": 4,
         "prompt": "A: Is your new job hard?\nB: Yes, but I enjoy ___.",
         "options": [],
-        "answer": "dealing with a challenge|dealing with challenges",
+        "answer": "dealing with a challenge",
         "explanation": "Sau enjoy + V-ing → dealing with a challenge (đối mặt / xử lý thử thách)."
       },
       {
@@ -59,7 +69,7 @@
         "num": 8,
         "prompt": "A: We've only got two days to finish the report!\nB: Yes, do you think we'll ___?",
         "options": [],
-        "answer": "meet the deadline|meet a deadline",
+        "answer": "meet the deadline",
         "explanation": "Sau we'll (will) + V nguyên mẫu → meet the deadline (hoàn thành đúng hạn)."
       }
     ]
