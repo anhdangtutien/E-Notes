@@ -2938,6 +2938,28 @@ el.sidebarBackdrop?.addEventListener('click', () => {
   if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
 });
 
+// Desktop Collapsible Left Sidebar
+function setDesktopSidebarCollapsed(collapsed) {
+  document.body.classList.toggle('desktop-sidebar-collapsed', !!collapsed);
+  try {
+    localStorage.setItem('enotes_desktop_sidebar_collapsed', collapsed ? '1' : '0');
+  } catch (e) {}
+}
+
+document.getElementById('btnDesktopSidebarToggle')?.addEventListener('click', () => {
+  setDesktopSidebarCollapsed(!document.body.classList.contains('desktop-sidebar-collapsed'));
+});
+
+document.getElementById('btnDesktopSidebarOpen')?.addEventListener('click', () => {
+  setDesktopSidebarCollapsed(false);
+});
+
+try {
+  if (localStorage.getItem('enotes_desktop_sidebar_collapsed') === '1') {
+    document.body.classList.add('desktop-sidebar-collapsed');
+  }
+} catch (e) {}
+
 // ==========================================================================
 // Google OAuth 2.0 & User Authentication Engine
 // ==========================================================================

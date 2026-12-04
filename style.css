@@ -114,7 +114,63 @@ body {
   flex-direction: column;
   flex-shrink: 0;
   overflow-y: auto;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 0.22s ease, opacity 0.18s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.desktop-sidebar-open-btn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 95;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.desktop-sidebar-open-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.desktop-sidebar-open-btn:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.35);
+}
+
+@media (min-width: 1181px) {
+  body.desktop-sidebar-collapsed .sidebar {
+    width: 0 !important;
+    min-width: 0 !important;
+    border-right: none !important;
+    overflow: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.desktop-sidebar-collapsed .desktop-sidebar-open-btn {
+    display: inline-flex;
+  }
+
+  body.desktop-sidebar-collapsed .main-header {
+    padding-left: 68px;
+  }
+
+  body.desktop-sidebar-collapsed .home-dashboard {
+    padding-top: 56px;
+  }
 }
 
 .sidebar-bottom-panel {
@@ -1673,6 +1729,11 @@ body.role-student .role-info-banner {
 
 /* Tablet & iPad (<= 1180px) + Phone off-canvas left sidebar drawer */
 @media (max-width: 1180px) {
+  .desktop-sidebar-collapse-btn,
+  .desktop-sidebar-open-btn {
+    display: none !important;
+  }
+
   .app-container {
     flex-direction: column;
     height: 100vh;

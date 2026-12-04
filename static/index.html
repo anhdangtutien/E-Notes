@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/enotes-icon-192.png?v=20261129">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261129">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261129">
-  <link rel="stylesheet" href="/style.css?v=20261204_sb_polish">
+  <link rel="stylesheet" href="/style.css?v=20261204_sb_toggle2">
   <script>
     (function() {
       var t = localStorage.getItem('enotes_theme');
@@ -45,6 +45,13 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                 <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </button>
+            <button class="btn-home-nav desktop-sidebar-collapse-btn" id="btnDesktopSidebarToggle" type="button" title="Đóng / thu gọn cột bên trái" aria-label="Đóng / thu gọn cột bên trái">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+                <polyline points="15 9 12 12 15 15"></polyline>
               </svg>
             </button>
             <button class="sidebar-close-btn" id="btnSidebarClose" type="button" aria-label="Đóng thanh điều hướng">
@@ -245,6 +252,9 @@
 
     <!-- Main View -->
     <main class="main-view" id="mainView">
+      <button type="button" class="desktop-sidebar-open-btn" id="btnDesktopSidebarOpen" title="Mở cột điều khiển bên trái" aria-label="Mở cột điều khiển bên trái">
+        <img src="/enotes-icon-120x120.png" alt="E-Notes" class="desktop-sidebar-open-logo">
+      </button>
       <!-- Mobile & Tablet Top Bar (Responsive for phones & iPad <= 1180px) -->
       <div class="mobile-top-bar" id="mobileTopBar">
         <button class="mobile-menu-btn" id="btnMobileMenu" type="button" aria-label="Mở danh sách buổi học">
@@ -1490,6 +1500,6 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
   </button>
 
-  <script src="/app.js?v=20261204_wb_3b"></script>
+  <script src="/app.js?v=20261204_sb_toggle2"></script>
 </body>
 </html>
