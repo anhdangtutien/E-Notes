@@ -123,23 +123,30 @@ body {
   left: 14px;
   z-index: 95;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 9px;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: all 0.15s ease;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.desktop-sidebar-open-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .desktop-sidebar-open-btn:hover {
   border-color: var(--accent-primary);
-  color: var(--accent-link);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.35);
 }
 
 @media (min-width: 1181px) {
@@ -157,7 +164,7 @@ body {
   }
 
   body.desktop-sidebar-collapsed .main-header {
-    padding-left: 146px;
+    padding-left: 68px;
   }
 
   body.desktop-sidebar-collapsed .home-dashboard {
