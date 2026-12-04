@@ -1764,29 +1764,62 @@ function openVocabModal(id = null) {
   openModal(el.modalVocab);
 }
 
-// Quick Dictionary & Translation API Auto-Fill
+function hasVietnameseChars(str) {
+  return /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i.test(String(str || ''));
+}
+
+// Quick Dictionary & Translation API Auto-Fill (supports both EN -> VI and VI -> EN)
 async function lookupWordApi(word) {
   const statusEl = document.getElementById('lookupStatus');
   if (!word || !word.trim()) {
-    alert('Vui lòng nhập từ tiếng Anh cần tra cứu.');
+    alert('Vui lòng nhập từ tiếng Anh hoặc tiếng Việt cần tra cứu.');
     return;
   }
-  const cleanWord = word.trim().toLowerCase();
+  const rawInput = word.trim();
+  const isViInput = hasVietnameseChars(rawInput);
 
   if (statusEl) {
     statusEl.style.display = 'block';
     statusEl.style.color = 'var(--text-secondary)';
-    statusEl.textContent = '⏳ Đang tra cứu từ điển & dịch nghĩa...';
+    statusEl.textContent = isViInput
+      ? '⏳ Đang dịch tiếng Việt sang tiếng Anh & tra từ điển...'
+      : '⏳ Đang tra cứu từ điển & dịch nghĩa...';
   }
 
   try {
+    let cleanWord = rawInput.toLowerCase();
+
+    // If user entered Vietnamese, translate VI -> EN first and populate both fields
+    if (isViInput) {
+      const viToEnRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(rawInput)}&langpair=vi|en`)
+        .then(res => res.ok ? res.json() : null)
+        .catch(() => null);
+      const translatedEn = viToEnRes && viToEnRes.responseData && viToEnRes.responseData.translatedText
+        ? String(viToEnRes.responseData.translatedText).trim()
+        : '';
+      if (!translatedEn || translatedEn.toLowerCase().includes('mymemory') || translatedEn.toLowerCase().includes('warning:')) {
+        if (statusEl) {
+          statusEl.style.color = '#D97706';
+          statusEl.textContent = 'Không dịch được sang tiếng Anh. Vui lòng thử từ khác hoặc nhập thủ công.';
+        }
+        return;
+      }
+      cleanWord = translatedEn.replace(/[.!?]+$/g, '').trim().toLowerCase();
+      const wordInput = document.getElementById('vocabFormWord');
+      const meaningInput = document.getElementById('vocabFormMeaning');
+      if (wordInput) wordInput.value = cleanWord;
+      if (meaningInput && !meaningInput.value.trim()) meaningInput.value = rawInput;
+    }
+
     const dictPromise = fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord)}`)
       .then(res => res.ok ? res.json() : null)
       .catch(() => null);
 
-    const transPromise = fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanWord)}&langpair=en|vi`)
-      .then(res => res.ok ? res.json() : null)
-      .catch(() => null);
+    const transPromise = isViInput
+      ? Promise.resolve(null)
+      : fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanWord)}&langpair=en|vi`)
+          .then(res => res.ok ? res.json() : null)
+          .catch(() => null);
 
     const [dictData, transData, autoForms] = await Promise.all([
       dictPromise,
@@ -1798,7 +1831,8 @@ async function lookupWordApi(word) {
       renderWordFormsEditor(autoForms);
     }
 
-    let found = false;
+    let found = isViInput;
+    let foundExampleEn = '';
 
     if (dictData && Array.isArray(dictData) && dictData.length > 0) {
       const entry = dictData[0];
@@ -1814,37 +1848,65 @@ async function lookupWordApi(word) {
         found = true;
       }
 
-      // Part of speech & definitions & examples
+      // Part of speech & definitions & search across ALL meanings/definitions for an example
       if (entry.meanings && entry.meanings.length > 0) {
-        const m = entry.meanings[0];
-        if (m.partOfSpeech) {
-          document.getElementById('vocabFormPos').value = m.partOfSpeech;
+        const firstMeaning = entry.meanings[0];
+        if (firstMeaning.partOfSpeech) {
+          document.getElementById('vocabFormPos').value = firstMeaning.partOfSpeech;
+          found = true;
         }
-        if (m.definitions && m.definitions.length > 0) {
-          const d = m.definitions[0];
-          if (d.example) {
-            document.getElementById('vocabFormExampleEn').value = d.example;
+        for (const m of entry.meanings) {
+          if (!Array.isArray(m.definitions)) continue;
+          for (const d of m.definitions) {
+            if (!foundExampleEn && d.example && String(d.example).trim()) {
+              foundExampleEn = String(d.example).trim();
+            }
           }
-          if (!document.getElementById('vocabFormMeaning').value && d.definition) {
-            document.getElementById('vocabFormMeaning').value = d.definition;
-          }
+          if (foundExampleEn) break;
+        }
+        if (foundExampleEn) {
+          document.getElementById('vocabFormExampleEn').value = foundExampleEn;
+          found = true;
+        } else if (firstMeaning.definitions && firstMeaning.definitions[0] && firstMeaning.definitions[0].definition && !document.getElementById('vocabFormMeaning').value) {
+          document.getElementById('vocabFormMeaning').value = firstMeaning.definitions[0].definition;
         }
       }
     }
 
-    // Translation to Vietnamese
-    if (transData && transData.responseData && transData.responseData.translatedText) {
-      let viMeaning = transData.responseData.translatedText.trim().toLowerCase();
+    // Translation to Vietnamese (for English input) + Example translation
+    const extraTransTasks = [];
+    if (!isViInput && transData && transData.responseData && transData.responseData.translatedText) {
+      const viMeaning = transData.responseData.translatedText.trim().toLowerCase();
       if (viMeaning && !viMeaning.includes('mymemory') && !viMeaning.includes('warning:')) {
         document.getElementById('vocabFormMeaning').value = viMeaning;
         found = true;
       }
     }
 
+    if (foundExampleEn) {
+      extraTransTasks.push(
+        fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(foundExampleEn)}&langpair=en|vi`)
+          .then(res => res.ok ? res.json() : null)
+          .then(exTrans => {
+            const viEx = exTrans && exTrans.responseData && exTrans.responseData.translatedText
+              ? String(exTrans.responseData.translatedText).trim()
+              : '';
+            if (viEx && !viEx.toLowerCase().includes('mymemory') && !viEx.toLowerCase().includes('warning:')) {
+              const exViEl = document.getElementById('vocabFormExampleVi');
+              if (exViEl) exViEl.value = viEx;
+            }
+          })
+          .catch(() => null)
+      );
+    }
+    if (extraTransTasks.length > 0) await Promise.all(extraTransTasks);
+
     if (statusEl) {
       if (found) {
         statusEl.style.color = '#059669';
-        statusEl.textContent = '✓ Đã tự động điền IPA, từ loại, ví dụ & nghĩa tiếng Việt!';
+        statusEl.textContent = foundExampleEn
+          ? '✓ Đã tự động điền từ, IPA, từ loại, ví dụ & nghĩa tiếng Việt!'
+          : '✓ Đã tự động điền từ, IPA, từ loại & nghĩa (từ điển chưa có câu ví dụ mẫu cho từ này).';
       } else {
         statusEl.style.color = '#D97706';
         statusEl.textContent = 'Không tìm thấy dữ liệu tự động, bạn vui lòng nhập thủ công.';
@@ -1857,6 +1919,15 @@ async function lookupWordApi(word) {
     }
   }
 }
+
+document.getElementById('btnLookupFromVi')?.addEventListener('click', () => {
+  const viText = document.getElementById('vocabFormMeaning')?.value.trim() || '';
+  if (!viText) {
+    alert('Vui lòng nhập nghĩa tiếng Việt trước khi tìm từ tiếng Anh.');
+    return;
+  }
+  lookupWordApi(viText);
+});
 
 document.getElementById('btnQuickLookup')?.addEventListener('click', () => {
   const word = document.getElementById('vocabFormWord').value;
@@ -2866,28 +2937,6 @@ el.sidebarBackdrop?.addEventListener('click', () => {
   if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
   if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
 });
-
-// Desktop Collapsible Left Sidebar
-function setDesktopSidebarCollapsed(collapsed) {
-  document.body.classList.toggle('desktop-sidebar-collapsed', !!collapsed);
-  try {
-    localStorage.setItem('enotes_desktop_sidebar_collapsed', collapsed ? '1' : '0');
-  } catch (e) {}
-}
-
-document.getElementById('btnDesktopSidebarToggle')?.addEventListener('click', () => {
-  setDesktopSidebarCollapsed(!document.body.classList.contains('desktop-sidebar-collapsed'));
-});
-
-document.getElementById('btnDesktopSidebarOpen')?.addEventListener('click', () => {
-  setDesktopSidebarCollapsed(false);
-});
-
-try {
-  if (localStorage.getItem('enotes_desktop_sidebar_collapsed') === '1') {
-    document.body.classList.add('desktop-sidebar-collapsed');
-  }
-} catch (e) {}
 
 // ==========================================================================
 // Google OAuth 2.0 & User Authentication Engine
@@ -8249,8 +8298,8 @@ function toggleMiniNotebookSize() {
 }
 window.toggleMiniNotebookSize = toggleMiniNotebookSize;
 
-async function fetchEnToViTranslation(text) {
-  const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|vi`);
+async function fetchTranslation(text, fromLang = 'en', toLang = 'vi') {
+  const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`);
   if (!response.ok) throw new Error(`Dịch thất bại (HTTP ${response.status}).`);
   const data = await response.json();
   const translation = data && data.responseData && data.responseData.translatedText
@@ -8262,15 +8311,25 @@ async function fetchEnToViTranslation(text) {
   return translation;
 }
 
+async function fetchAutoTranslation(text) {
+  const isVi = typeof hasVietnameseChars === 'function' && hasVietnameseChars(text);
+  const fromLang = isVi ? 'vi' : 'en';
+  const toLang = isVi ? 'en' : 'vi';
+  const translated = await fetchTranslation(text, fromLang, toLang);
+  return { translated, fromLang, toLang };
+}
+
 async function translateMiniNotebookWord() {
   const wordInput = document.getElementById('miniNotebookWord');
   const meaningInput = document.getElementById('miniNotebookMeaning');
   const status = document.getElementById('miniNotebookStatus');
-  const word = wordInput ? wordInput.value.trim() : '';
-  if (!word) {
+  const wordVal = wordInput ? wordInput.value.trim() : '';
+  const meaningVal = meaningInput ? meaningInput.value.trim() : '';
+
+  if (!wordVal && !meaningVal) {
     if (status) {
       status.style.color = '#dc2626';
-      status.textContent = 'Hãy chọn hoặc nhập từ/cụm từ cần dịch.';
+      status.textContent = 'Hãy chọn hoặc nhập từ tiếng Anh / tiếng Việt cần dịch.';
     }
     return;
   }
@@ -8279,8 +8338,20 @@ async function translateMiniNotebookWord() {
     status.textContent = 'Đang dịch...';
   }
   try {
-    const translation = await fetchEnToViTranslation(word);
-    if (meaningInput) meaningInput.value = translation;
+    if (!wordVal && meaningVal) {
+      // User typed Vietnamese in meaning box -> translate VI -> EN into word box
+      const enWord = await fetchTranslation(meaningVal, 'vi', 'en');
+      if (wordInput) wordInput.value = enWord;
+    } else if (typeof hasVietnameseChars === 'function' && hasVietnameseChars(wordVal)) {
+      // User typed Vietnamese in word box -> translate VI -> EN into word box & keep VI in meaning box
+      const enWord = await fetchTranslation(wordVal, 'vi', 'en');
+      if (wordInput) wordInput.value = enWord;
+      if (meaningInput && !meaningVal) meaningInput.value = wordVal;
+    } else {
+      // Standard EN -> VI
+      const viMeaning = await fetchTranslation(wordVal, 'en', 'vi');
+      if (meaningInput) meaningInput.value = viMeaning;
+    }
     if (status) {
       status.style.color = '#059669';
       status.textContent = 'Đã dịch xong. Bạn có thể chỉnh sửa trước khi lưu.';
@@ -8508,11 +8579,11 @@ async function quickTranslateSelection() {
   positionFloatingBox(pop, miniNotebookLastBounds);
 
   try {
-    const translation = await fetchEnToViTranslation(text);
-    quickTranslateCachedMeaning = translation;
+    const { translated } = await fetchAutoTranslation(text);
+    quickTranslateCachedMeaning = translated;
     if (resultEl) {
       resultEl.style.color = 'var(--text-primary)';
-      resultEl.textContent = translation;
+      resultEl.textContent = translated;
     }
     positionFloatingBox(pop, miniNotebookLastBounds);
   } catch (error) {
