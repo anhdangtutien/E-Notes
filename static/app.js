@@ -596,30 +596,23 @@ if ('speechSynthesis' in window) {
 function getVoicePrefs() {
   return {
     accent: localStorage.getItem('enotes_voice_accent') || 'en-US',
-    gender: localStorage.getItem('enotes_voice_gender') || 'female'
+    gender: 'female'
   };
 }
 
 function initVoiceSelectors() {
   const prefs = getVoicePrefs();
   const accSel = document.getElementById('voiceAccentSelect');
-  const genSel = document.getElementById('voiceGenderSelect');
   if (accSel) {
     accSel.value = prefs.accent;
     accSel.addEventListener('change', (e) => {
       localStorage.setItem('enotes_voice_accent', e.target.value);
     });
   }
-  if (genSel) {
-    genSel.value = prefs.gender;
-    genSel.addEventListener('change', (e) => {
-      localStorage.setItem('enotes_voice_gender', e.target.value);
-    });
-  }
 }
 initVoiceSelectors();
 
-function pickBestVoice(accent, gender) {
+function pickBestVoice(accent) {
   if (cachedSpeechVoices.length === 0) loadSpeechVoices();
   const voices = cachedSpeechVoices;
   if (!voices || voices.length === 0) return null;
@@ -635,8 +628,8 @@ function pickBestVoice(accent, gender) {
 
   if (pool.length === 0) return null;
 
-  const keywords = gender === 'male' ? maleKeywords : femaleKeywords;
-  const oppositeKeywords = gender === 'male' ? femaleKeywords : maleKeywords;
+  const keywords = femaleKeywords;
+  const oppositeKeywords = maleKeywords;
 
   const scoreVoice = (v) => {
     const name = (v.name || '').toLowerCase();
@@ -1219,7 +1212,6 @@ function renderFlashcardView(vocabularies) {
 
   state.flashcardIdx = 0;
   const v = queue[0];
-  const prefs = getVoicePrefs();
   const wfList = Array.isArray(v.word_forms) ? v.word_forms : [];
   const enterCls = flashcardEnterDir === 'right'
     ? ' enter-from-right'
@@ -1229,9 +1221,6 @@ function renderFlashcardView(vocabularies) {
   el.flashcardWrapper.innerHTML = `
     <div class="flashcard-progress" style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
       <span>Còn <strong>${queue.length}</strong> / ${flashcardQueueState.totalCount} thẻ &bull; Đã thuộc lượt này: <strong>${flashcardQueueState.doneCount}</strong> &bull; Trạng thái: <strong>${v.status}</strong></span>
-      <button type="button" class="audio-accent-btn" onclick="toggleVoiceGenderFromFlashcard()" title="Đổi giọng Nữ / Nam">
-        ${prefs.gender === 'male' ? '👨 Giọng Nam' : '👩 Giọng Nữ'}
-      </button>
     </div>
 
     <div class="flashcard${enterCls}" id="activeFlashcard" onclick="toggleFlashcard()">
@@ -2877,6 +2866,28 @@ el.sidebarBackdrop?.addEventListener('click', () => {
   if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
   if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
 });
+
+// Desktop Collapsible Left Sidebar
+function setDesktopSidebarCollapsed(collapsed) {
+  document.body.classList.toggle('desktop-sidebar-collapsed', !!collapsed);
+  try {
+    localStorage.setItem('enotes_desktop_sidebar_collapsed', collapsed ? '1' : '0');
+  } catch (e) {}
+}
+
+document.getElementById('btnDesktopSidebarToggle')?.addEventListener('click', () => {
+  setDesktopSidebarCollapsed(!document.body.classList.contains('desktop-sidebar-collapsed'));
+});
+
+document.getElementById('btnDesktopSidebarOpen')?.addEventListener('click', () => {
+  setDesktopSidebarCollapsed(false);
+});
+
+try {
+  if (localStorage.getItem('enotes_desktop_sidebar_collapsed') === '1') {
+    document.body.classList.add('desktop-sidebar-collapsed');
+  }
+} catch (e) {}
 
 // ==========================================================================
 // Google OAuth 2.0 & User Authentication Engine

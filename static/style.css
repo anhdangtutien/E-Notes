@@ -113,6 +113,56 @@ body {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  transition: width 0.22s ease, opacity 0.18s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.desktop-sidebar-open-btn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 95;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s ease;
+}
+
+.desktop-sidebar-open-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-link);
+}
+
+@media (min-width: 1181px) {
+  body.desktop-sidebar-collapsed .sidebar {
+    width: 0 !important;
+    min-width: 0 !important;
+    border-right: none !important;
+    overflow: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.desktop-sidebar-collapsed .desktop-sidebar-open-btn {
+    display: inline-flex;
+  }
+
+  body.desktop-sidebar-collapsed .main-header {
+    padding-left: 146px;
+  }
+
+  body.desktop-sidebar-collapsed .home-dashboard {
+    padding-top: 56px;
+  }
 }
 
 .sidebar-header {
@@ -1645,7 +1695,13 @@ body.role-student .role-info-banner {
   opacity: 1;
 }
 
-@media (max-width: 768px) {
+/* Tablet & iPad (<= 1180px) + Phone off-canvas left sidebar drawer */
+@media (max-width: 1180px) {
+  .desktop-sidebar-collapse-btn,
+  .desktop-sidebar-open-btn {
+    display: none !important;
+  }
+
   .app-container {
     flex-direction: column;
     height: 100vh;
@@ -1655,25 +1711,46 @@ body.role-student .role-info-banner {
 
   .mobile-top-bar {
     display: flex;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .sidebar-close-btn {
     display: inline-flex;
   }
 
-  /* Off-canvas mobile drawer */
+  /* Off-canvas drawer for iPad & Phone */
   .sidebar {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 86vw;
-    max-width: 330px;
-    height: 100%;
+    width: 320px;
+    max-width: 86vw;
+    height: 100vh;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     z-index: 999;
     transform: translateX(-100%);
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     box-shadow: 0 0 25px rgba(15, 23, 42, 0.25);
+  }
+
+  .sidebar-header {
+    flex-shrink: 0;
+  }
+
+  .session-list {
+    overflow-y: visible !important;
+    flex: 0 0 auto !important;
   }
 
   .sidebar.mobile-open {
@@ -1684,22 +1761,6 @@ body.role-student .role-info-banner {
     flex: 1;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .main-header {
-    padding: var(--sp-4);
-  }
-
-  .lesson-top-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--sp-3);
-  }
-
-  .lesson-top-bar > div:last-child {
-    width: 100%;
-    display: flex;
-    justify-content: flex-start;
   }
 
   .view-tabs {
@@ -1717,6 +1778,27 @@ body.role-student .role-info-banner {
 
   .tab-btn {
     flex-shrink: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-header {
+    padding: var(--sp-4);
+  }
+
+  .lesson-top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+
+  .lesson-top-bar > div:last-child {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .tab-btn {
     padding: 8px 10px;
     font-size: 13px;
   }
