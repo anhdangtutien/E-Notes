@@ -6033,6 +6033,16 @@ function discardCurrentExerciseDraft(exId) {
 }
 window.discardCurrentExerciseDraft = discardCurrentExerciseDraft;
 
+
+window.adjustReadingFont = function(delta) {
+  const elText = document.getElementById('exReadingText');
+  if (!elText) return;
+  const cur = parseFloat(window.getComputedStyle(elText).fontSize) || 17;
+  const next = Math.min(24, Math.max(13, cur + delta * 1.5));
+  elText.style.fontSize = next + 'px';
+  try { localStorage.setItem('enotes_reading_font_px', String(next)); } catch (e) {}
+};
+
 function openExerciseRunner(exId, reviewAttemptId = null, virtualExObj = null) {
   clearExerciseTimer();
   const ex = virtualExObj || findExerciseById(exId);
@@ -6501,7 +6511,18 @@ function renderExerciseRunnerView(ex) {
       <div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="closeExerciseRunner()">← Quay lại danh sách bài tập</button>
         <h2 style="margin: 10px 0 4px; font-size: 18px; font-weight: 800; color: var(--text-primary);">${escapeHtml(ex.title)}</h2>
-        ${ex.description ? `<p style="margin: 0; font-size: 13px; color: var(--text-secondary);">${escapeHtml(ex.description)}</p>` : ''}
+        ${ex.description ? (ex.description.length > 180 ? `
+          <div class="ex-reading-box" id="exReadingBox">
+            <div class="ex-reading-toolbar">
+              <span class="ex-reading-label">📖 Đoạn đọc / Reading Passage</span>
+              <div class="ex-reading-font-controls">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="adjustReadingFont(-1)" title="Giảm cỡ chữ">A-</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="adjustReadingFont(1)" title="Tăng cỡ chữ">A+</button>
+              </div>
+            </div>
+            <div class="ex-player-desc is-reading-passage" id="exReadingText">${escapeHtml(ex.description)}</div>
+          </div>
+        ` : `<p class="ex-player-desc">${escapeHtml(ex.description)}</p>`) : ''}
       </div>
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         ${timerHtml}
@@ -6541,6 +6562,11 @@ function renderExerciseRunnerView(ex) {
 
     ${historyHtml}
   `;
+  const savedReadPx = (() => { try { return parseFloat(localStorage.getItem('enotes_reading_font_px') || '0'); } catch (e) { return 0; } })();
+  if (savedReadPx >= 13) {
+    const rt = document.getElementById('exReadingText');
+    if (rt) rt.style.fontSize = savedReadPx + 'px';
+  }
   if (typeof applySavedHighlightsForSession === 'function') {
     applySavedHighlightsForSession();
   }

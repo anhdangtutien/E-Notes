@@ -3116,6 +3116,10 @@ body.role-teacher-only .principal-only {
   font-size: 12.5px;
   color: #64748b;
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .ex-badges-row {
@@ -5519,4 +5523,70 @@ body.role-student .mobile-role-pill svg {
 
 [data-theme="dark"] .ex-media-player-title {
   color: #67e8f9;
+}
+
+
+/* Reading Passage & Player Description Readability */
+.ex-player-desc {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.ex-reading-box {
+  margin-top: 12px;
+  background: var(--bg-secondary, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-left: 4px solid var(--accent, #4f46e5);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.ex-reading-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+}
+
+.ex-reading-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent, #4f46e5);
+  letter-spacing: 0.01em;
+}
+
+.ex-reading-font-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.ex-reading-font-controls .btn {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ex-player-desc.is-reading-passage {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--text-primary, #0f172a);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+[data-theme="dark"] .ex-reading-box {
+  background: rgba(30, 41, 59, 0.75);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .ex-reading-toolbar {
+  border-bottom-color: #334155;
 }
