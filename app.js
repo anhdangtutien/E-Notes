@@ -9042,3 +9042,245 @@ document.addEventListener('keyup', event => {
 });
 renderMiniNotebookList();
 applySavedHighlightsForSession();
+
+// ==========================================================================
+// Standalone Bidirectional Dictionary Modal (Việt <-> Anh)
+// ==========================================================================
+let dictDirection = 'auto'; // 'auto' | 'en|vi' | 'vi|en'
+let lastDictResult = null; // { word, meaning }
+
+function getDictHistory() {
+  try {
+    const raw = localStorage.getItem('enotes_dict_history');
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function addDictHistory(query) {
+  const q = String(query || '').trim();
+  if (!q) return;
+  const list = getDictHistory().filter(item => item.toLowerCase() !== q.toLowerCase());
+  list.unshift(q);
+  try {
+    localStorage.setItem('enotes_dict_history', JSON.stringify(list.slice(0, 8)));
+  } catch (e) {}
+  renderDictHistoryChips();
+}
+
+function renderDictHistoryChips() {
+  const wrap = document.getElementById('dictHistoryChips');
+  if (!wrap) return;
+  const list = getDictHistory();
+  if (list.length === 0) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = `<span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Gần đây:</span>` +
+    list.map(w => `<button type="button" class="dict-history-chip" onclick="runDictionaryLookup('${escapeJsString(w)}')">${escapeHtml(w)}</button>`).join('');
+}
+
+function setDictionaryDirection(dir) {
+  dictDirection = ['auto', 'en|vi', 'vi|en'].includes(dir) ? dir : 'auto';
+  document.querySelectorAll('#dictDirPills .dict-dir-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.dir === dictDirection);
+  });
+}
+window.setDictionaryDirection = setDictionaryDirection;
+
+function openDictionaryModal(initialWord = '') {
+  const modal = document.getElementById('modalDictionary');
+  if (!modal) return;
+  if (el.appSidebar) el.appSidebar.classList.remove('mobile-open');
+  if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('active');
+  renderDictHistoryChips();
+  openModal(modal);
+  const input = document.getElementById('dictSearchInput');
+  if (input) {
+    if (initialWord) input.value = initialWord;
+    setTimeout(() => input.focus(), 60);
+  }
+  if (initialWord) runDictionaryLookup(initialWord);
+}
+window.openDictionaryModal = openDictionaryModal;
+
+function saveDictResultToMiniNotebook() {
+  if (!lastDictResult || !lastDictResult.word || !lastDictResult.meaning) return;
+  const wordInput = document.getElementById('miniNotebookWord');
+  const meaningInput = document.getElementById('miniNotebookMeaning');
+  if (wordInput) wordInput.value = lastDictResult.word;
+  if (meaningInput) meaningInput.value = lastDictResult.meaning;
+  saveMiniNotebookWord();
+  const btn = document.getElementById('btnDictSaveNotebook');
+  if (btn) {
+    btn.textContent = '✓ Đã lưu vào Sổ tay';
+    btn.disabled = true;
+  }
+}
+window.saveDictResultToMiniNotebook = saveDictResultToMiniNotebook;
+
+async function runDictionaryLookup(queryOverride = null, forceDir = null) {
+  const input = document.getElementById('dictSearchInput');
+  const body = document.getElementById('dictResultBody');
+  const btn = document.getElementById('btnRunDictSearch');
+  if (!body) return;
+
+  const rawQuery = (queryOverride !== null ? String(queryOverride) : (input ? input.value : '')).trim();
+  if (!rawQuery) {
+    body.innerHTML = `<div class="dict-empty-hint">Vui lòng nhập từ tiếng Anh hoặc tiếng Việt cần tra cứu.</div>`;
+    return;
+  }
+  if (input && queryOverride !== null) input.value = rawQuery;
+  addDictHistory(rawQuery);
+
+  const effectiveDir = forceDir || (
+    dictDirection === 'auto'
+      ? (typeof hasVietnameseChars === 'function' && hasVietnameseChars(rawQuery) ? 'vi|en' : 'en|vi')
+      : dictDirection
+  );
+  const isViToEn = effectiveDir === 'vi|en';
+
+  if (btn) btn.disabled = true;
+  body.innerHTML = `<div class="dict-empty-hint">⏳ Đang tra cứu từ điển (${isViToEn ? 'Việt → Anh' : 'Anh → Việt'})...</div>`;
+
+  try {
+    const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(rawQuery)}&langpair=${effectiveDir}`)
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null);
+
+    const primaryTrans = transRes && transRes.responseData && transRes.responseData.translatedText
+      ? String(transRes.responseData.translatedText).trim()
+      : '';
+    const cleanPrimary = primaryTrans && !primaryTrans.toLowerCase().includes('warning:') && !primaryTrans.toLowerCase().includes('mymemory')
+      ? primaryTrans.replace(/[.!?]+$/g, '').trim()
+      : '';
+
+    const altSet = new Set();
+    if (transRes && Array.isArray(transRes.matches)) {
+      transRes.matches.forEach(m => {
+        const t = m && m.translation ? String(m.translation).replace(/[.!?]+$/g, '').trim() : '';
+        if (t && t.toLowerCase() !== cleanPrimary.toLowerCase() && t.toLowerCase() !== rawQuery.toLowerCase() && !t.toLowerCase().includes('mymemory')) {
+          altSet.add(t);
+        }
+      });
+    }
+    const alternatives = Array.from(altSet).slice(0, 5);
+
+    const englishHeadword = isViToEn ? (cleanPrimary || '') : rawQuery;
+    const cleanEn = englishHeadword.toLowerCase().trim();
+
+    let dictEntries = null;
+    let wordForms = [];
+    if (cleanEn && !hasVietnameseChars(cleanEn)) {
+      const [dRes, wfRes] = await Promise.all([
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanEn)}`)
+          .then(r => r.ok ? r.json() : null)
+          .catch(() => null),
+        typeof fetchWordForms === 'function' ? fetchWordForms(cleanEn).catch(() => []) : Promise.resolve([])
+      ]);
+      if (Array.isArray(dRes) && dRes.length > 0) dictEntries = dRes;
+      if (Array.isArray(wfRes)) wordForms = wfRes;
+    }
+
+    const entry = dictEntries ? dictEntries[0] : null;
+    let ipa = entry ? (entry.phonetic || '') : '';
+    if (!ipa && entry && Array.isArray(entry.phonetics)) {
+      const pText = entry.phonetics.find(p => p.text);
+      if (pText) ipa = pText.text;
+    }
+
+    const nbWord = isViToEn ? (cleanPrimary || rawQuery) : rawQuery;
+    const nbMeaning = isViToEn ? rawQuery : (cleanPrimary || '');
+    lastDictResult = (nbWord && nbMeaning) ? { word: nbWord, meaning: nbMeaning } : null;
+
+    const dirBadge = isViToEn ? 'Việt → Anh' : 'Anh → Việt';
+    const speakTarget = cleanEn || rawQuery;
+
+    const meaningsHtml = entry && Array.isArray(entry.meanings)
+      ? entry.meanings.slice(0, 3).map(m => `
+          <div class="dict-def-group">
+            <span class="dict-pos-label">${escapeHtml(m.partOfSpeech || '')}</span>
+            <ol class="dict-def-list">
+              ${(m.definitions || []).slice(0, 3).map(d => `
+                <li>
+                  <div>${escapeHtml(d.definition || '')}</div>
+                  ${d.example ? `
+                    <div class="dict-example-line">
+                      <span>"${escapeHtml(d.example)}"</span>
+                      <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(d.example)}')" title="Nghe ví dụ">${UI_SPEAKER_SVG}<span>Nghe</span></button>
+                    </div>
+                  ` : ''}
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+        `).join('')
+      : '';
+
+    const wfHtml = wordForms.length > 0
+      ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          ${wordForms.map(f => `<span class="wf-pos-badge ${getWfPosClass(f.pos)}" style="padding: 3px 9px; font-size: 11.5px;">${escapeHtml(f.pos)}: ${escapeHtml(f.word)}</span>`).join('')}
+         </div>`
+      : '';
+
+    const altHtml = alternatives.length > 0
+      ? `<div class="dict-alt-row">
+          <span style="font-size: 11.5px; color: var(--text-muted); align-self: center;">Gợi ý khác:</span>
+          ${alternatives.map(alt => isViToEn
+            ? `<button type="button" class="dict-alt-chip" onclick="runDictionaryLookup('${escapeJsString(alt)}', 'en|vi')" title="Tra chi tiết từ '${escapeHtml(alt)}'">${escapeHtml(alt)}</button>`
+            : `<span class="dict-alt-chip" style="cursor: default;">${escapeHtml(alt)}</span>`
+          ).join('')}
+         </div>`
+      : '';
+
+    body.innerHTML = `
+      <div class="dict-result-card">
+        <div class="dict-head-row">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="dict-headword">${escapeHtml(isViToEn ? (cleanPrimary || rawQuery) : rawQuery)}</span>
+              <span class="ex-type-badge">${dirBadge}</span>
+            </div>
+            ${ipa ? `<div class="dict-ipa">${escapeHtml(ipa)}</div>` : ''}
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            ${!hasVietnameseChars(speakTarget) ? `
+              <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(speakTarget)}', 'en-US')">${UI_SPEAKER_SVG}<span>US</span></button>
+              <button type="button" class="audio-accent-btn" onclick="speakWord('${escapeJsString(speakTarget)}', 'en-GB')">${UI_SPEAKER_SVG}<span>UK</span></button>
+            ` : ''}
+            ${lastDictResult ? `
+              <button type="button" class="btn btn-secondary btn-sm" id="btnDictSaveNotebook" onclick="saveDictResultToMiniNotebook()">💾 Lưu sổ tay</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="dict-meaning-box">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 3px;">
+            ${isViToEn ? `Từ tiếng Việt: "${escapeHtml(rawQuery)}"` : 'Nghĩa tiếng Việt'}
+          </div>
+          <div class="dict-meaning-main">${escapeHtml(cleanPrimary || 'Không tìm thấy bản dịch trực tiếp')}</div>
+          ${altHtml}
+        </div>
+
+        ${wfHtml}
+        ${meaningsHtml}
+      </div>
+    `;
+  } catch (err) {
+    body.innerHTML = `<div class="dict-empty-hint" style="color: #dc2626;">Lỗi tra cứu từ điển: ${escapeHtml(err.message || err)}</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.runDictionaryLookup = runDictionaryLookup;
+
+document.getElementById('dictSearchInput')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    runDictionaryLookup();
+  }
+});
