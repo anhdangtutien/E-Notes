@@ -3690,7 +3690,7 @@ async function syncUserDataWithSupabase(user) {
       });
 
       // Pull classrooms, sessions and progress for this user email from Supabase
-      await pullCloudDataForCurrentUser(true);
+      await pullCloudDataForCurrentUser(true, true);
       loadSessions(state.currentSessionId);
     }
   } catch (err) {
@@ -3967,11 +3967,13 @@ function updateSupabaseUI(status, url = '', extraMsg = '') {
 let realtimePullTimer = null;
 let cloudSyncInterval = null;
 let lastCloudSignature = '';
+let lastCloudPullTimestamp = 0;
 
-async function pullCloudDataForCurrentUser(silent = true) {
+async function pullCloudDataForCurrentUser(silent = true, includePersonal = false) {
   if (!supabaseClient) return false;
   const myEmail = (state.user && state.user.email ? state.user.email : '').trim().toLowerCase();
   if (!myEmail) return false;
+  lastCloudPullTimestamp = Date.now();
 
   try {
     // 1. Fetch classrooms from Supabase and keep ones where user is owner or member
@@ -4071,11 +4073,11 @@ async function pullCloudDataForCurrentUser(silent = true) {
     });
 
     if (newSig === lastCloudSignature) {
-    if (typeof pullPersonalStudyDataFromSupabase === 'function') {
-      await pullPersonalStudyDataFromSupabase();
+      if (includePersonal && typeof pullPersonalStudyDataFromSupabase === 'function') {
+        await pullPersonalStudyDataFromSupabase();
+      }
+      return true;
     }
-    return true;
-  }
     lastCloudSignature = newSig;
 
     localDb.set('classrooms', mergedClasses);
@@ -4085,7 +4087,7 @@ async function pullCloudDataForCurrentUser(silent = true) {
     localDb.set('exercises', mergedExercises);
     localDb.set('exercise_attempts', mergedAttempts);
 
-    if (typeof pullPersonalStudyDataFromSupabase === 'function') {
+    if (includePersonal && typeof pullPersonalStudyDataFromSupabase === 'function') {
       await pullPersonalStudyDataFromSupabase();
     }
 
@@ -4106,11 +4108,29 @@ async function pullCloudDataForCurrentUser(silent = true) {
   }
 }
 
-function scheduleRealtimePull() {
+function isRealtimePayloadRelevant(payload) {
+  if (!payload || !payload.table) return true;
+  const row = payload.new || payload.old || {};
+  if (payload.table === 'sessions') {
+    if (!row.class_id) return true;
+    const myClassIds = new Set((localDb.get('classrooms') || []).map(c => String(c.id)));
+    return myClassIds.has(String(row.class_id));
+  }
+  if (['vocabularies', 'grammars', 'exercises', 'exercise_attempts'].includes(payload.table)) {
+    if (!row.session_id) return true;
+    const mySessionIds = new Set((localDb.get('sessions') || []).map(s => String(s.id)));
+    return mySessionIds.has(String(row.session_id));
+  }
+  return true;
+}
+
+function scheduleRealtimePull(payload) {
+  if (!state.user || !state.user.email) return;
+  if (!isRealtimePayloadRelevant(payload)) return;
   if (realtimePullTimer) clearTimeout(realtimePullTimer);
   realtimePullTimer = setTimeout(() => {
-    pullCloudDataForCurrentUser(true);
-  }, 400);
+    pullCloudDataForCurrentUser(true, false);
+  }, 1500);
 }
 
 async function initSupabase() {
@@ -4149,7 +4169,7 @@ async function initSupabase() {
 
     // Upsert my Google profile (avatar, name, friend_code) & pull latest cloud data
     await upsertMyProfileToSupabase();
-    await pullCloudDataForCurrentUser(true);
+    await pullCloudDataForCurrentUser(true, true);
     await pullFriendRequestsFromSupabase();
 
     // Subscribe to realtime database changes across all tables
@@ -4161,8 +4181,17 @@ async function initSupabase() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'grammars' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'exercises' }, scheduleRealtimePull)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_attempts' }, scheduleRealtimePull)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, () => pullFriendRequestsFromSupabase())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, (payload) => {
+          const myEmail = (state.user && state.user.email ? state.user.email : '').trim().toLowerCase();
+          const row = payload && (payload.new || payload.old) ? (payload.new || payload.old) : null;
+          if (!row || !myEmail || (row.from_email || '').toLowerCase() === myEmail || (row.to_email || '').toLowerCase() === myEmail) {
+            pullFriendRequestsFromSupabase();
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, (payload) => {
+          const myEmail = (state.user && state.user.email ? state.user.email : '').trim().toLowerCase();
+          const row = payload && (payload.new || payload.old) ? (payload.new || payload.old) : null;
+          if (!myEmail || (row && (row.email || '').trim().toLowerCase() !== myEmail)) return;
           if (typeof pullPersonalStudyDataFromSupabase === 'function') pullPersonalStudyDataFromSupabase();
         })
         .subscribe();
@@ -4170,14 +4199,20 @@ async function initSupabase() {
       console.warn('Realtime subscription not active:', subErr);
     }
 
-    // Fallback periodic sync every 8 seconds when tab is visible
+    // Low-egress fallback sync every 5 minutes (Realtime handles instant updates)
     if (!cloudSyncInterval) {
       cloudSyncInterval = setInterval(() => {
         if (document.visibilityState === 'visible' && state.user && state.user.email) {
-          pullCloudDataForCurrentUser(true);
-          pullFriendRequestsFromSupabase();
+          pullCloudDataForCurrentUser(true, false);
         }
-      }, 8000);
+      }, 300000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.user && state.user.email) {
+          if (Date.now() - lastCloudPullTimestamp >= 60000) {
+            pullCloudDataForCurrentUser(true, true);
+          }
+        }
+      });
     }
 
     return true;
